@@ -11,8 +11,8 @@
   </p>
 
   <p>
-    <a href="https://parkeas.onrender.com"><img src="https://img.shields.io/badge/Live_App-parkeas.onrender.com-ea580c?style=for-the-badge&logo=render&logoColor=white" alt="Live App" /></a>
-    <a href="https://parkeas.onrender.com/mailbox"><img src="https://img.shields.io/badge/In--App_Mailbox-%2Fmailbox-0284c7?style=for-the-badge&logo=gmail&logoColor=white" alt="In-App Mailbox" /></a>
+    <a href="https://parkease7.onrender.com"><img src="https://img.shields.io/badge/Live_App-parkease7.onrender.com-ea580c?style=for-the-badge&logo=render&logoColor=white" alt="Live App" /></a>
+    <a href="https://parkease7.onrender.com/mailbox"><img src="https://img.shields.io/badge/In--App_Mailbox-%2Fmailbox-0284c7?style=for-the-badge&logo=gmail&logoColor=white" alt="In-App Mailbox" /></a>
     <a href="https://parkease-api-rkyw.onrender.com/api/v1/health"><img src="https://img.shields.io/badge/API_Health-Online-16a34a?style=for-the-badge&logo=express&logoColor=white" alt="API Health" /></a>
   </p>
 
@@ -34,8 +34,8 @@
 
 | Service             | URL                                                                                                          | Notes                                          |
 | :------------------ | :----------------------------------------------------------------------------------------------------------- | :--------------------------------------------- |
-| **Web Application** | [https://parkeas.onrender.com](https://parkeas.onrender.com)                                                 | Customer, Owner, Admin &amp; Security portals  |
-| **In-App Mailbox**  | [https://parkeas.onrender.com/mailbox](https://parkeas.onrender.com/mailbox)                                 | Live Email &amp; Mobile SMS OTP inspector      |
+| **Web Application** | [https://parkease7.onrender.com](https://parkease7.onrender.com)                                             | Customer, Owner, Admin &amp; Security portals  |
+| **In-App Mailbox**  | [https://parkease7.onrender.com/mailbox](https://parkease7.onrender.com/mailbox)                             | Live Email &amp; Mobile SMS OTP inspector      |
 | **Backend API**     | [https://parkease-api-rkyw.onrender.com/api/v1/health](https://parkease-api-rkyw.onrender.com/api/v1/health) | Express 5 + Socket.IO REST &amp; WebSocket API |
 
 > **Note:** `parkease-api` runs on Render's free tier and sleeps after 15 minutes of inactivity (~30s cold-start on the first request).
