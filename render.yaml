@@ -2,7 +2,7 @@ services:
   - type: web
     name: parkease-api
     runtime: node
-    plan: starter
+    plan: free
     rootDir: server
     buildCommand: npm ci && npm run build
     startCommand: npm start
