@@ -15,6 +15,7 @@ import { PricingPage } from '../pages/public/PricingPage';
 import { BecomeOwnerPage } from '../pages/public/BecomeOwnerPage';
 import { OwnerRegistrationStatusPage } from '../pages/public/OwnerRegistrationStatusPage';
 import { OwnerRegisterPage } from '../pages/public/OwnerRegisterPage';
+import { MailboxPage } from '../pages/public/MailboxPage';
 import { SearchParkingPage } from '../pages/customer/SearchParkingPage';
 import { CustomerParkingDetailPage } from '../pages/customer/CustomerParkingDetailPage';
 import { CustomerBookingPage } from '../pages/customer/CustomerBookingPage';
@@ -162,6 +163,11 @@ export const router = createBrowserRouter([
   {
     path: '/parking-simulator',
     element: <ParkingSimulatorPage />,
+  },
+  // In-app Mailpit-style Mailbox (Inspect Emails & SMS OTPs)
+  {
+    path: '/mailbox',
+    element: <MailboxPage />,
   },
   {
     path: '/access-denied',

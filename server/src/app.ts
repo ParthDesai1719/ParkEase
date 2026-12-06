@@ -16,6 +16,7 @@ import profileRoutes from './routes/profile.routes.js';
 import customerParkingRoutes from './routes/customerParking.routes.js';
 import securityRoutes from './routes/security.routes.js';
 import barrierRoutes from './routes/barrier.routes.js';
+import mailboxRoutes from './routes/mailbox.routes.js';
 
 const app = express();
 
@@ -68,6 +69,7 @@ app.use('/api/v1/barrier', barrierRoutes);
 app.use('/api/v1/contact', contactRoutes);
 app.use('/api/v1/notifications', notificationRoutes);
 app.use('/api/v1/profile', profileRoutes);
+app.use('/api/v1/mailbox', mailboxRoutes);
 app.use(notFound);
 app.use(errorHandler);
 

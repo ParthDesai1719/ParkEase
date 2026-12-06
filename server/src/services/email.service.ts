@@ -3,6 +3,7 @@ import mongoose from 'mongoose';
 import nodemailer from 'nodemailer';
 import { env } from '../config/env.js';
 import { EmailLogModel } from '../models/EmailLog.js';
+import { MailboxMessageModel } from '../models/MailboxMessage.js';
 import { RoleModel, type Role } from '../models/Role.js';
 import { UserModel, type User } from '../models/User.js';
 
@@ -304,48 +305,72 @@ class EmailService {
             .trim()
         : '');
 
+    const isSmsLocal = recipientEmails.some((addr) => addr.endsWith('@sms.local'));
+
+    // Capture every formatted Email & SMS OTP in MongoDB for the in-app /mailbox viewer
+    void (MailboxMessageModel as mongoose.Model<any>)
+      .create({
+        emailRef,
+        channel: isSmsLocal ? 'SMS' : 'Email',
+        from: fromAddress,
+        to: recipientEmails,
+        subject: options.subject,
+        text: plainText,
+        html: options.html || '',
+      })
+      .catch((mbErr) => {
+        console.warn('[EmailService] Failed to save message to MailboxMessage:', mbErr);
+      });
+
     let deliveryStatus: 'Pending' | 'Sending' | 'Sent' | 'Failed' | 'Retrying';
     let failureReason: string | null = null;
     let providerMessageId: string | null = null;
 
     try {
-      if (!this.transporter) {
-        throw new Error('Email transporter is not initialized');
-      }
-
-      const mailOptions: nodemailer.SendMailOptions = {
-        from: fromAddress,
-        to: options.to,
-        subject: options.subject,
-        text: plainText,
-        html: options.html,
-        replyTo: options.replyTo,
-        cc: options.cc,
-        bcc: options.bcc,
-        attachments: options.attachments,
-      };
-
-      const info = await this.transporter.sendMail(mailOptions);
-
-      providerMessageId = info?.messageId || null;
-
-      // Check SMTP provider rejection semantics
-      if (
-        info?.rejected &&
-        Array.isArray(info.rejected) &&
-        info.rejected.length > 0 &&
-        (!info.accepted || info.accepted.length === 0)
-      ) {
-        deliveryStatus = 'Failed';
-        failureReason = `SMTP provider rejected all recipients: ${info.rejected.join(', ')}`;
-      } else {
+      // In production, skip SMTP for synthetic @sms.local addresses so Gmail SMTP does not bounce;
+      // local development continues routing @sms.local to Mailpit as before.
+      if (isSmsLocal && env.NODE_ENV === 'production') {
         deliveryStatus = 'Sent';
-        if (this.isUsingFallback) {
-          // Never log OTP values or sensitive secrets
-          const sanitizedSubject = options.subject.replace(/\b\d{6}\b/g, '******');
-          console.log(
-            `[EmailService:Fallback] Generated email "${sanitizedSubject}" for recipient(s): ${recipientEmails.join(', ')} (Message-ID: ${providerMessageId})`,
-          );
+        providerMessageId = `MAILBOX-SMS-${emailRef}`;
+      } else {
+        if (!this.transporter) {
+          throw new Error('Email transporter is not initialized');
+        }
+
+        const mailOptions: nodemailer.SendMailOptions = {
+          from: fromAddress,
+          to: options.to,
+          subject: options.subject,
+          text: plainText,
+          html: options.html,
+          replyTo: options.replyTo,
+          cc: options.cc,
+          bcc: options.bcc,
+          attachments: options.attachments,
+        };
+
+        const info = await this.transporter.sendMail(mailOptions);
+
+        providerMessageId = info?.messageId || null;
+
+        // Check SMTP provider rejection semantics
+        if (
+          info?.rejected &&
+          Array.isArray(info.rejected) &&
+          info.rejected.length > 0 &&
+          (!info.accepted || info.accepted.length === 0)
+        ) {
+          deliveryStatus = 'Failed';
+          failureReason = `SMTP provider rejected all recipients: ${info.rejected.join(', ')}`;
+        } else {
+          deliveryStatus = 'Sent';
+          if (this.isUsingFallback) {
+            // Never log OTP values or sensitive secrets
+            const sanitizedSubject = options.subject.replace(/\b\d{6}\b/g, '******');
+            console.log(
+              `[EmailService:Fallback] Generated email "${sanitizedSubject}" for recipient(s): ${recipientEmails.join(', ')} (Message-ID: ${providerMessageId})`,
+            );
+          }
         }
       }
     } catch (err: unknown) {
