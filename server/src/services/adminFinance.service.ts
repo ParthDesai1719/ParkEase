@@ -85,7 +85,13 @@ export interface AdminPaymentListItem {
   paymentTypeCode: 'BOOKING' | 'EXTENSION' | 'OVERSTAY' | 'OWNER_REGISTRATION';
   paymentMethod: 'RAZORPAY' | 'CASH';
   paymentStatus: 'PENDING' | 'SUCCESSFUL' | 'FAILED' | 'REFUNDED' | 'CASH_REVERSAL_PENDING';
-  refundWorkflowState?: 'Refund Pending' | 'Refund Processing' | 'Refund Completed' | 'Refund Failed' | null | undefined;
+  refundWorkflowState?:
+    | 'Refund Pending'
+    | 'Refund Processing'
+    | 'Refund Completed'
+    | 'Refund Failed'
+    | null
+    | undefined;
   amount: number;
   platformBookingFee: number;
   additionalCharges: number;
@@ -93,36 +99,51 @@ export interface AdminPaymentListItem {
   refundsCount: number;
   paymentDate?: string | null | undefined;
   createdAt: string;
-  customer?: {
-    _id: string;
-    fullName: string;
-    email: string;
-    mobileNumber?: string | undefined;
-  } | null | undefined;
-  owner?: {
-    _id: string;
-    fullName: string;
-    email: string;
-    mobileNumber?: string | undefined;
-  } | null | undefined;
-  parkingLot?: {
-    _id: string;
-    parkingName: string;
-    address?: string | undefined;
-    city?: string | undefined;
-  } | null | undefined;
-  booking?: {
-    _id: string;
-    bookingReference: string;
-    bookingStatus: string;
-    vehiclePlate?: string | undefined;
-  } | null | undefined;
-  ownerApplication?: {
-    _id: string;
-    applicationReference: string;
-    businessName: string;
-    businessType?: string | undefined;
-  } | null | undefined;
+  customer?:
+    | {
+        _id: string;
+        fullName: string;
+        email: string;
+        mobileNumber?: string | undefined;
+      }
+    | null
+    | undefined;
+  owner?:
+    | {
+        _id: string;
+        fullName: string;
+        email: string;
+        mobileNumber?: string | undefined;
+      }
+    | null
+    | undefined;
+  parkingLot?:
+    | {
+        _id: string;
+        parkingName: string;
+        address?: string | undefined;
+        city?: string | undefined;
+      }
+    | null
+    | undefined;
+  booking?:
+    | {
+        _id: string;
+        bookingReference: string;
+        bookingStatus: string;
+        vehiclePlate?: string | undefined;
+      }
+    | null
+    | undefined;
+  ownerApplication?:
+    | {
+        _id: string;
+        applicationReference: string;
+        businessName: string;
+        businessType?: string | undefined;
+      }
+    | null
+    | undefined;
 }
 
 export interface AdminPaymentDetailData extends AdminPaymentListItem {
@@ -137,37 +158,51 @@ export interface AdminPaymentDetailData extends AdminPaymentListItem {
     refundTransactionId?: string | null | undefined;
     initiatedAt: string;
     completedAt?: string | null | undefined;
-    initiatedBy?: {
-      _id: string;
-      fullName: string;
-      email: string;
-    } | null | undefined;
+    initiatedBy?:
+      | {
+          _id: string;
+          fullName: string;
+          email: string;
+        }
+      | null
+      | undefined;
     remarks?: string | null | undefined;
   }>;
-  bookingDetails?: {
-    bookingReference: string;
-    bookingStatus: string;
-    scheduledEntryTime: string;
-    scheduledExitTime: string;
-    actualEntryTime?: string | null | undefined;
-    actualExitTime?: string | null | undefined;
-    vehicle?: {
-      plateNumber: string;
-      model?: string | undefined;
-      vehicleType?: string | undefined;
-    } | null | undefined;
-    parkingSlot?: {
-      slotNumber: string;
-      slotLabel?: string | undefined;
-    } | null | undefined;
-  } | null | undefined;
-  bookingTimeline?: Array<{
-    eventCode: string;
-    eventType: string;
-    eventDescription: string;
-    eventTime: string;
-    eventSource: string;
-  }> | undefined;
+  bookingDetails?:
+    | {
+        bookingReference: string;
+        bookingStatus: string;
+        scheduledEntryTime: string;
+        scheduledExitTime: string;
+        actualEntryTime?: string | null | undefined;
+        actualExitTime?: string | null | undefined;
+        vehicle?:
+          | {
+              plateNumber: string;
+              model?: string | undefined;
+              vehicleType?: string | undefined;
+            }
+          | null
+          | undefined;
+        parkingSlot?:
+          | {
+              slotNumber: string;
+              slotLabel?: string | undefined;
+            }
+          | null
+          | undefined;
+      }
+    | null
+    | undefined;
+  bookingTimeline?:
+    | Array<{
+        eventCode: string;
+        eventType: string;
+        eventDescription: string;
+        eventTime: string;
+        eventSource: string;
+      }>
+    | undefined;
 }
 
 export class AdminFinanceService {
@@ -213,83 +248,86 @@ export class AdminFinanceService {
   /**
    * 1. Get Financial Overview & Aggregated Chart Data
    */
-  public async getFinanceOverview(params: AdminFinanceOverviewQueryParams): Promise<AdminFinanceOverview> {
+  public async getFinanceOverview(
+    params: AdminFinanceOverviewQueryParams,
+  ): Promise<AdminFinanceOverview> {
     const matchFilter = this.buildMatchFilter(params);
 
     // Parallel Aggregations: Status metrics, Payment Methods, Payment Types, and Time-series Trend
-    const [statusSummary, methodSummary, typeSummary, refundStatusSummary, timeSeriesTrend] = await Promise.all([
-      // Status breakdown
-      (PaymentModel as mongoose.Model<Payment>).aggregate([
-        { $match: matchFilter },
-        {
-          $group: {
-            _id: '$paymentStatus',
-            count: { $sum: 1 },
-            totalAmount: { $sum: '$amount' },
-            totalRefundAmount: { $sum: '$refundAmount' },
-            totalPlatformFee: { $sum: '$platformBookingFee' },
-          },
-        },
-      ]),
-
-      // Method breakdown
-      (PaymentModel as mongoose.Model<Payment>).aggregate([
-        { $match: matchFilter },
-        {
-          $group: {
-            _id: '$paymentMethod',
-            count: { $sum: 1 },
-            totalAmount: { $sum: '$amount' },
-          },
-        },
-      ]),
-
-      // Type breakdown
-      (PaymentModel as mongoose.Model<Payment>).aggregate([
-        { $match: matchFilter },
-        {
-          $group: {
-            _id: '$paymentTypeCode',
-            count: { $sum: 1 },
-            totalAmount: { $sum: '$amount' },
-          },
-        },
-      ]),
-
-      // Unwind refunds to compute real refund workflow state distribution
-      (PaymentModel as mongoose.Model<Payment>).aggregate([
-        { $match: matchFilter },
-        { $unwind: '$refunds' },
-        {
-          $group: {
-            _id: '$refunds.refundStatus',
-            count: { $sum: 1 },
-            totalRefundAmount: { $sum: '$refunds.refundAmount' },
-          },
-        },
-      ]),
-
-      // Daily trend for the last 30 days (or date range)
-      (PaymentModel as mongoose.Model<Payment>).aggregate([
-        { $match: matchFilter },
-        {
-          $group: {
-            _id: {
-              $dateToString: { format: '%Y-%m-%d', date: '$createdAt' },
+    const [statusSummary, methodSummary, typeSummary, refundStatusSummary, timeSeriesTrend] =
+      await Promise.all([
+        // Status breakdown
+        (PaymentModel as mongoose.Model<Payment>).aggregate([
+          { $match: matchFilter },
+          {
+            $group: {
+              _id: '$paymentStatus',
+              count: { $sum: 1 },
+              totalAmount: { $sum: '$amount' },
+              totalRefundAmount: { $sum: '$refundAmount' },
+              totalPlatformFee: { $sum: '$platformBookingFee' },
             },
-            revenue: {
-              $sum: {
-                $cond: [{ $in: ['$paymentStatus', ['SUCCESSFUL', 'REFUNDED']] }, '$amount', 0],
+          },
+        ]),
+
+        // Method breakdown
+        (PaymentModel as mongoose.Model<Payment>).aggregate([
+          { $match: matchFilter },
+          {
+            $group: {
+              _id: '$paymentMethod',
+              count: { $sum: 1 },
+              totalAmount: { $sum: '$amount' },
+            },
+          },
+        ]),
+
+        // Type breakdown
+        (PaymentModel as mongoose.Model<Payment>).aggregate([
+          { $match: matchFilter },
+          {
+            $group: {
+              _id: '$paymentTypeCode',
+              count: { $sum: 1 },
+              totalAmount: { $sum: '$amount' },
+            },
+          },
+        ]),
+
+        // Unwind refunds to compute real refund workflow state distribution
+        (PaymentModel as mongoose.Model<Payment>).aggregate([
+          { $match: matchFilter },
+          { $unwind: '$refunds' },
+          {
+            $group: {
+              _id: '$refunds.refundStatus',
+              count: { $sum: 1 },
+              totalRefundAmount: { $sum: '$refunds.refundAmount' },
+            },
+          },
+        ]),
+
+        // Daily trend for the last 30 days (or date range)
+        (PaymentModel as mongoose.Model<Payment>).aggregate([
+          { $match: matchFilter },
+          {
+            $group: {
+              _id: {
+                $dateToString: { format: '%Y-%m-%d', date: '$createdAt' },
               },
+              revenue: {
+                $sum: {
+                  $cond: [{ $in: ['$paymentStatus', ['SUCCESSFUL', 'REFUNDED']] }, '$amount', 0],
+                },
+              },
+              refunds: { $sum: '$refundAmount' },
+              platformFee: { $sum: '$platformBookingFee' },
+              transactionsCount: { $sum: 1 },
             },
-            refunds: { $sum: '$refundAmount' },
-            platformFee: { $sum: '$platformBookingFee' },
-            transactionsCount: { $sum: 1 },
           },
-        },
-        { $sort: { _id: 1 } },
-      ]),
-    ]);
+          { $sort: { _id: 1 } },
+        ]),
+      ]);
 
     // Parse status metrics
     let totalTransactions = 0;
@@ -335,7 +373,11 @@ export class AdminFinanceService {
     const netRevenue = Math.max(0, totalRevenue - totalRefunded);
     const successRatePercentage =
       totalTransactions > 0
-        ? Number((((successfulTransactions + refundedTransactions) / totalTransactions) * 100).toFixed(1))
+        ? Number(
+            (((successfulTransactions + refundedTransactions) / totalTransactions) * 100).toFixed(
+              1,
+            ),
+          )
         : 0;
 
     // Payment methods map
@@ -359,12 +401,16 @@ export class AdminFinanceService {
       razorpay: {
         count: razorpayCount,
         amount: razorpayAmount,
-        percentage: methodsTotalAmount > 0 ? Number(((razorpayAmount / methodsTotalAmount) * 100).toFixed(1)) : 0,
+        percentage:
+          methodsTotalAmount > 0
+            ? Number(((razorpayAmount / methodsTotalAmount) * 100).toFixed(1))
+            : 0,
       },
       cash: {
         count: cashCount,
         amount: cashAmount,
-        percentage: methodsTotalAmount > 0 ? Number(((cashAmount / methodsTotalAmount) * 100).toFixed(1)) : 0,
+        percentage:
+          methodsTotalAmount > 0 ? Number(((cashAmount / methodsTotalAmount) * 100).toFixed(1)) : 0,
       },
     };
 
@@ -404,12 +450,18 @@ export class AdminFinanceService {
         label,
         count: entry.count,
         amount: entry.amount,
-        percentage: totalTransactions > 0 ? Number(((entry.count / totalTransactions) * 100).toFixed(1)) : 0,
+        percentage:
+          totalTransactions > 0 ? Number(((entry.count / totalTransactions) * 100).toFixed(1)) : 0,
       };
     });
 
     // Refund workflow distribution
-    const canonicalRefundStates = ['Refund Pending', 'Refund Processing', 'Refund Completed', 'Refund Failed'];
+    const canonicalRefundStates = [
+      'Refund Pending',
+      'Refund Processing',
+      'Refund Completed',
+      'Refund Failed',
+    ];
     const refundMap: Record<string, { count: number; amount: number }> = {};
     let totalRefundInstances = 0;
 
@@ -426,7 +478,9 @@ export class AdminFinanceService {
         count: entry.count,
         amount: entry.amount,
         percentage:
-          totalRefundInstances > 0 ? Number(((entry.count / totalRefundInstances) * 100).toFixed(1)) : 0,
+          totalRefundInstances > 0
+            ? Number(((entry.count / totalRefundInstances) * 100).toFixed(1))
+            : 0,
       };
     });
 
@@ -510,28 +564,37 @@ export class AdminFinanceService {
       const regex = new RegExp(q, 'i');
 
       // Resolve matching customer or owner user IDs
-      const matchingUsers = await (UserModel as any).find({
-        $or: [{ fullName: regex }, { email: regex }, { mobileNumber: regex }],
-      }).select('_id');
+      const matchingUsers = await (UserModel as any)
+        .find({
+          $or: [{ fullName: regex }, { email: regex }, { mobileNumber: regex }],
+        })
+        .select('_id');
       const userIds = matchingUsers.map((u: any) => u._id);
 
       // Resolve matching vehicles
-      const matchingVehicles = await (VehicleModel as any).find({ vehicleNumber: regex }).select('_id');
+      const matchingVehicles = await (VehicleModel as any)
+        .find({ vehicleNumber: regex })
+        .select('_id');
       const vehicleIds = matchingVehicles.map((v: any) => v._id);
 
       // Resolve matching booking IDs
-      const matchingBookings = await (BookingModel as any).find({
-        $or: [
-          { bookingReference: regex },
-          ...(vehicleIds.length > 0 ? [{ vehicleId: { $in: vehicleIds } }] : []),
-        ],
-      }).select('_id');
+      const matchingBookings = await (BookingModel as any)
+        .find({
+          $or: [
+            { bookingReference: regex },
+            ...(vehicleIds.length > 0 ? [{ vehicleId: { $in: vehicleIds } }] : []),
+          ],
+        })
+        .select('_id');
       const bookingIds = matchingBookings.map((b: any) => b._id);
 
       // Resolve matching owner applications
-      const matchingApps = await mongoose.model('OwnerApplication').find({
-        $or: [{ applicationReference: regex }, { businessName: regex }],
-      }).select('_id');
+      const matchingApps = await mongoose
+        .model('OwnerApplication')
+        .find({
+          $or: [{ applicationReference: regex }, { businessName: regex }],
+        })
+        .select('_id');
       const appIds = matchingApps.map((a: any) => a._id);
 
       filter.$or = [
@@ -539,25 +602,67 @@ export class AdminFinanceService {
         { transactionId: regex },
         { gatewayPaymentId: regex },
         { gatewayOrderId: regex },
-        ...(userIds.length > 0 ? [{ customerId: { $in: userIds } }, { ownerId: { $in: userIds } }] : []),
+        ...(userIds.length > 0
+          ? [{ customerId: { $in: userIds } }, { ownerId: { $in: userIds } }]
+          : []),
         ...(bookingIds.length > 0 ? [{ bookingId: { $in: bookingIds } }] : []),
         ...(appIds.length > 0 ? [{ ownerApplicationId: { $in: appIds } }] : []),
       ];
     }
 
     // Sort order
-    const sortBy = params.sortBy === 'amount' ? 'amount' : params.sortBy === 'paymentDate' ? 'paymentDate' : 'createdAt';
+    const sortBy =
+      params.sortBy === 'amount'
+        ? 'amount'
+        : params.sortBy === 'paymentDate'
+          ? 'paymentDate'
+          : 'createdAt';
     const sortOrder: 1 | -1 = params.sortOrder === 'asc' ? 1 : -1;
     const sortObj: Record<string, 1 | -1> = { [sortBy]: sortOrder };
 
     const [payments, total] = await Promise.all([
       (PaymentModel as mongoose.Model<Payment>)
         .find(filter)
-        .populate<{ customerId: { _id: mongoose.Types.ObjectId; fullName: string; email: string; mobileNumber?: string } }>('customerId', 'fullName email mobileNumber')
-        .populate<{ ownerId: { _id: mongoose.Types.ObjectId; fullName: string; email: string; mobileNumber?: string } }>('ownerId', 'fullName email mobileNumber')
-        .populate<{ parkingLotId: { _id: mongoose.Types.ObjectId; parkingName: string; address?: string; city?: string } }>('parkingLotId', 'parkingName address city')
-        .populate<{ bookingId: { _id: mongoose.Types.ObjectId; bookingReference: string; bookingStatus: string; vehicleId?: mongoose.Types.ObjectId } }>('bookingId', 'bookingReference bookingStatus vehicleId')
-        .populate<{ ownerApplicationId: { _id: mongoose.Types.ObjectId; applicationReference: string; businessName: string; businessType?: string } }>('ownerApplicationId', 'applicationReference businessName businessType')
+        .populate<{
+          customerId: {
+            _id: mongoose.Types.ObjectId;
+            fullName: string;
+            email: string;
+            mobileNumber?: string;
+          };
+        }>('customerId', 'fullName email mobileNumber')
+        .populate<{
+          ownerId: {
+            _id: mongoose.Types.ObjectId;
+            fullName: string;
+            email: string;
+            mobileNumber?: string;
+          };
+        }>('ownerId', 'fullName email mobileNumber')
+        .populate<{
+          parkingLotId: {
+            _id: mongoose.Types.ObjectId;
+            parkingName: string;
+            address?: string;
+            city?: string;
+          };
+        }>('parkingLotId', 'parkingName address city')
+        .populate<{
+          bookingId: {
+            _id: mongoose.Types.ObjectId;
+            bookingReference: string;
+            bookingStatus: string;
+            vehicleId?: mongoose.Types.ObjectId;
+          };
+        }>('bookingId', 'bookingReference bookingStatus vehicleId')
+        .populate<{
+          ownerApplicationId: {
+            _id: mongoose.Types.ObjectId;
+            applicationReference: string;
+            businessName: string;
+            businessType?: string;
+          };
+        }>('ownerApplicationId', 'applicationReference businessName businessType')
         .sort(sortObj)
         .skip(skip)
         .limit(limit)
@@ -570,7 +675,8 @@ export class AdminFinanceService {
 
     for (const p of payments) {
       // Determine refund workflow state
-      let refundWorkflowState: 'Refund Pending' | 'Refund Processing' | 'Refund Completed' | 'Refund Failed' | null = null;
+      let refundWorkflowState:
+        'Refund Pending' | 'Refund Processing' | 'Refund Completed' | 'Refund Failed' | null = null;
       if (p.refunds && p.refunds.length > 0) {
         const latestRefund = p.refunds[p.refunds.length - 1];
         if (latestRefund?.refundStatus) {
@@ -585,7 +691,10 @@ export class AdminFinanceService {
       // Resolve vehicle plate if booking exists
       let vehiclePlate: string | undefined;
       if (p.bookingId?.vehicleId) {
-        const veh = (await (VehicleModel as any).findById(p.bookingId.vehicleId).select('vehicleNumber').lean()) as any;
+        const veh = (await (VehicleModel as any)
+          .findById(p.bookingId.vehicleId)
+          .select('vehicleNumber')
+          .lean()) as any;
         if (veh?.vehicleNumber) {
           vehiclePlate = veh.vehicleNumber;
         }
@@ -673,11 +782,51 @@ export class AdminFinanceService {
 
     const p = await (PaymentModel as mongoose.Model<Payment>)
       .findById(id)
-      .populate<{ customerId: { _id: mongoose.Types.ObjectId; fullName: string; email: string; mobileNumber?: string } }>('customerId', 'fullName email mobileNumber')
-      .populate<{ ownerId: { _id: mongoose.Types.ObjectId; fullName: string; email: string; mobileNumber?: string } }>('ownerId', 'fullName email mobileNumber')
-      .populate<{ parkingLotId: { _id: mongoose.Types.ObjectId; parkingName: string; address?: string; city?: string } }>('parkingLotId', 'parkingName address city')
-      .populate<{ bookingId: { _id: mongoose.Types.ObjectId; bookingReference: string; bookingStatus: string; scheduledEntryTime: Date; scheduledExitTime: Date; actualEntryTime?: Date; actualExitTime?: Date; vehicleId?: mongoose.Types.ObjectId; currentSlotId?: mongoose.Types.ObjectId } }>('bookingId')
-      .populate<{ ownerApplicationId: { _id: mongoose.Types.ObjectId; applicationReference: string; businessName: string; businessType?: string } }>('ownerApplicationId', 'applicationReference businessName businessType')
+      .populate<{
+        customerId: {
+          _id: mongoose.Types.ObjectId;
+          fullName: string;
+          email: string;
+          mobileNumber?: string;
+        };
+      }>('customerId', 'fullName email mobileNumber')
+      .populate<{
+        ownerId: {
+          _id: mongoose.Types.ObjectId;
+          fullName: string;
+          email: string;
+          mobileNumber?: string;
+        };
+      }>('ownerId', 'fullName email mobileNumber')
+      .populate<{
+        parkingLotId: {
+          _id: mongoose.Types.ObjectId;
+          parkingName: string;
+          address?: string;
+          city?: string;
+        };
+      }>('parkingLotId', 'parkingName address city')
+      .populate<{
+        bookingId: {
+          _id: mongoose.Types.ObjectId;
+          bookingReference: string;
+          bookingStatus: string;
+          scheduledEntryTime: Date;
+          scheduledExitTime: Date;
+          actualEntryTime?: Date;
+          actualExitTime?: Date;
+          vehicleId?: mongoose.Types.ObjectId;
+          currentSlotId?: mongoose.Types.ObjectId;
+        };
+      }>('bookingId')
+      .populate<{
+        ownerApplicationId: {
+          _id: mongoose.Types.ObjectId;
+          applicationReference: string;
+          businessName: string;
+          businessType?: string;
+        };
+      }>('ownerApplicationId', 'applicationReference businessName businessType')
       .populate('refunds.initiatedBy', 'fullName email')
       .lean();
 
@@ -686,7 +835,8 @@ export class AdminFinanceService {
     }
 
     // Determine refund workflow state
-    let refundWorkflowState: 'Refund Pending' | 'Refund Processing' | 'Refund Completed' | 'Refund Failed' | null = null;
+    let refundWorkflowState:
+      'Refund Pending' | 'Refund Processing' | 'Refund Completed' | 'Refund Failed' | null = null;
     if (p.refunds && p.refunds.length > 0) {
       const latestRefund = p.refunds[p.refunds.length - 1];
       if (latestRefund?.refundStatus) {
@@ -713,13 +863,17 @@ export class AdminFinanceService {
         const veh = (await (VehicleModel as any).findById(p.bookingId.vehicleId).lean()) as any;
         if (veh) {
           vehiclePlate = veh.vehicleNumber;
-          vehicleModelName = [veh.vehicleBrand, veh.vehicleModel].filter(Boolean).join(' ') || undefined;
+          vehicleModelName =
+            [veh.vehicleBrand, veh.vehicleModel].filter(Boolean).join(' ') || undefined;
           vehicleType = veh.vehicleType;
         }
       }
 
       if (p.bookingId.currentSlotId) {
-        const slot = (await mongoose.model('ParkingSlot').findById(p.bookingId.currentSlotId).lean()) as { slotNumber?: string; slotLabel?: string } | null;
+        const slot = (await mongoose
+          .model('ParkingSlot')
+          .findById(p.bookingId.currentSlotId)
+          .lean()) as { slotNumber?: string; slotLabel?: string } | null;
         if (slot?.slotNumber) {
           slotNumber = slot.slotNumber;
           slotLabel = slot.slotLabel;
@@ -731,8 +885,12 @@ export class AdminFinanceService {
         bookingStatus: p.bookingId.bookingStatus,
         scheduledEntryTime: p.bookingId.scheduledEntryTime.toISOString(),
         scheduledExitTime: p.bookingId.scheduledExitTime.toISOString(),
-        actualEntryTime: p.bookingId.actualEntryTime ? p.bookingId.actualEntryTime.toISOString() : null,
-        actualExitTime: p.bookingId.actualExitTime ? p.bookingId.actualExitTime.toISOString() : null,
+        actualEntryTime: p.bookingId.actualEntryTime
+          ? p.bookingId.actualEntryTime.toISOString()
+          : null,
+        actualExitTime: p.bookingId.actualExitTime
+          ? p.bookingId.actualExitTime.toISOString()
+          : null,
         vehicle: {
           plateNumber: vehiclePlate,
           model: vehicleModelName,
@@ -745,7 +903,8 @@ export class AdminFinanceService {
       };
 
       // Retrieve timeline
-      const timelineDocs = await (BookingTimelineModel as any).find({ bookingId: p.bookingId._id })
+      const timelineDocs = await (BookingTimelineModel as any)
+        .find({ bookingId: p.bookingId._id })
         .sort({ eventTime: -1 })
         .lean();
 
@@ -889,9 +1048,15 @@ export class AdminFinanceService {
       .find(filter)
       .populate<{ customerId: { fullName: string; email: string } }>('customerId', 'fullName email')
       .populate<{ ownerId: { fullName: string; email: string } }>('ownerId', 'fullName email')
-      .populate<{ parkingLotId: { parkingName: string; city?: string } }>('parkingLotId', 'parkingName city')
+      .populate<{ parkingLotId: { parkingName: string; city?: string } }>(
+        'parkingLotId',
+        'parkingName city',
+      )
       .populate<{ bookingId: { bookingReference: string } }>('bookingId', 'bookingReference')
-      .populate<{ ownerApplicationId: { applicationReference: string; businessName: string } }>('ownerApplicationId', 'applicationReference businessName')
+      .populate<{ ownerApplicationId: { applicationReference: string; businessName: string } }>(
+        'ownerApplicationId',
+        'applicationReference businessName',
+      )
       .sort({ createdAt: -1 })
       .limit(5000)
       .lean();
@@ -931,12 +1096,23 @@ export class AdminFinanceService {
         refundWorkflowState = 'Refund Pending';
       }
 
-      const payerName = p.customerId?.fullName || p.ownerId?.fullName || p.ownerApplicationId?.businessName || 'Anonymous / Walk-in';
+      const payerName =
+        p.customerId?.fullName ||
+        p.ownerId?.fullName ||
+        p.ownerApplicationId?.businessName ||
+        'Anonymous / Walk-in';
       const payerEmail = p.customerId?.email || p.ownerId?.email || 'N/A';
-      const facilityName = p.parkingLotId?.parkingName || (p.paymentTypeCode === 'OWNER_REGISTRATION' ? 'Platform Partner Onboarding' : 'N/A');
-      const ref = p.bookingId?.bookingReference || p.ownerApplicationId?.applicationReference || 'N/A';
-      const settledDate = p.paymentDate ? p.paymentDate.toISOString().slice(0, 19).replace('T', ' ') : 'N/A';
-      const createdDate = p.createdAt ? p.createdAt.toISOString().slice(0, 19).replace('T', ' ') : 'N/A';
+      const facilityName =
+        p.parkingLotId?.parkingName ||
+        (p.paymentTypeCode === 'OWNER_REGISTRATION' ? 'Platform Partner Onboarding' : 'N/A');
+      const ref =
+        p.bookingId?.bookingReference || p.ownerApplicationId?.applicationReference || 'N/A';
+      const settledDate = p.paymentDate
+        ? p.paymentDate.toISOString().slice(0, 19).replace('T', ' ')
+        : 'N/A';
+      const createdDate = p.createdAt
+        ? p.createdAt.toISOString().slice(0, 19).replace('T', ' ')
+        : 'N/A';
 
       return [
         escapeCsv(p.paymentReference),
@@ -965,11 +1141,13 @@ export class AdminFinanceService {
    */
   public async getFilterOptions() {
     const [parkingLots, owners] = await Promise.all([
-      (ParkingLotModel as any).find({ parkingStatus: { $ne: 'Closed' } })
+      (ParkingLotModel as any)
+        .find({ parkingStatus: { $ne: 'Closed' } })
         .select('_id parkingName city')
         .sort({ parkingName: 1 })
         .lean(),
-      (UserModel as any).find({ roleId: { $exists: true } })
+      (UserModel as any)
+        .find({ roleId: { $exists: true } })
         .populate('roleId', 'roleCode')
         .select('_id fullName email roleId')
         .sort({ fullName: 1 })

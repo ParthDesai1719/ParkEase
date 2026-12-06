@@ -1,28 +1,15 @@
 import mongoose from 'mongoose';
 import '../models/index.js';
-import {
-  BookingModel,
-} from '../models/Booking.js';
-import {
-  ParkingSlotModel,
-} from '../models/ParkingSlot.js';
-import {
-  ParkingLotModel,
-} from '../models/ParkingLot.js';
-import {
-  VehicleMovementLogModel,
-} from '../models/VehicleMovementLog.js';
+import { BookingModel } from '../models/Booking.js';
+import { ParkingSlotModel } from '../models/ParkingSlot.js';
+import { ParkingLotModel } from '../models/ParkingLot.js';
+import { VehicleMovementLogModel } from '../models/VehicleMovementLog.js';
 import { BookingTimelineModel } from '../models/BookingTimeline.js';
 import { AuditLogModel } from '../models/AuditLog.js';
 import { PaymentModel } from '../models/Payment.js';
 import { NotificationModel } from '../models/Notification.js';
-import {
-  BarrierReaderModel,
-  type BarrierReader,
-} from '../models/BarrierReader.js';
-import {
-  BarrierEventModel,
-} from '../models/BarrierEvent.js';
+import { BarrierReaderModel, type BarrierReader } from '../models/BarrierReader.js';
+import { BarrierEventModel } from '../models/BarrierEvent.js';
 import {
   emitSlotStatusUpdate,
   emitBookingStatusUpdate,
@@ -34,20 +21,28 @@ import { customerBookingService } from './customerBooking.service.js';
 import { emailService } from './email.service.js';
 
 export interface IBarrierController {
-  openBarrier(reader: BarrierReader): Promise<{ success: boolean; acknowledgedAt: Date; error?: string }>;
-  closeBarrier(reader: BarrierReader): Promise<{ success: boolean; acknowledgedAt: Date; error?: string }>;
+  openBarrier(
+    reader: BarrierReader,
+  ): Promise<{ success: boolean; acknowledgedAt: Date; error?: string }>;
+  closeBarrier(
+    reader: BarrierReader,
+  ): Promise<{ success: boolean; acknowledgedAt: Date; error?: string }>;
   getBarrierState(readerId: string): Promise<string>;
 }
 
 export class SimulatedBarrierController implements IBarrierController {
-  public async openBarrier(_reader: BarrierReader): Promise<{ success: boolean; acknowledgedAt: Date; error?: string }> {
+  public async openBarrier(
+    _reader: BarrierReader,
+  ): Promise<{ success: boolean; acknowledgedAt: Date; error?: string }> {
     return {
       success: true,
       acknowledgedAt: new Date(),
     };
   }
 
-  public async closeBarrier(reader: BarrierReader): Promise<{ success: boolean; acknowledgedAt: Date; error?: string }> {
+  public async closeBarrier(
+    reader: BarrierReader,
+  ): Promise<{ success: boolean; acknowledgedAt: Date; error?: string }> {
     if (reader.isObstructed) {
       return {
         success: false,
@@ -222,10 +217,7 @@ export class BarrierService {
     );
 
     // 3. Bay Readers for all official ParkingSlots
-    const slots = await (ParkingSlotModel as any)
-      .find({ parkingLotId: lotObjectId })
-      .lean()
-      .exec();
+    const slots = await (ParkingSlotModel as any).find({ parkingLotId: lotObjectId }).lean().exec();
 
     for (const slot of slots) {
       const readerId = `SLOT-${slot.slotNumber}-READER`;
@@ -255,18 +247,30 @@ export class BarrierService {
   public async scanQrAndAuthorize(input: BarrierScanInput): Promise<BarrierScanResult> {
     const { parkingLotId, readerId, qrPayload, source = 'SIMULATOR' } = input;
     if (!qrPayload || !readerId || !parkingLotId) {
-      throw new AppError('parkingLotId, readerId, and qrPayload are required.', 400, 'MISSING_FIELDS');
+      throw new AppError(
+        'parkingLotId, readerId, and qrPayload are required.',
+        400,
+        'MISSING_FIELDS',
+      );
     }
 
     const lotObjectId = new mongoose.Types.ObjectId(parkingLotId);
 
     // 1. Load reader configuration
-    let reader = await (BarrierReaderModel as any).findOne({ readerId, parkingLotId: lotObjectId }).exec();
+    let reader = await (BarrierReaderModel as any)
+      .findOne({ readerId, parkingLotId: lotObjectId })
+      .exec();
     if (!reader) {
       await this.ensureFacilityReaders(parkingLotId);
-      reader = await (BarrierReaderModel as any).findOne({ readerId, parkingLotId: lotObjectId }).exec();
+      reader = await (BarrierReaderModel as any)
+        .findOne({ readerId, parkingLotId: lotObjectId })
+        .exec();
       if (!reader) {
-        throw new AppError(`Reader "${readerId}" not registered for this facility.`, 404, 'READER_NOT_FOUND');
+        throw new AppError(
+          `Reader "${readerId}" not registered for this facility.`,
+          404,
+          'READER_NOT_FOUND',
+        );
       }
     }
 
@@ -408,7 +412,9 @@ export class BarrierService {
     }
 
     // 1. OVERSTAY CONFLICT CHECK ON CURRENT ASSIGNED SLOT
-    const currentSlot = await (ParkingSlotModel as any).findById(booking.currentSlotId?._id || booking.currentSlotId).exec();
+    const currentSlot = await (ParkingSlotModel as any)
+      .findById(booking.currentSlotId?._id || booking.currentSlotId)
+      .exec();
 
     let slotHasOverstayConflict = false;
     if (currentSlot && currentSlot.slotStatus === 'Occupied') {
@@ -416,7 +422,11 @@ export class BarrierService {
     }
 
     if (slotHasOverstayConflict) {
-      const reassignmentResult = await this.resolveOverstaySlotConflict(booking, lotObjectId, source);
+      const reassignmentResult = await this.resolveOverstaySlotConflict(
+        booking,
+        lotObjectId,
+        source,
+      );
       if (!reassignmentResult.success) {
         return {
           authorized: false,
@@ -547,7 +557,8 @@ export class BarrierService {
       event: 'VEHICLE_ENTERED',
       bookingId: booking._id.toString(),
       parkingLotId: lotObjectId.toString(),
-      vehicleNumber: booking.vehicleId?.licensePlate || booking.vehicleId?.vehicleNumber || 'Vehicle',
+      vehicleNumber:
+        booking.vehicleId?.licensePlate || booking.vehicleId?.vehicleNumber || 'Vehicle',
       timestamp: new Date().toISOString(),
     });
 
@@ -686,7 +697,11 @@ export class BarrierService {
     }
 
     // CASE 1: BAY_ENTRY (Slot Reserved / Available)
-    if (!currentSlot || currentSlot.slotStatus === 'Reserved' || currentSlot.slotStatus === 'Available') {
+    if (
+      !currentSlot ||
+      currentSlot.slotStatus === 'Reserved' ||
+      currentSlot.slotStatus === 'Available'
+    ) {
       const openRes = await this.controller.openBarrier(reader);
       if (!openRes.success) {
         return {
@@ -772,7 +787,10 @@ export class BarrierService {
     // Customer must scan at their assigned bay barrier to move out the vehicle before scanning at the main exit gate.
     const slotId = booking.currentSlotId?._id || booking.currentSlotId;
     const bayReader = slotId
-      ? await (BarrierReaderModel as any).findOne({ parkingLotId: lotObjectId, slotId }).lean().exec()
+      ? await (BarrierReaderModel as any)
+          .findOne({ parkingLotId: lotObjectId, slotId })
+          .lean()
+          .exec()
       : null;
 
     const hasBayDepartureEvent = await (BarrierEventModel as any).exists({
@@ -784,7 +802,8 @@ export class BarrierService {
     const isBayDepartureRecordedOnReader =
       bayReader &&
       bayReader.activeBookingId?.toString() === booking._id.toString() &&
-      (bayReader.lastEvent === 'BAY_DEPARTURE_AUTHORIZED' || bayReader.lastEvent === 'BAY_DEPARTURE_COMPLETED');
+      (bayReader.lastEvent === 'BAY_DEPARTURE_AUTHORIZED' ||
+        bayReader.lastEvent === 'BAY_DEPARTURE_COMPLETED');
 
     if (!hasBayDepartureEvent && !isBayDepartureRecordedOnReader) {
       const slotNum = booking.currentSlotId?.slotNumber || 'Assigned Bay';
@@ -816,11 +835,13 @@ export class BarrierService {
     }
 
     // Check for pending cash extension payment
-    const pendingCashPayment = await (PaymentModel as any).findOne({
-      bookingId: booking._id,
-      paymentMethod: 'CASH',
-      paymentStatus: 'PENDING',
-    }).exec();
+    const pendingCashPayment = await (PaymentModel as any)
+      .findOne({
+        bookingId: booking._id,
+        paymentMethod: 'CASH',
+        paymentStatus: 'PENDING',
+      })
+      .exec();
 
     if (pendingCashPayment) {
       await this.recordBarrierEvent({
@@ -831,7 +852,10 @@ export class BarrierService {
         eventType: 'EXIT_DENIED',
         eventOutcome: 'DENIED',
         source,
-        details: { reason: 'Pending cash extension payment required.', amount: pendingCashPayment.amount },
+        details: {
+          reason: 'Pending cash extension payment required.',
+          amount: pendingCashPayment.amount,
+        },
       });
       return {
         authorized: false,
@@ -849,7 +873,12 @@ export class BarrierService {
     let effectiveExitTime = new Date(booking.scheduledExitTime);
     if (Array.isArray(booking.extensions)) {
       for (const ext of booking.extensions) {
-        if (ext && ext.newScheduledExitTime && ext.status !== 'FAILED' && ext.status !== 'CANCELLED') {
+        if (
+          ext &&
+          ext.newScheduledExitTime &&
+          ext.status !== 'FAILED' &&
+          ext.status !== 'CANCELLED'
+        ) {
           const d = new Date(ext.newScheduledExitTime);
           if (!isNaN(d.getTime()) && d.getTime() > effectiveExitTime.getTime()) {
             effectiveExitTime = d;
@@ -865,7 +894,10 @@ export class BarrierService {
         : booking.overstayDurationMinutes || 1;
       const billableHours = Math.max(1, Math.ceil(overstayMinutes / 60));
       const ratePerHour = booking.overstayRateAtBooking || booking.parkingRateAtBooking || 50;
-      const computedCharge = Math.max(booking.overstayCharge || 0, Math.round(billableHours * ratePerHour));
+      const computedCharge = Math.max(
+        booking.overstayCharge || 0,
+        Math.round(billableHours * ratePerHour),
+      );
 
       if (
         booking.bookingStatus !== 'Overstay' ||
@@ -879,7 +911,8 @@ export class BarrierService {
         booking.overstayDurationMinutes = overstayMinutes;
         booking.overstayCharge = computedCharge;
         booking.additionalCharges = computedCharge;
-        booking.totalAmount = (booking.baseAmount || 0) + (booking.platformBookingFee || 0) + computedCharge;
+        booking.totalAmount =
+          (booking.baseAmount || 0) + (booking.platformBookingFee || 0) + computedCharge;
         await booking.save();
       }
 
@@ -966,11 +999,15 @@ export class BarrierService {
     };
   }
 
-  public async confirmVehiclePassage(input: BarrierPassageInput): Promise<{ success: boolean; message: string }> {
+  public async confirmVehiclePassage(
+    input: BarrierPassageInput,
+  ): Promise<{ success: boolean; message: string }> {
     const { parkingLotId, readerId, bookingId, direction, source = 'SIMULATOR' } = input;
     const lotObjectId = new mongoose.Types.ObjectId(parkingLotId);
 
-    const reader = await (BarrierReaderModel as any).findOne({ readerId, parkingLotId: lotObjectId }).exec();
+    const reader = await (BarrierReaderModel as any)
+      .findOne({ readerId, parkingLotId: lotObjectId })
+      .exec();
     if (!reader) {
       throw new AppError(`Reader "${readerId}" not found.`, 404, 'READER_NOT_FOUND');
     }
@@ -1004,7 +1041,10 @@ export class BarrierService {
       });
 
       this.broadcastBarrierUpdate(lotObjectId.toString(), readerId, 'CLOSED');
-      return { success: true, message: 'Main entry vehicle passage confirmed. Entry barrier closed.' };
+      return {
+        success: true,
+        message: 'Main entry vehicle passage confirmed. Entry barrier closed.',
+      };
     }
 
     // 2. BAY BARRIER PASSAGE (IN / OUT)
@@ -1118,17 +1158,19 @@ export class BarrierService {
           .exec();
       }
 
-      await (VehicleMovementLogModel as any).findOneAndUpdate(
-        { bookingId: booking._id },
-        {
-          $set: {
-            exitTime: new Date(),
-            exitMethod: 'QR Code',
-            movementStatus: 'Vehicle Exited',
-            remarks: `Final exit confirmed via ${source}. Slot released to Available.`,
+      await (VehicleMovementLogModel as any)
+        .findOneAndUpdate(
+          { bookingId: booking._id },
+          {
+            $set: {
+              exitTime: new Date(),
+              exitMethod: 'QR Code',
+              movementStatus: 'Vehicle Exited',
+              remarks: `Final exit confirmed via ${source}. Slot released to Available.`,
+            },
           },
-        },
-      ).exec();
+        )
+        .exec();
 
       await BookingTimelineModel.create({
         bookingId: booking._id,
@@ -1194,7 +1236,7 @@ export class BarrierService {
 
   private async executeReaderAutoClose(
     reader: any,
-    details: Record<string, any> = { autoCloseDurationMinutes: 5 }
+    details: Record<string, any> = { autoCloseDurationMinutes: 5 },
   ): Promise<boolean> {
     const closeRes = await this.controller.closeBarrier(reader);
     if (!closeRes.success) return false;
@@ -1227,8 +1269,15 @@ export class BarrierService {
           timestamp: new Date().toISOString(),
         });
       }
-    } else if (reader.readerType === 'EXIT' && reader.activeBookingId && prevEvent === 'EXIT_AUTHORIZED') {
-      const booking = await (BookingModel as any).findById(reader.activeBookingId).populate('currentSlotId').exec();
+    } else if (
+      reader.readerType === 'EXIT' &&
+      reader.activeBookingId &&
+      prevEvent === 'EXIT_AUTHORIZED'
+    ) {
+      const booking = await (BookingModel as any)
+        .findById(reader.activeBookingId)
+        .populate('currentSlotId')
+        .exec();
       if (booking && (booking.bookingStatus === 'Active' || booking.bookingStatus === 'Overstay')) {
         const exitSlotId = booking.currentSlotId?._id || booking.currentSlotId;
         booking.bookingStatus = 'Completed';
@@ -1263,7 +1312,8 @@ export class BarrierService {
                 exitTime: new Date(),
                 exitMethod: 'QR Code',
                 movementStatus: 'Vehicle Exited',
-                remarks: 'Final exit auto-completed upon exit barrier closure. Slot released to Available.',
+                remarks:
+                  'Final exit auto-completed upon exit barrier closure. Slot released to Available.',
               },
             },
           )
@@ -1300,9 +1350,11 @@ export class BarrierService {
     if (mongoose.connection.readyState !== 1) return 0;
 
     const now = new Date();
-    const openReaders = await (BarrierReaderModel as any).find({
-      barrierState: { $in: ['OPEN', 'OPENING'] },
-    }).exec();
+    const openReaders = await (BarrierReaderModel as any)
+      .find({
+        barrierState: { $in: ['OPEN', 'OPENING'] },
+      })
+      .exec();
 
     let closedCount = 0;
     const defaultDurationMs = (5 * 60 * 1000) / this.acceleratedTimerMultiplier;
@@ -1361,7 +1413,10 @@ export class BarrierService {
     }
 
     if (reader.isObstructed) {
-      return { closed: false, message: 'Auto-closure deferred safely: Sensor detects obstruction.' };
+      return {
+        closed: false,
+        message: 'Auto-closure deferred safely: Sensor detects obstruction.',
+      };
     }
 
     await this.executeReaderAutoClose(reader, { forcedBySimulator: true });
@@ -1382,7 +1437,11 @@ export class BarrierService {
     if (!reader) throw new AppError('Reader not found.', 404, 'READER_NOT_FOUND');
     reader.isObstructed = isObstructed;
     await reader.save();
-    this.broadcastBarrierUpdate(reader.parkingLotId.toString(), reader.readerId, reader.barrierState);
+    this.broadcastBarrierUpdate(
+      reader.parkingLotId.toString(),
+      reader.readerId,
+      reader.barrierState,
+    );
     return true;
   }
 
@@ -1402,7 +1461,8 @@ export class BarrierService {
 
     if (command === 'OPEN') {
       const res = await this.controller.openBarrier(reader);
-      if (!res.success) throw new AppError(res.error || 'Open command failed.', 500, 'CONTROLLER_ERROR');
+      if (!res.success)
+        throw new AppError(res.error || 'Open command failed.', 500, 'CONTROLLER_ERROR');
       const fiveMinutesMs = (5 * 60 * 1000) / this.acceleratedTimerMultiplier;
       reader.barrierState = 'OPEN';
       reader.barrierOpenedAt = new Date();
@@ -1411,10 +1471,15 @@ export class BarrierService {
       reader.lastEvent = 'BARRIER_OPEN_COMMAND';
     } else {
       if (reader.isObstructed) {
-        throw new AppError('Cannot close: Safety sensor detects obstruction.', 400, 'OBSTRUCTION_DETECTED');
+        throw new AppError(
+          'Cannot close: Safety sensor detects obstruction.',
+          400,
+          'OBSTRUCTION_DETECTED',
+        );
       }
       const res = await this.controller.closeBarrier(reader);
-      if (!res.success) throw new AppError(res.error || 'Close command failed.', 500, 'CONTROLLER_ERROR');
+      if (!res.success)
+        throw new AppError(res.error || 'Close command failed.', 500, 'CONTROLLER_ERROR');
       reader.barrierState = 'CLOSED';
       reader.autoCloseTimerActive = false;
       reader.autoCloseDeadline = null;
@@ -1434,7 +1499,11 @@ export class BarrierService {
       source,
     });
 
-    this.broadcastBarrierUpdate(reader.parkingLotId.toString(), reader.readerId, reader.barrierState);
+    this.broadcastBarrierUpdate(
+      reader.parkingLotId.toString(),
+      reader.readerId,
+      reader.barrierState,
+    );
     return reader.toObject();
   }
 
@@ -1522,7 +1591,8 @@ export class BarrierService {
 
             if (activeOverflowBookingsCount < maxOverflowCapacity) {
               for (const slot of overflowCandidateSlots) {
-                if (slot.slotStatus === 'Occupied' || slot.slotStatus === 'Under Maintenance') continue;
+                if (slot.slotStatus === 'Occupied' || slot.slotStatus === 'Under Maintenance')
+                  continue;
 
                 const conflictingBooking = await (BookingModel as any)
                   .findOne({
@@ -1554,7 +1624,11 @@ export class BarrierService {
         replacementSlot.currentBookingId = booking._id;
         await replacementSlot.save({ session });
 
-        const originalSlotId = booking.originalSlotId?._id || booking.originalSlotId || booking.currentSlotId?._id || booking.currentSlotId;
+        const originalSlotId =
+          booking.originalSlotId?._id ||
+          booking.originalSlotId ||
+          booking.currentSlotId?._id ||
+          booking.currentSlotId;
         booking.originalSlotId = originalSlotId;
         booking.currentSlotId = replacementSlot._id;
         booking.slotReassignmentStatus = 'REASSIGNED';
@@ -1682,7 +1756,8 @@ export class BarrierService {
             eventCode: 'BOOKING_CANCELLED_OVERSTAY_CONFLICT',
             eventType: 'Booking Automatically Cancelled Due to Overstay Slot Conflict',
             eventTitle: 'Booking Cancelled Due to Overstay Conflict',
-            eventDescription: 'Original slot was occupied by an overstay vehicle and no compatible alternate bay was available. 100% full refund issued.',
+            eventDescription:
+              'Original slot was occupied by an overstay vehicle and no compatible alternate bay was available. 100% full refund issued.',
             eventSource: 'System',
             eventTime: new Date(),
           },
@@ -1787,7 +1862,11 @@ export class BarrierService {
     }
   }
 
-  private broadcastBarrierUpdate(parkingLotId: string, readerId: string, barrierState: string): void {
+  private broadcastBarrierUpdate(
+    parkingLotId: string,
+    readerId: string,
+    barrierState: string,
+  ): void {
     const io = getIO();
     if (!io) return;
     const payload = {
@@ -1816,7 +1895,9 @@ export class BarrierService {
     };
   }
 
-  private async dispatchBookingCompletionEmail(bookingId: mongoose.Types.ObjectId | string): Promise<void> {
+  private async dispatchBookingCompletionEmail(
+    bookingId: mongoose.Types.ObjectId | string,
+  ): Promise<void> {
     try {
       const booking = await (BookingModel as any).findById(bookingId);
       if (!booking || (booking as any).completionEmailSent) return;

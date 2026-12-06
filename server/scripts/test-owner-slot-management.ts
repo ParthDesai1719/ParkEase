@@ -273,7 +273,10 @@ async function run() {
     } catch (err: any) {
       if (err.statusCode === 403) foreignSlotDetailBlocked = true;
     }
-    assert(foreignSlotDetailBlocked, 'Owner B accessing Owner A slot detail must return 403 Forbidden');
+    assert(
+      foreignSlotDetailBlocked,
+      'Owner B accessing Owner A slot detail must return 403 Forbidden',
+    );
 
     let foreignStatusChangeBlocked = false;
     try {
@@ -285,7 +288,10 @@ async function run() {
     } catch (err: any) {
       if (err.statusCode === 403) foreignStatusChangeBlocked = true;
     }
-    assert(foreignStatusChangeBlocked, 'Owner B changing Owner A slot status must return 403 Forbidden');
+    assert(
+      foreignStatusChangeBlocked,
+      'Owner B changing Owner A slot status must return 403 Forbidden',
+    );
     console.log('✓ Test 2 Passed: Strict cross-owner isolation enforced with 403 Forbidden.\n');
 
     // -------------------------------------------------------------------------
@@ -298,12 +304,24 @@ async function run() {
       slotA1._id.toString(),
       { slotStatus: 'Under Maintenance', remarks: 'Sensor calibration in progress' },
     );
-    assert.strictEqual(maintResult.slotStatus, 'Under Maintenance', 'Slot status should be Under Maintenance');
-    assert.strictEqual(maintResult.remarks, 'Sensor calibration in progress', 'Remarks should be recorded');
+    assert.strictEqual(
+      maintResult.slotStatus,
+      'Under Maintenance',
+      'Slot status should be Under Maintenance',
+    );
+    assert.strictEqual(
+      maintResult.remarks,
+      'Sensor calibration in progress',
+      'Remarks should be recorded',
+    );
 
     // Verify Zone and Floor counters reconciled
     const updatedZoneAfterMaint = await ParkingZoneModel.findById(zoneA._id);
-    assert.strictEqual(updatedZoneAfterMaint?.availableSlots, 2, 'Available slots in zone should decrease to 2');
+    assert.strictEqual(
+      updatedZoneAfterMaint?.availableSlots,
+      2,
+      'Available slots in zone should decrease to 2',
+    );
 
     // Verify Audit Log was recorded
     const auditMaint = await AuditLogModel.findOne({
@@ -318,12 +336,26 @@ async function run() {
       slotA1._id.toString(),
       { slotStatus: 'Available' },
     );
-    assert.strictEqual(availResult.slotStatus, 'Available', 'Slot status should return to Available');
-    assert.strictEqual(availResult.remarks, null, 'Remarks should be cleared when returning to Available');
+    assert.strictEqual(
+      availResult.slotStatus,
+      'Available',
+      'Slot status should return to Available',
+    );
+    assert.strictEqual(
+      availResult.remarks,
+      null,
+      'Remarks should be cleared when returning to Available',
+    );
 
     const updatedZoneAfterAvail = await ParkingZoneModel.findById(zoneA._id);
-    assert.strictEqual(updatedZoneAfterAvail?.availableSlots, 3, 'Available slots in zone should increase back to 3');
-    console.log('✓ Test 3 Passed: Operational status transitions and hierarchy counter reconciliation verified.\n');
+    assert.strictEqual(
+      updatedZoneAfterAvail?.availableSlots,
+      3,
+      'Available slots in zone should increase back to 3',
+    );
+    console.log(
+      '✓ Test 3 Passed: Operational status transitions and hierarchy counter reconciliation verified.\n',
+    );
 
     // -------------------------------------------------------------------------
     // TEST 4: Invalid Status Transitions are Rejected
@@ -341,7 +373,10 @@ async function run() {
         occupiedAttemptBlocked = true;
       }
     }
-    assert(occupiedAttemptBlocked, 'Attempting to manually set Occupied status must return 400 Bad Request');
+    assert(
+      occupiedAttemptBlocked,
+      'Attempting to manually set Occupied status must return 400 Bad Request',
+    );
 
     let reservedAttemptBlocked = false;
     try {
@@ -355,7 +390,10 @@ async function run() {
         reservedAttemptBlocked = true;
       }
     }
-    assert(reservedAttemptBlocked, 'Attempting to manually set Reserved status must return 400 Bad Request');
+    assert(
+      reservedAttemptBlocked,
+      'Attempting to manually set Reserved status must return 400 Bad Request',
+    );
     console.log('✓ Test 4 Passed: Direct Occupied/Reserved transitions rejected.\n');
 
     // -------------------------------------------------------------------------
@@ -400,8 +438,14 @@ async function run() {
         conflictErrorMessage = err.message;
       }
     }
-    assert(activeBookingConflictBlocked, 'Slot with active/confirmed booking cannot be placed under maintenance');
-    assert(conflictErrorMessage.includes(activeBooking.bookingReference), 'Error message must cite the conflicting booking reference');
+    assert(
+      activeBookingConflictBlocked,
+      'Slot with active/confirmed booking cannot be placed under maintenance',
+    );
+    assert(
+      conflictErrorMessage.includes(activeBooking.bookingReference),
+      'Error message must cite the conflicting booking reference',
+    );
     console.log('✓ Test 5 Passed: Active booking conflict protection verified (409 Conflict).\n');
 
     // -------------------------------------------------------------------------
@@ -437,12 +481,32 @@ async function run() {
     );
     const afterSlot = await ParkingSlotModel.findById(slotA2._id).lean();
 
-    assert.strictEqual(afterSlot?.slotNumber, beforeSlot?.slotNumber, 'slotNumber must remain unchanged');
-    assert.strictEqual(afterSlot?.slotLabel, beforeSlot?.slotLabel, 'slotLabel must remain unchanged');
+    assert.strictEqual(
+      afterSlot?.slotNumber,
+      beforeSlot?.slotNumber,
+      'slotNumber must remain unchanged',
+    );
+    assert.strictEqual(
+      afterSlot?.slotLabel,
+      beforeSlot?.slotLabel,
+      'slotLabel must remain unchanged',
+    );
     assert.strictEqual(afterSlot?.slotType, beforeSlot?.slotType, 'slotType must remain unchanged');
-    assert.strictEqual(afterSlot?.qrIdentifier, beforeSlot?.qrIdentifier, 'qrIdentifier must remain unchanged');
-    assert.strictEqual(afterSlot?.floorId.toString(), beforeSlot?.floorId.toString(), 'floorId must remain unchanged');
-    assert.strictEqual(afterSlot?.zoneId.toString(), beforeSlot?.zoneId.toString(), 'zoneId must remain unchanged');
+    assert.strictEqual(
+      afterSlot?.qrIdentifier,
+      beforeSlot?.qrIdentifier,
+      'qrIdentifier must remain unchanged',
+    );
+    assert.strictEqual(
+      afterSlot?.floorId.toString(),
+      beforeSlot?.floorId.toString(),
+      'floorId must remain unchanged',
+    );
+    assert.strictEqual(
+      afterSlot?.zoneId.toString(),
+      beforeSlot?.zoneId.toString(),
+      'zoneId must remain unchanged',
+    );
     console.log('✓ Test 7 Passed: Structural slot properties remained 100% immutable.\n');
 
     // -------------------------------------------------------------------------
@@ -455,7 +519,11 @@ async function run() {
       slotStatus: 'Available',
     }).countDocuments();
     // Originally 3 available, slotA2 was placed under maintenance -> 2 available
-    assert.strictEqual(availableSlotsForBooking, 2, 'Under maintenance slot is excluded from available bookable count');
+    assert.strictEqual(
+      availableSlotsForBooking,
+      2,
+      'Under maintenance slot is excluded from available bookable count',
+    );
     console.log('✓ Test 8 Passed: Customer booking integration verified.\n');
 
     // -------------------------------------------------------------------------
@@ -481,7 +549,11 @@ async function run() {
     await ParkingFloorModel.deleteMany({ parkingLotId: { $in: [lotA._id, lotB._id] } });
     await ParkingLotModel.deleteMany({ _id: { $in: [lotA._id, lotB._id] } });
     await BookingModel.deleteMany({ parkingLotId: { $in: [lotA._id, lotB._id] } });
-    await AuditLogModel.deleteMany({ targetDocumentId: { $in: [slotA1._id, slotA2._id, slotA3._id, slotA4_Occupied._id, slotB1._id] } });
+    await AuditLogModel.deleteMany({
+      targetDocumentId: {
+        $in: [slotA1._id, slotA2._id, slotA3._id, slotA4_Occupied._id, slotB1._id],
+      },
+    });
     await VehicleModel.deleteMany({ _id: vehicle._id });
     await UserModel.deleteMany({ _id: { $in: [ownerA._id, ownerB._id, customer._id] } });
     await mongoose.disconnect();

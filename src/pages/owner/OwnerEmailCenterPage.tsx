@@ -115,7 +115,9 @@ export const OwnerEmailCenterPage: React.FC = () => {
   const [_historyTotal, setHistoryTotal] = useState(0);
   const [_historyTotalPages, setHistoryTotalPages] = useState(1);
   const [historyLoading, setHistoryLoading] = useState(false);
-  const [selectedEmailDetail, setSelectedEmailDetail] = useState<OwnerEmailHistoryItem | null>(null);
+  const [selectedEmailDetail, setSelectedEmailDetail] = useState<OwnerEmailHistoryItem | null>(
+    null,
+  );
 
   // History filters
   const historyPage = Number(searchParams.get('page')) || 1;
@@ -133,7 +135,9 @@ export const OwnerEmailCenterPage: React.FC = () => {
       try {
         const res = await getOwnerParkingLots();
         if (res.data?.parkingLots) {
-          setFacilities(res.data.parkingLots.map((l) => ({ _id: l._id, parkingName: l.parkingName })));
+          setFacilities(
+            res.data.parkingLots.map((l) => ({ _id: l._id, parkingName: l.parkingName })),
+          );
         }
       } catch (err) {
         console.warn('Failed to load facilities:', err);
@@ -232,7 +236,15 @@ export const OwnerEmailCenterPage: React.FC = () => {
     } finally {
       setHistoryLoading(false);
     }
-  }, [historyPage, historyLimit, historySearch, historyStatus, historyCategory, historyDateFrom, historyDateTo]);
+  }, [
+    historyPage,
+    historyLimit,
+    historySearch,
+    historyStatus,
+    historyCategory,
+    historyDateFrom,
+    historyDateTo,
+  ]);
 
   useEffect(() => {
     if (activeTab === 'history') {
@@ -402,13 +414,16 @@ export const OwnerEmailCenterPage: React.FC = () => {
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-border/80 pb-5">
         <div>
           <div className="flex items-center gap-2">
-            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-foreground">Facility Email Center</h1>
+            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-foreground">
+              Facility Email Center
+            </h1>
             <Badge variant="outline" className="text-xs font-bold border-primary/30 text-primary">
               Owner Portal
             </Badge>
           </div>
           <p className="text-xs text-muted-foreground mt-1">
-            Dispatch official branded communications to your facility customers and assigned security officers.
+            Dispatch official branded communications to your facility customers and assigned
+            security officers.
           </p>
         </div>
 
@@ -453,7 +468,9 @@ export const OwnerEmailCenterPage: React.FC = () => {
           <div className="lg:col-span-5 space-y-4">
             <Card className="rounded-xl border border-border/80 shadow-2xs bg-card p-4 space-y-4">
               <div>
-                <h3 className="text-sm font-bold text-foreground">1. Select Audience &amp; Facility</h3>
+                <h3 className="text-sm font-bold text-foreground">
+                  1. Select Audience &amp; Facility
+                </h3>
                 <p className="text-xs text-muted-foreground mt-0.5">
                   Choose recipients associated with your active facilities.
                 </p>
@@ -519,7 +536,8 @@ export const OwnerEmailCenterPage: React.FC = () => {
               {/* Table Toolbar & Select All */}
               <div className="flex items-center justify-between text-xs pt-1 border-t border-border/60">
                 <span className="text-muted-foreground font-medium">
-                  {recipientOptions.length} available • <strong className="text-foreground">{selectedRecipients.length} selected</strong>
+                  {recipientOptions.length} available •{' '}
+                  <strong className="text-foreground">{selectedRecipients.length} selected</strong>
                 </span>
                 <Button
                   type="button"
@@ -528,7 +546,8 @@ export const OwnerEmailCenterPage: React.FC = () => {
                   onClick={handleSelectAllRecipients}
                   className="text-xs text-primary font-bold h-7 px-2 cursor-pointer"
                 >
-                  {selectedRecipients.length === recipientOptions.length && recipientOptions.length > 0
+                  {selectedRecipients.length === recipientOptions.length &&
+                  recipientOptions.length > 0
                     ? 'Deselect All'
                     : 'Select All'}
                 </Button>
@@ -561,7 +580,9 @@ export const OwnerEmailCenterPage: React.FC = () => {
                       >
                         <div className="space-y-0.5 truncate pr-2">
                           <div className="font-bold text-foreground truncate">{rec.fullName}</div>
-                          <div className="text-[11px] text-muted-foreground truncate">{rec.email}</div>
+                          <div className="text-[11px] text-muted-foreground truncate">
+                            {rec.email}
+                          </div>
                           {rec.facilityNames && rec.facilityNames.length > 0 && (
                             <div className="text-[10px] text-primary/80 truncate">
                               Lot: {rec.facilityNames.join(', ')}
@@ -758,7 +779,8 @@ export const OwnerEmailCenterPage: React.FC = () => {
               {/* Actions Footer */}
               <div className="flex items-center justify-between pt-2 border-t border-border/60">
                 <div className="text-xs text-muted-foreground">
-                  Targeting <strong className="text-foreground">{selectedRecipients.length}</strong> recipient(s)
+                  Targeting <strong className="text-foreground">{selectedRecipients.length}</strong>{' '}
+                  recipient(s)
                 </div>
                 <div className="flex items-center gap-2">
                   <Button
@@ -823,14 +845,23 @@ export const OwnerEmailCenterPage: React.FC = () => {
                 className="pl-8 text-xs h-9"
               />
             </div>
-            <Select value={historyStatus} onValueChange={(val) => updateHistoryParam('status', val)}>
+            <Select
+              value={historyStatus}
+              onValueChange={(val) => updateHistoryParam('status', val)}
+            >
               <SelectTrigger className="text-xs h-9">
                 <SelectValue placeholder="Delivery Status: All" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="All" className="text-xs">All Delivery Statuses</SelectItem>
-                <SelectItem value="Sent" className="text-xs">Sent / Delivered</SelectItem>
-                <SelectItem value="Failed" className="text-xs">Failed</SelectItem>
+                <SelectItem value="All" className="text-xs">
+                  All Delivery Statuses
+                </SelectItem>
+                <SelectItem value="Sent" className="text-xs">
+                  Sent / Delivered
+                </SelectItem>
+                <SelectItem value="Failed" className="text-xs">
+                  Failed
+                </SelectItem>
               </SelectContent>
             </Select>
             <Select value={historyCategory} onValueChange={(val) => updateHistoryParam('cat', val)}>
@@ -838,9 +869,15 @@ export const OwnerEmailCenterPage: React.FC = () => {
                 <SelectValue placeholder="Audience: All" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="All" className="text-xs">All Audiences</SelectItem>
-                <SelectItem value="FACILITY_CUSTOMERS" className="text-xs">Customers</SelectItem>
-                <SelectItem value="ALL_STAFF" className="text-xs">Security Staff</SelectItem>
+                <SelectItem value="All" className="text-xs">
+                  All Audiences
+                </SelectItem>
+                <SelectItem value="FACILITY_CUSTOMERS" className="text-xs">
+                  Customers
+                </SelectItem>
+                <SelectItem value="ALL_STAFF" className="text-xs">
+                  Security Staff
+                </SelectItem>
               </SelectContent>
             </Select>
           </div>
@@ -958,14 +995,18 @@ export const OwnerEmailCenterPage: React.FC = () => {
               <span className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider block">
                 Active Facility Customers
               </span>
-              <div className="text-2xl font-black text-primary">{overview.activeCustomersCount}</div>
+              <div className="text-2xl font-black text-primary">
+                {overview.activeCustomersCount}
+              </div>
               <p className="text-[11px] text-muted-foreground">Unique guests with bookings</p>
             </Card>
             <Card className="rounded-xl border border-border/80 shadow-2xs bg-card p-4 space-y-1">
               <span className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider block">
                 Assigned Security Staff
               </span>
-              <div className="text-2xl font-black text-foreground">{overview.assignedStaffCount}</div>
+              <div className="text-2xl font-black text-foreground">
+                {overview.assignedStaffCount}
+              </div>
               <p className="text-[11px] text-muted-foreground">Officers across your lots</p>
             </Card>
           </div>
@@ -1003,7 +1044,9 @@ export const OwnerEmailCenterPage: React.FC = () => {
                         </td>
                         <td className="py-2 px-3">
                           <Badge variant="outline" className="text-[10px] px-1.5 py-0 h-4">
-                            {item.recipientCategory === 'FACILITY_CUSTOMERS' ? 'Customers' : 'Staff'}
+                            {item.recipientCategory === 'FACILITY_CUSTOMERS'
+                              ? 'Customers'
+                              : 'Staff'}
                           </Badge>
                         </td>
                         <td className="py-2 px-3 font-bold">{item.recipientCount}</td>
@@ -1053,8 +1096,12 @@ export const OwnerEmailCenterPage: React.FC = () => {
             {/* Body */}
             <div className="p-6 bg-card space-y-4">
               <div className="border-b border-border/60 pb-3">
-                <span className="text-[11px] text-muted-foreground font-semibold block">Subject</span>
-                <div className="text-sm font-bold text-foreground mt-0.5">{subject || 'No Subject'}</div>
+                <span className="text-[11px] text-muted-foreground font-semibold block">
+                  Subject
+                </span>
+                <div className="text-sm font-bold text-foreground mt-0.5">
+                  {subject || 'No Subject'}
+                </div>
               </div>
               <div
                 className="text-xs text-foreground leading-relaxed prose dark:prose-invert max-w-none"
@@ -1063,7 +1110,9 @@ export const OwnerEmailCenterPage: React.FC = () => {
             </div>
             {/* Footer */}
             <div className="bg-muted/60 p-4 border-t border-border/60 text-center text-[10px] text-muted-foreground space-y-1">
-              <p>You received this official notice as a customer or assigned officer at ParkEase.</p>
+              <p>
+                You received this official notice as a customer or assigned officer at ParkEase.
+              </p>
               <p>&copy; {new Date().getFullYear()} ParkEase Inc. All rights reserved.</p>
             </div>
           </div>
@@ -1119,7 +1168,8 @@ export const OwnerEmailCenterPage: React.FC = () => {
               className="mt-0.5 rounded cursor-pointer"
             />
             <label htmlFor="mass-confirm" className="text-muted-foreground cursor-pointer">
-              I confirm that this message complies with platform communication guidelines and is intended exclusively for authorized recipients.
+              I confirm that this message complies with platform communication guidelines and is
+              intended exclusively for authorized recipients.
             </label>
           </div>
 
@@ -1157,7 +1207,10 @@ export const OwnerEmailCenterPage: React.FC = () => {
       {/* ===================================================================== */}
       {/* EMAIL DETAIL DOSSIER DIALOG */}
       {/* ===================================================================== */}
-      <Dialog open={Boolean(selectedEmailDetail)} onOpenChange={(open) => !open && setSelectedEmailDetail(null)}>
+      <Dialog
+        open={Boolean(selectedEmailDetail)}
+        onOpenChange={(open) => !open && setSelectedEmailDetail(null)}
+      >
         <DialogContent className="max-w-xl max-h-[90vh] overflow-y-auto">
           {selectedEmailDetail && (
             <>
@@ -1179,13 +1232,19 @@ export const OwnerEmailCenterPage: React.FC = () => {
                   </div>
                   <div>
                     <span className="text-muted-foreground block text-[11px]">Delivery Status</span>
-                    <Badge variant={selectedEmailDetail.deliveryStatus === 'Sent' ? 'default' : 'destructive'}>
+                    <Badge
+                      variant={
+                        selectedEmailDetail.deliveryStatus === 'Sent' ? 'default' : 'destructive'
+                      }
+                    >
                       {selectedEmailDetail.deliveryStatus}
                     </Badge>
                   </div>
                   <div>
                     <span className="text-muted-foreground block text-[11px]">Recipient Count</span>
-                    <strong className="text-foreground">{selectedEmailDetail.recipientCount}</strong>
+                    <strong className="text-foreground">
+                      {selectedEmailDetail.recipientCount}
+                    </strong>
                   </div>
                   <div>
                     <span className="text-muted-foreground block text-[11px]">Facility</span>
@@ -1202,7 +1261,10 @@ export const OwnerEmailCenterPage: React.FC = () => {
                   </span>
                   <div className="max-h-24 overflow-y-auto p-2 rounded-lg bg-muted/20 border border-border/60 flex flex-wrap gap-1">
                     {selectedEmailDetail.recipientEmails.map((email) => (
-                      <span key={email} className="px-1.5 py-0.5 rounded bg-card border border-border text-[11px]">
+                      <span
+                        key={email}
+                        className="px-1.5 py-0.5 rounded bg-card border border-border text-[11px]"
+                      >
                         {email}
                       </span>
                     ))}

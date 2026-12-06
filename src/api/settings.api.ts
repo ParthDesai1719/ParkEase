@@ -39,15 +39,18 @@ export interface SystemSettingsData {
 
 export const settingsApi = {
   getSettings: async (): Promise<SystemSettingsData> => {
-    const res = await apiClient.get<{ success: boolean; data: SystemSettingsData }>('/admin/settings');
+    const res = await apiClient.get<{ success: boolean; data: SystemSettingsData }>(
+      '/admin/settings',
+    );
     return res.data.data;
   },
 
   updateSettings: async (payload: Partial<SystemSettingsData>): Promise<SystemSettingsData> => {
-    const res = await apiClient.put<{ success: boolean; message: string; data: SystemSettingsData }>(
-      '/admin/settings',
-      payload
-    );
+    const res = await apiClient.put<{
+      success: boolean;
+      message: string;
+      data: SystemSettingsData;
+    }>('/admin/settings', payload);
     return res.data.data;
   },
 

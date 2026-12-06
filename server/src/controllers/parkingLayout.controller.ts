@@ -34,12 +34,7 @@ export async function initDraftLayoutHandler(
 ): Promise<void> {
   try {
     const { id, floorId } = floorLayoutParamSchema.parse(req.params);
-    const result = await ParkingLayoutService.initDraftLayout(
-      id,
-      floorId,
-      req.userId!,
-      req.ip,
-    );
+    const result = await ParkingLayoutService.initDraftLayout(id, floorId, req.userId!, req.ip);
     sendSuccess(res, result.message, result, result.isNew ? 201 : 200);
   } catch (error) {
     next(error);
@@ -94,12 +89,7 @@ export async function validateDraftLayoutHandler(
 ): Promise<void> {
   try {
     const { id, floorId } = floorLayoutParamSchema.parse(req.params);
-    const result = await ParkingLayoutService.validateDraftLayout(
-      id,
-      floorId,
-      req.userId!,
-      req.ip,
-    );
+    const result = await ParkingLayoutService.validateDraftLayout(id, floorId, req.userId!, req.ip);
     sendSuccess(res, result.message, result);
   } catch (error) {
     next(error);
@@ -113,12 +103,7 @@ export async function publishDraftLayoutHandler(
 ): Promise<void> {
   try {
     const { id, floorId } = floorLayoutParamSchema.parse(req.params);
-    const result = await ParkingLayoutService.publishDraftLayout(
-      id,
-      floorId,
-      req.userId!,
-      req.ip,
-    );
+    const result = await ParkingLayoutService.publishDraftLayout(id, floorId, req.userId!, req.ip);
     sendSuccess(res, result.message, result);
   } catch (error) {
     next(error);
@@ -132,12 +117,7 @@ export async function discardDraftLayoutHandler(
 ): Promise<void> {
   try {
     const { id, floorId } = floorLayoutParamSchema.parse(req.params);
-    const result = await ParkingLayoutService.discardDraftLayout(
-      id,
-      floorId,
-      req.userId!,
-      req.ip,
-    );
+    const result = await ParkingLayoutService.discardDraftLayout(id, floorId, req.userId!, req.ip);
     sendSuccess(res, result.message, result);
   } catch (error) {
     next(error);
@@ -219,12 +199,7 @@ export async function ownerConfirmLayoutHandler(
   try {
     const { id } = req.params as { id: string };
     const { notes } = req.body as { notes?: string };
-    const result = await ParkingLayoutService.ownerConfirmLayout(
-      id,
-      req.userId!,
-      notes,
-      req.ip,
-    );
+    const result = await ParkingLayoutService.ownerConfirmLayout(id, req.userId!, notes, req.ip);
     sendSuccess(res, result.message, result.parkingLot);
   } catch (error) {
     next(error);
@@ -268,12 +243,7 @@ export async function activateFacilityHandler(
 ): Promise<void> {
   try {
     const { id } = req.params as { id: string };
-    const result = await ParkingLayoutService.activateFacility(
-      id,
-      req.userId!,
-      req.roleId,
-      req.ip,
-    );
+    const result = await ParkingLayoutService.activateFacility(id, req.userId!, req.roleId, req.ip);
     sendSuccess(res, result.message, result.parkingLot);
   } catch (error) {
     next(error);

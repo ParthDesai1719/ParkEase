@@ -15,4 +15,3 @@ router.delete('/clear-all', notificationController.clearAll);
 router.delete('/:id', notificationController.deleteNotification);
 
 export default router;
-

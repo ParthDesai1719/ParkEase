@@ -24,12 +24,16 @@ async function runTests() {
     const timestamp = Date.now();
 
     // 1. Fetch canonical roles
-    const securityRole = await RoleModel.findOne({ roleCode: { $in: ['SECURITY', 'SECURITY_STAFF'] } });
+    const securityRole = await RoleModel.findOne({
+      roleCode: { $in: ['SECURITY', 'SECURITY_STAFF'] },
+    });
     const customerRole = await RoleModel.findOne({ roleCode: 'CUSTOMER' });
     const ownerRole = await RoleModel.findOne({ roleCode: { $in: ['OWNER', 'PARKING_OWNER'] } });
 
     if (!securityRole || !customerRole || !ownerRole) {
-      throw new Error('Required system roles (SECURITY, CUSTOMER, OWNER) not found in master data.');
+      throw new Error(
+        'Required system roles (SECURITY, CUSTOMER, OWNER) not found in master data.',
+      );
     }
 
     // 2. Create Owner User
@@ -169,7 +173,9 @@ async function runTests() {
     if (tariffCar2h.hourlyRate !== 60 || tariffCar2h.totalAmount !== 120) {
       throw new Error(`Expected Car 2h tariff to be 120, got ${tariffCar2h.totalAmount}`);
     }
-    console.log(`✓ Car 2 hours tariff: ₹${tariffCar2h.totalAmount} (Rate: ₹${tariffCar2h.hourlyRate}/hr)`);
+    console.log(
+      `✓ Car 2 hours tariff: ₹${tariffCar2h.totalAmount} (Rate: ₹${tariffCar2h.hourlyRate}/hr)`,
+    );
 
     const tariffBike4h = await securityService.calculateWalkInTariff({
       staffUserId: staff._id.toString(),
@@ -180,7 +186,9 @@ async function runTests() {
     if (tariffBike4h.hourlyRate !== 30 || tariffBike4h.totalAmount !== 120) {
       throw new Error(`Expected Bike 4h tariff to be 120, got ${tariffBike4h.totalAmount}`);
     }
-    console.log(`✓ Bike 4 hours tariff: ₹${tariffBike4h.totalAmount} (Rate: ₹${tariffBike4h.hourlyRate}/hr)`);
+    console.log(
+      `✓ Bike 4 hours tariff: ₹${tariffBike4h.totalAmount} (Rate: ₹${tariffBike4h.hourlyRate}/hr)`,
+    );
 
     // --- TEST 2: Query Available Slots ---
     console.log('\n--- Test 2: Query Available Slots ---');
@@ -191,12 +199,21 @@ async function runTests() {
       durationHours: 2,
     });
     if (availableCarSlots.totalAvailableCount !== 2) {
-      throw new Error(`Expected 2 available Car slots, got ${availableCarSlots.totalAvailableCount}`);
+      throw new Error(
+        `Expected 2 available Car slots, got ${availableCarSlots.totalAvailableCount}`,
+      );
     }
-    if (!availableCarSlots.recommendedSlot || availableCarSlots.recommendedSlot.slotNumber !== 'W1-01') {
-      throw new Error(`Expected recommended slot to be W1-01, got ${availableCarSlots.recommendedSlot?.slotNumber}`);
+    if (
+      !availableCarSlots.recommendedSlot ||
+      availableCarSlots.recommendedSlot.slotNumber !== 'W1-01'
+    ) {
+      throw new Error(
+        `Expected recommended slot to be W1-01, got ${availableCarSlots.recommendedSlot?.slotNumber}`,
+      );
     }
-    console.log(`✓ Found ${availableCarSlots.totalAvailableCount} available car slots. Recommended: ${availableCarSlots.recommendedSlot.slotNumber}`);
+    console.log(
+      `✓ Found ${availableCarSlots.totalAvailableCount} available car slots. Recommended: ${availableCarSlots.recommendedSlot.slotNumber}`,
+    );
 
     // --- TEST 3: Reject if Cash Not Confirmed ---
     console.log('\n--- Test 3: Reject if Cash Not Confirmed ---');
@@ -246,7 +263,9 @@ async function runTests() {
       }
     }
     if (!amountMismatchThrown) {
-      throw new Error('Expected CASH_AMOUNT_MISMATCH error when cashAmountCollected !== totalAmount.');
+      throw new Error(
+        'Expected CASH_AMOUNT_MISMATCH error when cashAmountCollected !== totalAmount.',
+      );
     }
     console.log('✓ Rejected booking creation when cash amount did not match tariff.');
 
@@ -267,7 +286,11 @@ async function runTests() {
         cashAmountCollected: 120,
       });
     } catch (err: any) {
-      if (err.errorCode === 'UNASSIGNED_FACILITY' || err.code === 'UNASSIGNED_FACILITY' || err.statusCode === 403) {
+      if (
+        err.errorCode === 'UNASSIGNED_FACILITY' ||
+        err.code === 'UNASSIGNED_FACILITY' ||
+        err.statusCode === 403
+      ) {
         unassignedThrown = true;
       }
     }
@@ -304,7 +327,10 @@ async function runTests() {
     if (walkin1.booking.bookingStatus !== 'Active') {
       throw new Error(`Expected bookingStatus Active, got ${walkin1.booking.bookingStatus}`);
     }
-    if (walkin1.payment.paymentMethod !== 'CASH' || walkin1.payment.paymentStatus !== 'SUCCESSFUL') {
+    if (
+      walkin1.payment.paymentMethod !== 'CASH' ||
+      walkin1.payment.paymentStatus !== 'SUCCESSFUL'
+    ) {
       throw new Error('Expected PaymentMethod CASH and PaymentStatus SUCCESSFUL');
     }
     if (!walkin1.qrPayload || !walkin1.qrCodeDataUrl.startsWith('data:image/png;base64,')) {
@@ -330,13 +356,21 @@ async function runTests() {
     const movementLog = await VehicleMovementLogModel.findOne({
       bookingId: new mongoose.Types.ObjectId(walkin1.booking.bookingId),
     });
-    if (!movementLog || movementLog.movementStatus !== 'Vehicle Inside' || movementLog.entryMethod !== 'Walk-in') {
-      throw new Error(`Expected Vehicle Inside movement log created for walk-in direct check-in, got status: ${movementLog?.movementStatus}, method: ${movementLog?.entryMethod}`);
+    if (
+      !movementLog ||
+      movementLog.movementStatus !== 'Vehicle Inside' ||
+      movementLog.entryMethod !== 'Walk-in'
+    ) {
+      throw new Error(
+        `Expected Vehicle Inside movement log created for walk-in direct check-in, got status: ${movementLog?.movementStatus}, method: ${movementLog?.entryMethod}`,
+      );
     }
 
     console.log(`✓ Walk-in Booking Created & Direct Check-in: ${walkin1.booking.bookingReference}`);
     console.log(`  Bay: ${walkin1.slot.slotNumber} (Status: Occupied)`);
-    console.log(`  Payment: ${walkin1.payment.paymentReference} (Method: ${walkin1.payment.paymentMethod}, Status: ${walkin1.payment.paymentStatus})`);
+    console.log(
+      `  Payment: ${walkin1.payment.paymentReference} (Method: ${walkin1.payment.paymentMethod}, Status: ${walkin1.payment.paymentStatus})`,
+    );
     console.log(`  Receipt: ${walkin1.receiptNumber}`);
     console.log(`  QR Data URL Length: ${walkin1.qrCodeDataUrl.length} chars`);
 
@@ -361,7 +395,9 @@ async function runTests() {
     if (walkin2.slot.slotId !== slot2._id.toString() || walkin2.slot.slotNumber !== 'W1-02') {
       throw new Error(`Expected manual slot W1-02, got ${walkin2.slot.slotNumber}`);
     }
-    console.log(`✓ Manual Slot Selected Booking Created: ${walkin2.booking.bookingReference} at Bay ${walkin2.slot.slotNumber}`);
+    console.log(
+      `✓ Manual Slot Selected Booking Created: ${walkin2.booking.bookingReference} at Bay ${walkin2.slot.slotNumber}`,
+    );
 
     // --- TEST 8: Slot Conflict Detection (Both slots now reserved) ---
     console.log('\n--- Test 8: Slot Conflict Detection ---');
@@ -398,12 +434,18 @@ async function runTests() {
     });
 
     if (!verifiedPass.isAuthentic || !verifiedPass.eligibleForExit) {
-      throw new Error(`Walk-in pass should be authentic and eligible for exit. Reason: ${verifiedPass.exitIneligibilityReason}`);
+      throw new Error(
+        `Walk-in pass should be authentic and eligible for exit. Reason: ${verifiedPass.exitIneligibilityReason}`,
+      );
     }
     if (verifiedPass.eligibleForEntry) {
-      throw new Error('Double entry should be prevented since vehicle was already checked in directly.');
+      throw new Error(
+        'Double entry should be prevented since vehicle was already checked in directly.',
+      );
     }
-    console.log(`✓ Scanned QR Pass Verified for Exit: ${verifiedPass.booking.bookingReference} (Eligible for exit: true, Double entry prevented)`);
+    console.log(
+      `✓ Scanned QR Pass Verified for Exit: ${verifiedPass.booking.bookingReference} (Eligible for exit: true, Double entry prevented)`,
+    );
 
     const exitResult = await securityService.completeVehicleExit({
       staffUserId: staff._id.toString(),
@@ -413,7 +455,9 @@ async function runTests() {
     });
 
     if (!exitResult.success || exitResult.bookingStatus !== 'Completed') {
-      throw new Error(`Expected vehicle exit to set booking status Completed, got ${exitResult.bookingStatus}`);
+      throw new Error(
+        `Expected vehicle exit to set booking status Completed, got ${exitResult.bookingStatus}`,
+      );
     }
 
     // Verify slot in DB is now 'Available'
@@ -421,7 +465,9 @@ async function runTests() {
     if (updatedSlot1?.slotStatus !== 'Available') {
       throw new Error(`Expected slot status Available after exit, got ${updatedSlot1?.slotStatus}`);
     }
-    console.log(`✓ Physical Vehicle Exit Completed: Booking is Completed, Bay ${updatedSlot1.slotNumber} released to Available.`);
+    console.log(
+      `✓ Physical Vehicle Exit Completed: Booking is Completed, Bay ${updatedSlot1.slotNumber} released to Available.`,
+    );
 
     console.log('\n======================================================');
     console.log('🎉 ALL 9 WALK-IN BOOKING TESTS PASSED FLAWLESSLY! 🎉');

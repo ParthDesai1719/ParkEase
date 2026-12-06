@@ -140,14 +140,19 @@ export interface CustomerListQueryParams {
 
 export const adminUsersApi = {
   getCustomers: async (params: CustomerListQueryParams): Promise<CustomerListResponse> => {
-    const res = await apiClient.get<{ success: boolean; data: CustomerListResponse }>('/admin/users', {
-      params,
-    });
+    const res = await apiClient.get<{ success: boolean; data: CustomerListResponse }>(
+      '/admin/users',
+      {
+        params,
+      },
+    );
     return res.data.data;
   },
 
   getCustomerDetails: async (userId: string): Promise<CustomerDetails> => {
-    const res = await apiClient.get<{ success: boolean; data: CustomerDetails }>(`/admin/users/${userId}`);
+    const res = await apiClient.get<{ success: boolean; data: CustomerDetails }>(
+      `/admin/users/${userId}`,
+    );
     return res.data.data;
   },
 
@@ -174,10 +179,7 @@ export const adminUsersApi = {
     return res.data.data;
   },
 
-  suspendCustomer: async (
-    userId: string,
-    reason: string,
-  ): Promise<CustomerListItem> => {
+  suspendCustomer: async (userId: string, reason: string): Promise<CustomerListItem> => {
     const res = await apiClient.post<{
       success: boolean;
       message: string;
@@ -186,10 +188,7 @@ export const adminUsersApi = {
     return res.data.data;
   },
 
-  activateCustomer: async (
-    userId: string,
-    remarks?: string,
-  ): Promise<CustomerListItem> => {
+  activateCustomer: async (userId: string, remarks?: string): Promise<CustomerListItem> => {
     const res = await apiClient.post<{
       success: boolean;
       message: string;

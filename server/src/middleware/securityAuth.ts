@@ -1,7 +1,10 @@
 import type { NextFunction, Response } from 'express';
 import mongoose from 'mongoose';
 import { RoleModel, type Role } from '../models/Role.js';
-import { SecurityStaffAssignmentModel, type SecurityStaffAssignment } from '../models/SecurityStaffAssignment.js';
+import {
+  SecurityStaffAssignmentModel,
+  type SecurityStaffAssignment,
+} from '../models/SecurityStaffAssignment.js';
 import { ParkingLotModel, type ParkingLot } from '../models/ParkingLot.js';
 import { UserModel, type User } from '../models/User.js';
 import { AppError } from '../utils/AppError.js';
@@ -53,7 +56,10 @@ export async function requireActiveSecurityAssignment(
       throw new AppError('Account is not eligible for authentication.', 403, 'E042');
     }
 
-    if (user.accountStatus === 'Pending Verification' || user.accountStatus === 'Pending Approval') {
+    if (
+      user.accountStatus === 'Pending Verification' ||
+      user.accountStatus === 'Pending Approval'
+    ) {
       throw new AppError('Account verification is pending.', 403, 'E043');
     }
 
@@ -68,15 +74,27 @@ export async function requireActiveSecurityAssignment(
     }
 
     // 3. Resolve Target Parking Lot ID
-    const queryLotId = typeof req.query.parkingLotId === 'string' ? req.query.parkingLotId.trim() : undefined;
-    const headerLotId = typeof req.headers['x-parking-lot-id'] === 'string' ? req.headers['x-parking-lot-id'].trim() : undefined;
-    const paramLotId = typeof req.params.parkingLotId === 'string' ? req.params.parkingLotId.trim() : undefined;
-    const bodyLotId = req.body && typeof req.body.parkingLotId === 'string' ? req.body.parkingLotId.trim() : undefined;
+    const queryLotId =
+      typeof req.query.parkingLotId === 'string' ? req.query.parkingLotId.trim() : undefined;
+    const headerLotId =
+      typeof req.headers['x-parking-lot-id'] === 'string'
+        ? req.headers['x-parking-lot-id'].trim()
+        : undefined;
+    const paramLotId =
+      typeof req.params.parkingLotId === 'string' ? req.params.parkingLotId.trim() : undefined;
+    const bodyLotId =
+      req.body && typeof req.body.parkingLotId === 'string'
+        ? req.body.parkingLotId.trim()
+        : undefined;
 
     const rawLotId = queryLotId || headerLotId || paramLotId || bodyLotId;
 
     if (!rawLotId) {
-      throw new AppError('Parking lot ID is required for facility operations.', 400, 'PARKING_LOT_REQUIRED');
+      throw new AppError(
+        'Parking lot ID is required for facility operations.',
+        400,
+        'PARKING_LOT_REQUIRED',
+      );
     }
 
     if (!mongoose.isValidObjectId(rawLotId)) {
@@ -86,14 +104,19 @@ export async function requireActiveSecurityAssignment(
     const targetLotObjectId = new mongoose.Types.ObjectId(rawLotId);
 
     // 4. Verify Facility Existence
-    const lot = await (ParkingLotModel as mongoose.Model<ParkingLot>).findById(targetLotObjectId).lean().exec();
+    const lot = await (ParkingLotModel as mongoose.Model<ParkingLot>)
+      .findById(targetLotObjectId)
+      .lean()
+      .exec();
     if (!lot) {
       throw new AppError('Parking lot not found.', 404, 'LOT_NOT_FOUND');
     }
 
     // 5. If Role is SECURITY, Enforce Active Security Staff Assignment
     if (role.roleCode === 'SECURITY') {
-      const assignment = await (SecurityStaffAssignmentModel as mongoose.Model<SecurityStaffAssignment>)
+      const assignment = await (
+        SecurityStaffAssignmentModel as mongoose.Model<SecurityStaffAssignment>
+      )
         .findOne({
           securityStaffId: new mongoose.Types.ObjectId(userId),
           parkingLotId: targetLotObjectId,
@@ -131,4 +154,3 @@ export async function requireActiveSecurityAssignment(
     next(error);
   }
 }
-

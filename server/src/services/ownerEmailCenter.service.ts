@@ -134,7 +134,9 @@ class OwnerEmailCenterService {
 
     if (category === 'SECURITY_STAFF') {
       // Find active security staff assignments for owner's lots
-      const assignments = await (SecurityStaffAssignmentModel as mongoose.Model<SecurityStaffAssignment>)
+      const assignments = await (
+        SecurityStaffAssignmentModel as mongoose.Model<SecurityStaffAssignment>
+      )
         .find({
           parkingLotId: { $in: targetLotIds },
           assignmentStatus: 'Active',
@@ -271,7 +273,8 @@ class OwnerEmailCenterService {
       }
     }
 
-    const deliveryStatus: 'Sent' | 'Failed' = failedCount === 0 ? 'Sent' : successfulCount > 0 ? 'Sent' : 'Failed';
+    const deliveryStatus: 'Sent' | 'Failed' =
+      failedCount === 0 ? 'Sent' : successfulCount > 0 ? 'Sent' : 'Failed';
 
     const baseHtml = generateParkEaseEmailHtml({
       title: subject,
@@ -288,7 +291,8 @@ class OwnerEmailCenterService {
         recipientIds: recipientIds.map((id) => new mongoose.Types.ObjectId(id)),
         recipientEmails,
         parkingLotId: parkingLotId ? new mongoose.Types.ObjectId(parkingLotId) : null,
-        emailType: recipientCategory === 'CUSTOMERS' ? 'CUSTOMER_COMMUNICATION' : 'STAFF_COMMUNICATION',
+        emailType:
+          recipientCategory === 'CUSTOMERS' ? 'CUSTOMER_COMMUNICATION' : 'STAFF_COMMUNICATION',
         recipientCategory: recipientCategory === 'CUSTOMERS' ? 'FACILITY_CUSTOMERS' : 'ALL_STAFF',
         recipientCount: recipientIds.length,
         subject,
@@ -420,43 +424,47 @@ class OwnerEmailCenterService {
   }> {
     const lotIds = await this.getOwnerParkingLotIds(ownerUserId);
 
-    const [totalSent, successful, failed, distinctCustomers, distinctStaff, recent] = await Promise.all([
-      (EmailLogModel as mongoose.Model<EmailLog>).countDocuments({
-        senderId: new mongoose.Types.ObjectId(ownerUserId),
-        source: 'Owner',
-      }),
-      (EmailLogModel as mongoose.Model<EmailLog>).countDocuments({
-        senderId: new mongoose.Types.ObjectId(ownerUserId),
-        source: 'Owner',
-        deliveryStatus: 'Sent',
-      }),
-      (EmailLogModel as mongoose.Model<EmailLog>).countDocuments({
-        senderId: new mongoose.Types.ObjectId(ownerUserId),
-        source: 'Owner',
-        deliveryStatus: 'Failed',
-      }),
-      lotIds.length > 0
-        ? (BookingModel as mongoose.Model<Booking>).distinct('customerId', {
-            parkingLotId: { $in: lotIds },
-          })
-        : Promise.resolve([]),
-      lotIds.length > 0
-        ? (SecurityStaffAssignmentModel as mongoose.Model<SecurityStaffAssignment>).distinct('securityStaffId', {
-            parkingLotId: { $in: lotIds },
-            assignmentStatus: 'Active',
-          })
-        : Promise.resolve([]),
-      (EmailLogModel as mongoose.Model<EmailLog>)
-        .find({
+    const [totalSent, successful, failed, distinctCustomers, distinctStaff, recent] =
+      await Promise.all([
+        (EmailLogModel as mongoose.Model<EmailLog>).countDocuments({
           senderId: new mongoose.Types.ObjectId(ownerUserId),
           source: 'Owner',
-        })
-        .populate('parkingLotId', 'parkingName')
-        .sort({ createdAt: -1 })
-        .limit(5)
-        .lean()
-        .exec(),
-    ]);
+        }),
+        (EmailLogModel as mongoose.Model<EmailLog>).countDocuments({
+          senderId: new mongoose.Types.ObjectId(ownerUserId),
+          source: 'Owner',
+          deliveryStatus: 'Sent',
+        }),
+        (EmailLogModel as mongoose.Model<EmailLog>).countDocuments({
+          senderId: new mongoose.Types.ObjectId(ownerUserId),
+          source: 'Owner',
+          deliveryStatus: 'Failed',
+        }),
+        lotIds.length > 0
+          ? (BookingModel as mongoose.Model<Booking>).distinct('customerId', {
+              parkingLotId: { $in: lotIds },
+            })
+          : Promise.resolve([]),
+        lotIds.length > 0
+          ? (SecurityStaffAssignmentModel as mongoose.Model<SecurityStaffAssignment>).distinct(
+              'securityStaffId',
+              {
+                parkingLotId: { $in: lotIds },
+                assignmentStatus: 'Active',
+              },
+            )
+          : Promise.resolve([]),
+        (EmailLogModel as mongoose.Model<EmailLog>)
+          .find({
+            senderId: new mongoose.Types.ObjectId(ownerUserId),
+            source: 'Owner',
+          })
+          .populate('parkingLotId', 'parkingName')
+          .sort({ createdAt: -1 })
+          .limit(5)
+          .lean()
+          .exec(),
+      ]);
 
     const deliverySuccessRate = totalSent > 0 ? Math.round((successful / totalSent) * 100) : 100;
 

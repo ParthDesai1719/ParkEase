@@ -164,7 +164,11 @@ class AdminOperationsService {
     }
 
     // Parking Lot filter
-    if (params.parkingLotId && params.parkingLotId !== 'ALL' && mongoose.isValidObjectId(params.parkingLotId)) {
+    if (
+      params.parkingLotId &&
+      params.parkingLotId !== 'ALL' &&
+      mongoose.isValidObjectId(params.parkingLotId)
+    ) {
       filter.parkingLotId = new mongoose.Types.ObjectId(params.parkingLotId);
     }
 
@@ -179,7 +183,11 @@ class AdminOperationsService {
     }
 
     // Customer filter
-    if (params.customerId && params.customerId !== 'ALL' && mongoose.isValidObjectId(params.customerId)) {
+    if (
+      params.customerId &&
+      params.customerId !== 'ALL' &&
+      mongoose.isValidObjectId(params.customerId)
+    ) {
       filter.customerId = new mongoose.Types.ObjectId(params.customerId);
     }
 
@@ -225,11 +233,7 @@ class AdminOperationsService {
       const [matchingUsers, matchingVehicles] = await Promise.all([
         (UserModel as mongoose.Model<User>)
           .find({
-            $or: [
-              { fullName: searchRegex },
-              { email: searchRegex },
-              { mobileNumber: searchRegex },
-            ],
+            $or: [{ fullName: searchRegex }, { email: searchRegex }, { mobileNumber: searchRegex }],
           })
           .select('_id')
           .lean(),
@@ -287,9 +291,7 @@ class AdminOperationsService {
 
     // Attach payment info and cancellation eligibility to each booking
     const bookingIds = bookings.map((b) => b._id);
-    const payments = await (PaymentModel as any)
-      .find({ bookingId: { $in: bookingIds } })
-      .lean();
+    const payments = await (PaymentModel as any).find({ bookingId: { $in: bookingIds } }).lean();
 
     const paymentMap = new Map<string, any>();
     for (const p of payments) {
@@ -312,9 +314,11 @@ class AdminOperationsService {
       } else if (b.bookingStatus === 'No Show') {
         ineligibilityReason = 'No-show reservations have expired and cannot be cancelled.';
       } else if (b.bookingStatus === 'Active' && b.actualEntryTime) {
-        ineligibilityReason = 'Vehicle is currently inside the parking facility. Must complete exit verification.';
+        ineligibilityReason =
+          'Vehicle is currently inside the parking facility. Must complete exit verification.';
       } else if (b.bookingStatus === 'Overstay') {
-        ineligibilityReason = 'Vehicle is currently in overstay state. Must settle charges at gate before exit.';
+        ineligibilityReason =
+          'Vehicle is currently in overstay state. Must settle charges at gate before exit.';
       } else if (b.bookingStatus === 'Confirmed') {
         isCancellable = true;
       } else {
@@ -354,7 +358,10 @@ class AdminOperationsService {
     const booking = await (BookingModel as mongoose.Model<Booking>)
       .findById(bookingId)
       .populate('customerId', 'fullName email mobileNumber accountStatus')
-      .populate('parkingLotId', 'parkingName address city state postalCode contactNumber supportEmail ownerId')
+      .populate(
+        'parkingLotId',
+        'parkingName address city state postalCode contactNumber supportEmail ownerId',
+      )
       .populate('vehicleId', 'vehicleNumber vehicleType vehicleBrand vehicleModel vehicleColor')
       .populate('currentSlotId', 'slotNumber slotLabel slotType vehicleType slotStatus')
       .populate('floorId', 'floorName floorNumber')
@@ -398,9 +405,11 @@ class AdminOperationsService {
     } else if (booking.bookingStatus === 'No Show') {
       ineligibilityReason = 'No-show reservations have expired.';
     } else if (booking.bookingStatus === 'Active' && booking.actualEntryTime) {
-      ineligibilityReason = 'Vehicle is currently inside facility. Complete gate exit verification first.';
+      ineligibilityReason =
+        'Vehicle is currently inside facility. Complete gate exit verification first.';
     } else if (booking.bookingStatus === 'Overstay') {
-      ineligibilityReason = 'Vehicle has overstayed. Outstanding barrier charges must be reconciled.';
+      ineligibilityReason =
+        'Vehicle has overstayed. Outstanding barrier charges must be reconciled.';
     } else if (booking.bookingStatus === 'Confirmed') {
       isCancellable = true;
     }
@@ -473,7 +482,11 @@ class AdminOperationsService {
         }
 
         if (booking.bookingStatus === 'Completed') {
-          throw new AppError('Completed bookings cannot be cancelled.', 409, 'BOOKING_ALREADY_COMPLETED');
+          throw new AppError(
+            'Completed bookings cannot be cancelled.',
+            409,
+            'BOOKING_ALREADY_COMPLETED',
+          );
         }
 
         if (booking.bookingStatus === 'Active' && booking.actualEntryTime) {
@@ -603,9 +616,15 @@ class AdminOperationsService {
 
     const [customer, lot, slot] = await Promise.all([
       (UserModel as mongoose.Model<User>).findById(customerIdStr).select('fullName email').lean(),
-      (ParkingLotModel as mongoose.Model<ParkingLot>).findById(lotIdStr).select('parkingName').lean(),
+      (ParkingLotModel as mongoose.Model<ParkingLot>)
+        .findById(lotIdStr)
+        .select('parkingName')
+        .lean(),
       updatedBookingDoc.currentSlotId
-        ? (ParkingSlotModel as mongoose.Model<ParkingSlot>).findById(updatedBookingDoc.currentSlotId).select('slotNumber').lean()
+        ? (ParkingSlotModel as mongoose.Model<ParkingSlot>)
+            .findById(updatedBookingDoc.currentSlotId)
+            .select('slotNumber')
+            .lean()
         : null,
     ]);
 
@@ -733,9 +752,7 @@ class AdminOperationsService {
       throw new AppError('Booking record not found.', 404, 'BOOKING_NOT_FOUND');
     }
 
-    const payment = await (PaymentModel as any)
-      .findOne({ bookingId: booking._id })
-      .lean();
+    const payment = await (PaymentModel as any).findOne({ bookingId: booking._id }).lean();
 
     const cancellationTimeline = await (BookingTimelineModel as any)
       .findOne({ bookingId: booking._id, eventCode: 'BOOKING_CANCELLED' })
@@ -750,7 +767,10 @@ class AdminOperationsService {
       customer: booking.customerId,
       bookingStatus: booking.bookingStatus,
       cancellationBy: booking.cancellationBy || cancellationTimeline?.eventSource || 'N/A',
-      cancellationReason: booking.cancellationReason || cancellationTimeline?.eventDescription || 'No reason provided',
+      cancellationReason:
+        booking.cancellationReason ||
+        cancellationTimeline?.eventDescription ||
+        'No reason provided',
       cancelledAt: cancellationTimeline?.eventTime || booking.updatedAt,
       refundAmount: booking.refundAmount || payment?.refundAmount || 0,
       paymentMethod: payment?.paymentMethod || 'N/A',
@@ -772,53 +792,48 @@ class AdminOperationsService {
     const todayStart = new Date();
     todayStart.setHours(0, 0, 0, 0);
 
-    const [
-      vehiclesInsideList,
-      enteredTodayCount,
-      exitedTodayCount,
-      slotCounts,
-      overstayCount,
-    ] = await Promise.all([
-      // 1. Vehicles currently inside
-      (BookingModel as mongoose.Model<Booking>)
-        .find({
-          bookingStatus: { $in: ['Active', 'Overstay'] },
-          actualEntryTime: { $exists: true, $ne: null },
-          actualExitTime: null,
-        })
-        .populate('parkingLotId', 'parkingName')
-        .populate('currentSlotId', 'slotNumber')
-        .populate('vehicleId', 'vehicleNumber')
-        .sort({ actualEntryTime: 1 })
-        .lean()
-        .exec(),
+    const [vehiclesInsideList, enteredTodayCount, exitedTodayCount, slotCounts, overstayCount] =
+      await Promise.all([
+        // 1. Vehicles currently inside
+        (BookingModel as mongoose.Model<Booking>)
+          .find({
+            bookingStatus: { $in: ['Active', 'Overstay'] },
+            actualEntryTime: { $exists: true, $ne: null },
+            actualExitTime: null,
+          })
+          .populate('parkingLotId', 'parkingName')
+          .populate('currentSlotId', 'slotNumber')
+          .populate('vehicleId', 'vehicleNumber')
+          .sort({ actualEntryTime: 1 })
+          .lean()
+          .exec(),
 
-      // 2. Vehicles entered today
-      (VehicleMovementLogModel as any).countDocuments({
-        entryTime: { $gte: todayStart },
-      }),
+        // 2. Vehicles entered today
+        (VehicleMovementLogModel as any).countDocuments({
+          entryTime: { $gte: todayStart },
+        }),
 
-      // 3. Vehicles exited today
-      (VehicleMovementLogModel as any).countDocuments({
-        exitTime: { $gte: todayStart, $ne: null },
-      }),
+        // 3. Vehicles exited today
+        (VehicleMovementLogModel as any).countDocuments({
+          exitTime: { $gte: todayStart, $ne: null },
+        }),
 
-      // 4. Slots availability & occupancy
-      (ParkingSlotModel as mongoose.Model<ParkingSlot>).aggregate([
-        {
-          $group: {
-            _id: '$slotStatus',
-            count: { $sum: 1 },
+        // 4. Slots availability & occupancy
+        (ParkingSlotModel as mongoose.Model<ParkingSlot>).aggregate([
+          {
+            $group: {
+              _id: '$slotStatus',
+              count: { $sum: 1 },
+            },
           },
-        },
-      ]),
+        ]),
 
-      // 5. Overstay count
-      (BookingModel as mongoose.Model<Booking>).countDocuments({
-        bookingStatus: 'Overstay',
-        actualExitTime: null,
-      }),
-    ]);
+        // 5. Overstay count
+        (BookingModel as mongoose.Model<Booking>).countDocuments({
+          bookingStatus: 'Overstay',
+          actualExitTime: null,
+        }),
+      ]);
 
     const vehiclesCurrentlyInside = vehiclesInsideList.length;
 
@@ -828,7 +843,10 @@ class AdminOperationsService {
 
     for (const v of vehiclesInsideList) {
       if (v.actualEntryTime) {
-        const diffMins = Math.max(0, Math.floor((now - new Date(v.actualEntryTime).getTime()) / 60000));
+        const diffMins = Math.max(
+          0,
+          Math.floor((now - new Date(v.actualEntryTime).getTime()) / 60000),
+        );
         totalDurationMinutes += diffMins;
       }
     }
@@ -895,7 +913,11 @@ class AdminOperationsService {
       filter.bookingStatus = 'Active';
     }
 
-    if (params.parkingLotId && params.parkingLotId !== 'ALL' && mongoose.isValidObjectId(params.parkingLotId)) {
+    if (
+      params.parkingLotId &&
+      params.parkingLotId !== 'ALL' &&
+      mongoose.isValidObjectId(params.parkingLotId)
+    ) {
       filter.parkingLotId = new mongoose.Types.ObjectId(params.parkingLotId);
     }
 
@@ -909,11 +931,7 @@ class AdminOperationsService {
       const [matchingUsers, matchingVehicles] = await Promise.all([
         (UserModel as mongoose.Model<User>)
           .find({
-            $or: [
-              { fullName: searchRegex },
-              { email: searchRegex },
-              { mobileNumber: searchRegex },
-            ],
+            $or: [{ fullName: searchRegex }, { email: searchRegex }, { mobileNumber: searchRegex }],
           })
           .select('_id')
           .lean(),
@@ -986,14 +1004,18 @@ class AdminOperationsService {
       const payment = paymentMap.get(b._id.toString()) || null;
       const movement = movementMap.get(b._id.toString()) || null;
 
-      const entryTime = b.actualEntryTime ? new Date(b.actualEntryTime) : new Date(b.scheduledEntryTime);
+      const entryTime = b.actualEntryTime
+        ? new Date(b.actualEntryTime)
+        : new Date(b.scheduledEntryTime);
       const scheduledExit = new Date(b.scheduledExitTime);
 
       const durationMinutes = Math.max(0, Math.floor((now - entryTime.getTime()) / 60000));
       const remainingMinutes = Math.floor((scheduledExit.getTime() - now) / 60000);
 
       const isOverstay = b.bookingStatus === 'Overstay' || remainingMinutes < 0;
-      const overstayMinutes = isOverstay ? Math.max(b.overstayDurationMinutes || 1, Math.abs(remainingMinutes)) : 0;
+      const overstayMinutes = isOverstay
+        ? Math.max(b.overstayDurationMinutes || 1, Math.abs(remainingMinutes))
+        : 0;
 
       const trackingStatus = isOverstay ? 'Overstayed' : 'Inside Parking';
       const vehicleNumber = b.vehicleId?.vehicleNumber || 'Unknown';
@@ -1030,11 +1052,17 @@ class AdminOperationsService {
       if (params.duration === '< 1 Hour') {
         filteredList = liveVehicles.filter((v) => v.liveDurationMinutes < 60);
       } else if (params.duration === '1-3 Hours') {
-        filteredList = liveVehicles.filter((v) => v.liveDurationMinutes >= 60 && v.liveDurationMinutes <= 180);
+        filteredList = liveVehicles.filter(
+          (v) => v.liveDurationMinutes >= 60 && v.liveDurationMinutes <= 180,
+        );
       } else if (params.duration === '3-6 Hours') {
-        filteredList = liveVehicles.filter((v) => v.liveDurationMinutes > 180 && v.liveDurationMinutes <= 360);
+        filteredList = liveVehicles.filter(
+          (v) => v.liveDurationMinutes > 180 && v.liveDurationMinutes <= 360,
+        );
       } else if (params.duration === '> 6 Hours') {
-        filteredList = liveVehicles.filter((v) => v.liveDurationMinutes > 360 && v.liveDurationMinutes < 720);
+        filteredList = liveVehicles.filter(
+          (v) => v.liveDurationMinutes > 360 && v.liveDurationMinutes < 720,
+        );
       } else if (params.duration === 'Overnight') {
         filteredList = liveVehicles.filter((v) => v.liveDurationMinutes >= 720);
       }
@@ -1088,7 +1116,9 @@ class AdminOperationsService {
     ]);
 
     const now = Date.now();
-    const entryTime = booking.actualEntryTime ? new Date(booking.actualEntryTime) : new Date(booking.scheduledEntryTime);
+    const entryTime = booking.actualEntryTime
+      ? new Date(booking.actualEntryTime)
+      : new Date(booking.scheduledEntryTime);
     const scheduledExit = new Date(booking.scheduledExitTime);
     const liveDurationMinutes = Math.max(0, Math.floor((now - entryTime.getTime()) / 60000));
     const remainingMinutes = Math.floor((scheduledExit.getTime() - now) / 60000);

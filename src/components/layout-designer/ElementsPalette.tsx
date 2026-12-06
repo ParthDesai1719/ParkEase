@@ -1,8 +1,7 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState } from 'react';
 import type { UnplacedSlotItem, PropDimensionDefaults } from './types';
 import { DEFAULT_PROP_DIMENSIONS } from './types';
 import type { LayoutElementData } from '@/api/parkingLot.api';
-import { getZoneTheme } from './CanvasViewport';
 import { setActiveDragElement } from './dragState';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
@@ -55,46 +54,28 @@ export const ElementsPalette: React.FC<ElementsPaletteProps> = ({
   isCollapsed,
   onToggleCollapse,
   zones = [],
-  placedElements = [],
   showZoneHighlights = true,
   onToggleZoneHighlights,
-  selectedZoneFilter = null,
-  onSelectZoneFilter,
   propDefaults = DEFAULT_PROP_DIMENSIONS,
 }) => {
   const [activeTab, setActiveTab] = useState<'slots' | 'elements'>('slots');
   const [slotSearch, setSlotSearch] = useState('');
 
-  // Discover all unique zone codes across configured zones, placed elements, and unplaced slots
-  const availableZoneCodes = useMemo(() => {
-    const codes = new Set<string>();
-    if (zones) {
-      for (const z of zones) {
-        if (z.zoneCode) codes.add(z.zoneCode.toUpperCase());
-      }
-    }
-    if (placedElements) {
-      for (const el of placedElements) {
-        if (el.elementType === 'ParkingSlot' && el.zoneCode) {
-          codes.add(el.zoneCode.toUpperCase());
-        }
-      }
-    }
-    if (unplacedSlots) {
-      for (const slot of unplacedSlots) {
-        const matched = zones?.find((z) => z._id === (typeof slot.zoneId === 'object' ? (slot.zoneId as any)?._id : slot.zoneId));
-        const code = (typeof slot.zoneId === 'object' && slot.zoneId ? (slot.zoneId as any).zoneCode : matched?.zoneCode) || slot.slotNumber?.match(/^([A-Za-z]+)/)?.[1];
-        if (code) codes.add(code.toUpperCase());
-      }
-    }
-    return Array.from(codes).sort();
-  }, [zones, placedElements, unplacedSlots]);
-
   const filteredUnplacedSlots = unplacedSlots.filter((slot) => {
     const term = slotSearch.toLowerCase();
-    const matched = zones?.find((z) => z._id === (typeof slot.zoneId === 'object' ? (slot.zoneId as any)?._id : slot.zoneId));
-    const zoneName = (typeof slot.zoneId === 'object' && slot.zoneId ? (slot.zoneId as any).zoneName : matched?.zoneName) || '';
-    const zoneCode = (typeof slot.zoneId === 'object' && slot.zoneId ? (slot.zoneId as any).zoneCode : matched?.zoneCode) || slot.slotNumber?.match(/^([A-Za-z]+)/)?.[1] || '';
+    const matched = zones?.find(
+      (z) => z._id === (typeof slot.zoneId === 'object' ? (slot.zoneId as any)?._id : slot.zoneId),
+    );
+    const zoneName =
+      (typeof slot.zoneId === 'object' && slot.zoneId
+        ? (slot.zoneId as any).zoneName
+        : matched?.zoneName) || '';
+    const zoneCode =
+      (typeof slot.zoneId === 'object' && slot.zoneId
+        ? (slot.zoneId as any).zoneCode
+        : matched?.zoneCode) ||
+      slot.slotNumber?.match(/^([A-Za-z]+)/)?.[1] ||
+      '';
     return (
       slot.slotNumber.toLowerCase().includes(term) ||
       slot.slotLabel.toLowerCase().includes(term) ||
@@ -130,7 +111,7 @@ export const ElementsPalette: React.FC<ElementsPaletteProps> = ({
 
   if (isCollapsed) {
     return (
-      <aside className="h-full max-h-full w-12 border-r border-border/80 bg-card/95 flex flex-col items-center py-3 gap-3 shrink-0 z-20">
+      <aside className="h-full max-h-full w-12 liquid-glass-surface rounded-2xl flex flex-col items-center py-3 gap-3 shrink-0 z-20">
         <Button
           variant="ghost"
           size="icon"
@@ -152,7 +133,7 @@ export const ElementsPalette: React.FC<ElementsPaletteProps> = ({
   }
 
   return (
-    <aside className="h-full max-h-full w-72 sm:w-80 border-r border-border/80 bg-card/95 backdrop-blur-md flex flex-col shrink-0 text-foreground overflow-hidden z-20 select-none">
+    <aside className="h-full max-h-full w-72 sm:w-80 liquid-glass-surface rounded-2xl flex flex-col shrink-0 text-foreground overflow-hidden z-20 select-none">
       {/* 1. Header with Collapse Toggle */}
       <div className="p-3 border-b border-border/60 flex items-center justify-between">
         <div className="flex items-center gap-2">
@@ -174,8 +155,8 @@ export const ElementsPalette: React.FC<ElementsPaletteProps> = ({
         </Button>
       </div>
 
-      {/* 2. Zone Highlighters Control Center */}
-      <div className="p-2.5 mx-2.5 my-2 rounded-lg bg-muted/20 border border-border/70 shadow-xs space-y-2">
+      {/* 2. Zone Highlighters Toggle */}
+      <div className="px-2.5 py-2 mx-2.5 my-2 rounded-lg bg-muted/20 border border-border/70 shadow-xs">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-1.5">
             <Sparkles className="h-3.5 w-3.5 text-amber-400 shrink-0" />
@@ -197,76 +178,6 @@ export const ElementsPalette: React.FC<ElementsPaletteProps> = ({
             {showZoneHighlights ? 'ON' : 'OFF'}
           </button>
         </div>
-
-        {showZoneHighlights && (
-          <div className="pt-1.5 border-t border-border/40 space-y-1.5">
-            <div className="text-[10px] text-muted-foreground flex items-center justify-between">
-              <span>Filter territory on canvas:</span>
-              {selectedZoneFilter && (
-                <button
-                  type="button"
-                  onClick={() => onSelectZoneFilter?.(null)}
-                  className="text-[10px] text-primary hover:underline font-mono"
-                >
-                  Clear Filter
-                </button>
-              )}
-            </div>
-
-            {availableZoneCodes.length > 0 ? (
-              <div className="flex flex-wrap gap-1 max-h-28 overflow-y-auto pr-0.5 custom-scrollbar">
-                <button
-                  type="button"
-                  onClick={() => onSelectZoneFilter?.(null)}
-                  className={cn(
-                    'px-2 py-1 rounded text-[10px] font-semibold transition-all border flex items-center gap-1',
-                    !selectedZoneFilter || selectedZoneFilter === 'ALL'
-                      ? 'bg-primary text-primary-foreground border-primary shadow-xs font-bold'
-                      : 'bg-muted/30 text-muted-foreground border-border/40 hover:border-border hover:text-foreground',
-                  )}
-                >
-                  <span>All Zones</span>
-                  <span className="text-[9px] opacity-80 font-mono">
-                    ({(placedElements || []).filter((el) => el.elementType === 'ParkingSlot').length})
-                  </span>
-                </button>
-
-                {availableZoneCodes.map((code) => {
-                  const theme = getZoneTheme(code);
-                  const count = (placedElements || []).filter(
-                    (el) => el.elementType === 'ParkingSlot' && (el.zoneCode || '').toUpperCase() === code,
-                  ).length;
-                  const isSelected = selectedZoneFilter === code;
-
-                  return (
-                    <button
-                      key={code}
-                      type="button"
-                      onClick={() => onSelectZoneFilter?.(isSelected ? null : code)}
-                      className={cn(
-                        'px-2 py-1 rounded text-[10px] font-semibold transition-all border flex items-center gap-1.5',
-                        isSelected
-                          ? `${theme.badgeBg} ${theme.badgeText} border-current shadow-xs font-bold ring-1 ring-current`
-                          : 'bg-muted/20 text-muted-foreground border-border/40 hover:border-border hover:text-foreground',
-                      )}
-                    >
-                      <span
-                        className="w-1.5 h-1.5 rounded-full shrink-0"
-                        style={{ backgroundColor: theme.color }}
-                      />
-                      <span>Zone {code}</span>
-                      <span className="text-[9px] opacity-75 font-mono">({count})</span>
-                    </button>
-                  );
-                })}
-              </div>
-            ) : (
-              <p className="text-[10px] text-muted-foreground italic">
-                No zones detected on this floor.
-              </p>
-            )}
-          </div>
-        )}
       </div>
 
       {/* 3. Tabs: Official Slots vs Physical Structures */}
@@ -337,14 +248,21 @@ export const ElementsPalette: React.FC<ElementsPaletteProps> = ({
             ) : (
               <div className="space-y-2">
                 {filteredUnplacedSlots.map((slot) => {
-                  const matched = zones?.find((z) => z._id === (typeof slot.zoneId === 'object' ? (slot.zoneId as any)?._id : slot.zoneId));
+                  const matched = zones?.find(
+                    (z) =>
+                      z._id ===
+                      (typeof slot.zoneId === 'object' ? (slot.zoneId as any)?._id : slot.zoneId),
+                  );
                   const zoneCode =
-                    (typeof slot.zoneId === 'object' && slot.zoneId ? (slot.zoneId as any).zoneCode : matched?.zoneCode) ||
+                    (typeof slot.zoneId === 'object' && slot.zoneId
+                      ? (slot.zoneId as any).zoneCode
+                      : matched?.zoneCode) ||
                     slot.slotNumber?.match(/^([A-Za-z]+)/)?.[1] ||
                     'A';
                   const zoneName =
-                    (typeof slot.zoneId === 'object' && slot.zoneId ? (slot.zoneId as any).zoneName : matched?.zoneName) ||
-                    `Zone ${zoneCode}`;
+                    (typeof slot.zoneId === 'object' && slot.zoneId
+                      ? (slot.zoneId as any).zoneName
+                      : matched?.zoneName) || `Zone ${zoneCode}`;
 
                   return (
                     <div
@@ -356,7 +274,10 @@ export const ElementsPalette: React.FC<ElementsPaletteProps> = ({
                           slotNumber: slot.slotNumber,
                           zoneCode,
                           zoneName,
-                          zoneId: typeof slot.zoneId === 'object' ? (slot.zoneId as any)._id : slot.zoneId,
+                          zoneId:
+                            typeof slot.zoneId === 'object'
+                              ? (slot.zoneId as any)._id
+                              : slot.zoneId,
                           width: propDefaults.parkingSlot.width,
                           height: propDefaults.parkingSlot.height,
                         })
@@ -395,7 +316,10 @@ export const ElementsPalette: React.FC<ElementsPaletteProps> = ({
                             slotNumber: slot.slotNumber,
                             zoneCode,
                             zoneName,
-                            zoneId: typeof slot.zoneId === 'object' ? (slot.zoneId as any)._id : slot.zoneId,
+                            zoneId:
+                              typeof slot.zoneId === 'object'
+                                ? (slot.zoneId as any)._id
+                                : slot.zoneId,
                             width: propDefaults.parkingSlot.width,
                             height: propDefaults.parkingSlot.height,
                           })
@@ -815,7 +739,9 @@ export const ElementsPalette: React.FC<ElementsPaletteProps> = ({
                   </div>
                   <div>
                     <h5 className="text-xs font-bold text-emerald-200">Ramp Entry (Arrival)</h5>
-                    <p className="text-[10px] text-emerald-400/80">Vehicle enters floor from ramp</p>
+                    <p className="text-[10px] text-emerald-400/80">
+                      Vehicle enters floor from ramp
+                    </p>
                   </div>
                 </div>
                 <Plus className="h-4 w-4 text-emerald-400 group-hover:text-emerald-300" />
@@ -926,7 +852,9 @@ export const ElementsPalette: React.FC<ElementsPaletteProps> = ({
                         ALL FLOORS
                       </span>
                     </div>
-                    <p className="text-[10px] text-slate-400">Load-bearing structural column (Synced All Floors)</p>
+                    <p className="text-[10px] text-slate-400">
+                      Load-bearing structural column (Synced All Floors)
+                    </p>
                   </div>
                 </div>
                 <Plus className="h-4 w-4 text-muted-foreground group-hover:text-primary transition-colors" />
@@ -1199,7 +1127,9 @@ export const ElementsPalette: React.FC<ElementsPaletteProps> = ({
                         {propDefaults.buildingEntrance.width}×{propDefaults.buildingEntrance.height}
                       </span>
                     </div>
-                    <p className="text-[10px] text-purple-300/80">Direct portal to Mall, Hospital or Plaza</p>
+                    <p className="text-[10px] text-purple-300/80">
+                      Direct portal to Mall, Hospital or Plaza
+                    </p>
                   </div>
                 </div>
                 <Plus className="h-4 w-4 text-purple-400 group-hover:scale-125 transition-transform" />

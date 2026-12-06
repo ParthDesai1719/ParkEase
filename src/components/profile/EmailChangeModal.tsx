@@ -1,5 +1,13 @@
 import React, { useEffect, useState } from 'react';
-import { Mail, KeyRound, ArrowRight, Loader2, RefreshCw, ShieldAlert, CheckCircle2 } from 'lucide-react';
+import {
+  Mail,
+  KeyRound,
+  ArrowRight,
+  Loader2,
+  RefreshCw,
+  ShieldAlert,
+  CheckCircle2,
+} from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import {
@@ -180,7 +188,8 @@ export const EmailChangeModal: React.FC<EmailChangeModalProps> = ({
             <div className="rounded-lg border border-primary/20 bg-primary/5 p-3 text-xs text-muted-foreground flex gap-2">
               <ShieldAlert className="h-4 w-4 text-primary shrink-0 mt-0.5" />
               <span>
-                To protect against account takeovers, verification OTPs are delivered to your existing authorized contact before changes apply.
+                To protect against account takeovers, verification OTPs are delivered to your
+                existing authorized contact before changes apply.
               </span>
             </div>
 
@@ -222,8 +231,8 @@ export const EmailChangeModal: React.FC<EmailChangeModalProps> = ({
               <div>
                 <p className="font-semibold">Security code dispatched!</p>
                 <p className="text-[11px] opacity-90 mt-0.5">
-                  Delivered to <strong>{maskedTarget || currentUser.email}</strong>.
-                  Code expires in 5 minutes.
+                  Delivered to <strong>{maskedTarget || currentUser.email}</strong>. Code expires in
+                  5 minutes.
                 </p>
               </div>
             </div>
@@ -308,4 +317,3 @@ export const EmailChangeModal: React.FC<EmailChangeModalProps> = ({
     </Dialog>
   );
 };
-

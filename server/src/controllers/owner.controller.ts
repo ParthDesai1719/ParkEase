@@ -156,9 +156,15 @@ export async function verifyOwnerPayment(
   next: NextFunction,
 ): Promise<void> {
   try {
-    const { applicationReference, razorpay_order_id, razorpay_payment_id, razorpay_signature } = req.body;
+    const { applicationReference, razorpay_order_id, razorpay_payment_id, razorpay_signature } =
+      req.body;
 
-    if (!applicationReference || !razorpay_order_id || !razorpay_payment_id || !razorpay_signature) {
+    if (
+      !applicationReference ||
+      !razorpay_order_id ||
+      !razorpay_payment_id ||
+      !razorpay_signature
+    ) {
       throw new AppError(
         'Incomplete payment verification payload. Order ID, payment ID, and signature are required.',
         400,
@@ -182,7 +188,11 @@ export async function verifyOwnerPayment(
       sameSite: 'lax',
     });
 
-    sendSuccess(res, 'Registration fee verified successfully. Application submitted for review.', result);
+    sendSuccess(
+      res,
+      'Registration fee verified successfully. Application submitted for review.',
+      result,
+    );
   } catch (error) {
     next(error);
   }
@@ -227,7 +237,10 @@ export async function getOwnerRegistrationDocumentFile(
 
     const disposition = isDownload ? 'attachment' : 'inline';
     res.setHeader('Content-Type', docResult.mimeType || 'application/octet-stream');
-    res.setHeader('Content-Disposition', `${disposition}; filename="${docResult.fileName || 'document'}"`);
+    res.setHeader(
+      'Content-Disposition',
+      `${disposition}; filename="${docResult.fileName || 'document'}"`,
+    );
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('Cache-Control', 'private, no-cache, no-store, must-revalidate');
 
@@ -295,7 +308,8 @@ export async function getOwnerSlotsHandler(
   next: NextFunction,
 ): Promise<void> {
   try {
-    const { parkingLotId, floorId, zoneId, status, slotType, vehicleType, search, page, limit } = req.query;
+    const { parkingLotId, floorId, zoneId, status, slotType, vehicleType, search, page, limit } =
+      req.query;
     const result = await ownerService.getOwnerSlots(req.userId!, {
       parkingLotId: typeof parkingLotId === 'string' ? parkingLotId : undefined,
       floorId: typeof floorId === 'string' ? floorId : undefined,
@@ -445,15 +459,10 @@ export async function cancelOwnerBookingHandler(
     if (!id) {
       throw new AppError('Booking ID is required.', 400, 'MISSING_BOOKING_ID');
     }
-    const cancelledBooking = await ownerService.cancelOwnerBooking(
-      req.userId!,
-      id,
-      req.body,
-      {
-        ipAddress: normalizeIp(req.ip) || undefined,
-        userAgent: req.get('user-agent'),
-      },
-    );
+    const cancelledBooking = await ownerService.cancelOwnerBooking(req.userId!, id, req.body, {
+      ipAddress: normalizeIp(req.ip) || undefined,
+      userAgent: req.get('user-agent'),
+    });
     sendSuccess(res, 'Booking cancelled successfully.', cancelledBooking);
   } catch (error) {
     next(error);
@@ -474,15 +483,10 @@ export async function extendOwnerBookingHandler(
     if (!id) {
       throw new AppError('Booking ID is required.', 400, 'MISSING_BOOKING_ID');
     }
-    const extendedBooking = await ownerService.extendOwnerBooking(
-      req.userId!,
-      id,
-      req.body,
-      {
-        ipAddress: normalizeIp(req.ip) || undefined,
-        userAgent: req.get('user-agent'),
-      },
-    );
+    const extendedBooking = await ownerService.extendOwnerBooking(req.userId!, id, req.body, {
+      ipAddress: normalizeIp(req.ip) || undefined,
+      userAgent: req.get('user-agent'),
+    });
     sendSuccess(res, 'Booking extended successfully.', extendedBooking);
   } catch (error) {
     next(error);
@@ -646,4 +650,3 @@ export async function resendOwnerStaffInvitationHandler(
     next(error);
   }
 }
-

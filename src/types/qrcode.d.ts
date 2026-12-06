@@ -10,10 +10,7 @@ declare module 'qrcode' {
     };
   }
 
-  export function toDataURL(
-    text: string,
-    options?: QRCodeRenderersOptions,
-  ): Promise<string>;
+  export function toDataURL(text: string, options?: QRCodeRenderersOptions): Promise<string>;
 
   export function toString(
     text: string,
@@ -27,4 +24,3 @@ declare module 'qrcode' {
 
   export default QRCode;
 }
-

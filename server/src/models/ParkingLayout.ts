@@ -17,30 +17,13 @@ export const layoutElementTypeValues = [
   'BuildingEntrance',
 ] as const;
 
-export const laneDirectionValues = [
-  'Two-Way',
-  'One-Way-Forward',
-  'One-Way-Backward',
-] as const;
+export const laneDirectionValues = ['Two-Way', 'One-Way-Forward', 'One-Way-Backward'] as const;
 
-export const rampDirectionValues = [
-  'Up',
-  'Down',
-  'Two-Way',
-] as const;
+export const rampDirectionValues = ['Up', 'Down', 'Two-Way'] as const;
 
-export const portalTypeValues = [
-  'Entry',
-  'Exit',
-  'Two-Way',
-] as const;
+export const portalTypeValues = ['Entry', 'Exit', 'Two-Way'] as const;
 
-export const layoutStatusValues = [
-  'Draft',
-  'Validated',
-  'Published',
-  'Archived',
-] as const;
+export const layoutStatusValues = ['Draft', 'Validated', 'Published', 'Archived'] as const;
 
 /**
  * Embedded Schema for physical 2D layout elements.
@@ -392,4 +375,3 @@ export type ParkingLayoutElement = InferSchemaType<typeof layoutElementSchema>;
 export const ParkingLayoutModel =
   mongoose.models.ParkingLayout ??
   mongoose.model<ParkingLayout>('ParkingLayout', parkingLayoutSchema);
-

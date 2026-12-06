@@ -42,8 +42,7 @@ export const useAuthStore = create<AuthState>((set) => ({
     set((state) => {
       const resolvedUser = user ?? state.user;
       const hasResolvedRole = Boolean(
-        resolvedUser?.role ||
-          (resolvedUser?.roleId && typeof resolvedUser.roleId === 'object'),
+        resolvedUser?.role || (resolvedUser?.roleId && typeof resolvedUser.roleId === 'object'),
       );
       return {
         accessToken,

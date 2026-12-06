@@ -39,8 +39,12 @@ async function run() {
   const runId = Date.now().toString().slice(-6);
 
   // Fetch canonical roles
-  const ownerRole = await (RoleModel as mongoose.Model<Role>).findOne({ roleCode: { $in: ['OWNER', 'PARKING_OWNER'] } });
-  const staffRole = await (RoleModel as mongoose.Model<Role>).findOne({ roleCode: { $in: ['SECURITY', 'SECURITY_STAFF'] } });
+  const ownerRole = await (RoleModel as mongoose.Model<Role>).findOne({
+    roleCode: { $in: ['OWNER', 'PARKING_OWNER'] },
+  });
+  const staffRole = await (RoleModel as mongoose.Model<Role>).findOne({
+    roleCode: { $in: ['SECURITY', 'SECURITY_STAFF'] },
+  });
   const customerRole = await (RoleModel as mongoose.Model<Role>).findOne({ roleCode: 'CUSTOMER' });
 
   assert(ownerRole, 'Owner role must exist');
@@ -188,7 +192,9 @@ async function run() {
     vehicleModel: 'City',
   });
 
-  console.log('✓ Test Setup Complete: Security Officer assigned to Lot A, Customer & Vehicles initialized.\n');
+  console.log(
+    '✓ Test Setup Complete: Security Officer assigned to Lot A, Customer & Vehicles initialized.\n',
+  );
 
   try {
     // =========================================================================
@@ -236,7 +242,11 @@ async function run() {
       }),
     });
 
-    assert.strictEqual(resVerifyA.status, 200, `Expected 200 for valid QR verify, got ${resVerifyA.status}`);
+    assert.strictEqual(
+      resVerifyA.status,
+      200,
+      `Expected 200 for valid QR verify, got ${resVerifyA.status}`,
+    );
     const jsonVerifyA = await resVerifyA.json();
     assert.strictEqual(jsonVerifyA.success, true);
     assert.strictEqual(jsonVerifyA.data.isAuthentic, true);
@@ -260,7 +270,11 @@ async function run() {
     });
 
     // Staff not assigned to Lot B -> 403 Forbidden
-    assert.strictEqual(resVerifyB.status, 403, 'Expected 403 for cross-facility / unassigned lot operation');
+    assert.strictEqual(
+      resVerifyB.status,
+      403,
+      'Expected 403 for cross-facility / unassigned lot operation',
+    );
     console.log('✓ 1B PASSED: Cross-facility scanning strictly blocked with 403 Forbidden.');
 
     // 1C. Ineligible Pass - Cancelled Booking
@@ -305,7 +319,9 @@ async function run() {
     assert.strictEqual(jsonVerifyCanc.data.eligibleForEntry, false);
     assert.strictEqual(jsonVerifyCanc.data.booking.bookingStatus, 'Cancelled');
     assert.match(jsonVerifyCanc.data.entryIneligibilityReason, /cancelled/i);
-    console.log('✓ 1C PASSED: Cancelled booking QR verified and marked strictly ineligible for entry.');
+    console.log(
+      '✓ 1C PASSED: Cancelled booking QR verified and marked strictly ineligible for entry.',
+    );
 
     // =========================================================================
     // TEST 2: Physical Vehicle Entry Verification
@@ -326,7 +342,11 @@ async function run() {
       }),
     });
 
-    assert.strictEqual(resEntry.status, 200, `Expected 200 for entry verify, got ${resEntry.status}`);
+    assert.strictEqual(
+      resEntry.status,
+      200,
+      `Expected 200 for entry verify, got ${resEntry.status}`,
+    );
     const jsonEntry = await resEntry.json();
     assert.strictEqual(jsonEntry.success, true);
     assert.strictEqual(jsonEntry.data.bookingStatus, 'Active');
@@ -363,7 +383,9 @@ async function run() {
     });
     assert.ok(auditEntry, 'AuditLog VEHICLE_ENTRY_VERIFIED record must be created');
 
-    console.log('✓ TEST 2 PASSED: Vehicle entry atomic transition completed (Active, Occupied, MovementLog, Timeline, AuditLog).');
+    console.log(
+      '✓ TEST 2 PASSED: Vehicle entry atomic transition completed (Active, Occupied, MovementLog, Timeline, AuditLog).',
+    );
 
     // =========================================================================
     // TEST 3: Double Entry Prevention
@@ -413,11 +435,15 @@ async function run() {
     assert.ok(jsonExit.data.actualExitTime);
 
     // Verify DB State
-    const freshBookingAfterExit = await (BookingModel as mongoose.Model<Booking>).findById(booking1._id);
+    const freshBookingAfterExit = await (BookingModel as mongoose.Model<Booking>).findById(
+      booking1._id,
+    );
     assert.strictEqual(freshBookingAfterExit?.bookingStatus, 'Completed');
     assert.ok(freshBookingAfterExit?.actualExitTime);
 
-    const freshSlotAfterExit = await (ParkingSlotModel as mongoose.Model<ParkingSlot>).findById(slot1._id);
+    const freshSlotAfterExit = await (ParkingSlotModel as mongoose.Model<ParkingSlot>).findById(
+      slot1._id,
+    );
     assert.strictEqual(freshSlotAfterExit?.slotStatus, 'Available');
     assert.strictEqual(freshSlotAfterExit?.currentBookingId, null);
 
@@ -434,7 +460,9 @@ async function run() {
     });
     assert.ok(timelineExit, 'BookingTimeline VEHICLE_EXITED event must be recorded');
 
-    console.log('✓ TEST 4 PASSED: Normal vehicle exit verified (Completed, Bay Available, MovementLog updated).');
+    console.log(
+      '✓ TEST 4 PASSED: Normal vehicle exit verified (Completed, Bay Available, MovementLog updated).',
+    );
 
     // =========================================================================
     // TEST 5: Double Exit Prevention
@@ -530,7 +558,11 @@ async function run() {
       }),
     });
 
-    assert.strictEqual(resBlockedExit.status, 409, 'Expected 409 Conflict for unpaid overstay exit');
+    assert.strictEqual(
+      resBlockedExit.status,
+      409,
+      'Expected 409 Conflict for unpaid overstay exit',
+    );
     const jsonBlocked = await resBlockedExit.json();
     assert.match(jsonBlocked.message, /overstay charge.*must be settled/i);
     console.log('✓ 6B PASSED: Vehicle exit strictly blocked due to outstanding overstay charges.');
@@ -554,7 +586,11 @@ async function run() {
       }),
     });
 
-    assert.strictEqual(resCash.status, 200, `Expected 200 for cash collection, got ${resCash.status}`);
+    assert.strictEqual(
+      resCash.status,
+      200,
+      `Expected 200 for cash collection, got ${resCash.status}`,
+    );
     const jsonCash = await resCash.json();
     assert.strictEqual(jsonCash.success, true);
     assert.strictEqual(jsonCash.data.paymentStatus, 'SUCCESSFUL');
@@ -590,12 +626,18 @@ async function run() {
       }),
     });
 
-    assert.strictEqual(resExitOverstay.status, 200, `Expected 200 for overstay exit after payment, got ${resExitOverstay.status}`);
+    assert.strictEqual(
+      resExitOverstay.status,
+      200,
+      `Expected 200 for overstay exit after payment, got ${resExitOverstay.status}`,
+    );
     const jsonExitOverstay = await resExitOverstay.json();
     assert.strictEqual(jsonExitOverstay.data.bookingStatus, 'Completed');
     assert.strictEqual(jsonExitOverstay.data.overstaySettled, true);
     assert.strictEqual(jsonExitOverstay.data.slot.slotStatus, 'Available');
-    console.log('✓ TEST 7 PASSED: Cash collected, notification sent, and exit barrier successfully unlocked.');
+    console.log(
+      '✓ TEST 7 PASSED: Cash collected, notification sent, and exit barrier successfully unlocked.',
+    );
 
     // =========================================================================
     // TEST 8: Customer Online Overstay Razorpay Payment Flow
@@ -631,15 +673,22 @@ async function run() {
     });
 
     // 8A. Customer initiates Razorpay order
-    const resInitPay = await fetch(`${baseUrl}/customer/parking/bookings/${bookingOnlineOvr._id}/overstay/initiate-payment`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${customerToken}`,
+    const resInitPay = await fetch(
+      `${baseUrl}/customer/parking/bookings/${bookingOnlineOvr._id}/overstay/initiate-payment`,
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${customerToken}`,
+        },
       },
-    });
+    );
 
-    assert.strictEqual(resInitPay.status, 200, `Expected 200 for initiate overstay payment, got ${resInitPay.status}`);
+    assert.strictEqual(
+      resInitPay.status,
+      200,
+      `Expected 200 for initiate overstay payment, got ${resInitPay.status}`,
+    );
     const jsonInitPay = await resInitPay.json();
     assert.strictEqual(jsonInitPay.success, true);
     assert.ok(jsonInitPay.data.orderId);
@@ -653,20 +702,27 @@ async function run() {
       .update(`${mockOrderId}|${mockPaymentId}`)
       .digest('hex');
 
-    const resVerifyPay = await fetch(`${baseUrl}/customer/parking/bookings/${bookingOnlineOvr._id}/overstay/verify-payment`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${customerToken}`,
+    const resVerifyPay = await fetch(
+      `${baseUrl}/customer/parking/bookings/${bookingOnlineOvr._id}/overstay/verify-payment`,
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${customerToken}`,
+        },
+        body: JSON.stringify({
+          razorpay_order_id: mockOrderId,
+          razorpay_payment_id: mockPaymentId,
+          razorpay_signature: mockSignature,
+        }),
       },
-      body: JSON.stringify({
-        razorpay_order_id: mockOrderId,
-        razorpay_payment_id: mockPaymentId,
-        razorpay_signature: mockSignature,
-      }),
-    });
+    );
 
-    assert.strictEqual(resVerifyPay.status, 200, `Expected 200 for verify payment, got ${resVerifyPay.status}`);
+    assert.strictEqual(
+      resVerifyPay.status,
+      200,
+      `Expected 200 for verify payment, got ${resVerifyPay.status}`,
+    );
     const jsonVerifyPay = await resVerifyPay.json();
     assert.strictEqual(jsonVerifyPay.success, true);
     assert.strictEqual(jsonVerifyPay.data.paymentStatus, 'SUCCESSFUL');
@@ -684,11 +740,17 @@ async function run() {
       }),
     });
 
-    assert.strictEqual(resOnlineExit.status, 200, `Expected 200 for exit after online payment, got ${resOnlineExit.status}`);
+    assert.strictEqual(
+      resOnlineExit.status,
+      200,
+      `Expected 200 for exit after online payment, got ${resOnlineExit.status}`,
+    );
     const jsonOnlineExit = await resOnlineExit.json();
     assert.strictEqual(jsonOnlineExit.data.bookingStatus, 'Completed');
     assert.strictEqual(jsonOnlineExit.data.overstaySettled, true);
-    console.log('✓ TEST 8 PASSED: Customer online Razorpay overstay flow verified and exit completed.');
+    console.log(
+      '✓ TEST 8 PASSED: Customer online Razorpay overstay flow verified and exit completed.',
+    );
 
     console.log('\n========================================================================');
     console.log('  ALL 8 MODULE 4 PHASE 2 TESTS PASSED WITH 100% SUCCESS!');
@@ -697,18 +759,26 @@ async function run() {
     // Cleanup test database documents
     console.log('Cleaning up test data...');
     await (BookingTimelineModel as any).deleteMany({ bookingId: { $in: [slot1._id, slot2._id] } });
-    await (VehicleMovementLogModel as any).deleteMany({ parkingLotId: { $in: [lotA._id, lotB._id] } });
+    await (VehicleMovementLogModel as any).deleteMany({
+      parkingLotId: { $in: [lotA._id, lotB._id] },
+    });
     await (PaymentModel as any).deleteMany({ parkingLotId: { $in: [lotA._id, lotB._id] } });
     await (BookingModel as any).deleteMany({ parkingLotId: { $in: [lotA._id, lotB._id] } });
-    await (NotificationModel as any).deleteMany({ userId: { $in: [customerUser._id, securityUser._id] } });
-    await (AuditLogModel as any).deleteMany({ userId: { $in: [customerUser._id, securityUser._id, testOwner._id] } });
+    await (NotificationModel as any).deleteMany({
+      userId: { $in: [customerUser._id, securityUser._id] },
+    });
+    await (AuditLogModel as any).deleteMany({
+      userId: { $in: [customerUser._id, securityUser._id, testOwner._id] },
+    });
     await (SecurityStaffAssignmentModel as any).deleteMany({ securityStaffId: securityUser._id });
     await (ParkingSlotModel as any).deleteMany({ parkingLotId: { $in: [lotA._id, lotB._id] } });
     await (ParkingZoneModel as any).deleteMany({ parkingLotId: { $in: [lotA._id, lotB._id] } });
     await (ParkingFloorModel as any).deleteMany({ parkingLotId: { $in: [lotA._id, lotB._id] } });
     await (ParkingLotModel as any).deleteMany({ _id: { $in: [lotA._id, lotB._id] } });
     await (VehicleModel as any).deleteMany({ customerId: customerUser._id });
-    await (UserModel as any).deleteMany({ _id: { $in: [testOwner._id, securityUser._id, customerUser._id] } });
+    await (UserModel as any).deleteMany({
+      _id: { $in: [testOwner._id, securityUser._id, customerUser._id] },
+    });
 
     server.close();
     await mongoose.disconnect();

@@ -43,6 +43,7 @@ import {
 import { SearchFiltersSidebar } from '@/components/customer/SearchFiltersSidebar';
 import { ParkingResultCard } from '@/components/customer/ParkingResultCard';
 import { ParkingSearchMap } from '@/components/customer/ParkingSearchMap';
+import { MotionPage, LivePulseDot } from '@/components/common/MotionPrimitives';
 import { useLiveSync } from '@/hooks/useLiveSync';
 
 export const SearchParkingPage: React.FC = () => {
@@ -186,7 +187,9 @@ export const SearchParkingPage: React.FC = () => {
       (error) => {
         if (error.code === error.PERMISSION_DENIED) {
           setLocationStatus('denied');
-          setLocationErrorMessage('Location access was denied. You can still search by city or address.');
+          setLocationErrorMessage(
+            'Location access was denied. You can still search by city or address.',
+          );
           toast.info('Location permission denied. Searching by city/address is still available.');
         } else {
           setLocationStatus('error');
@@ -199,36 +202,39 @@ export const SearchParkingPage: React.FC = () => {
   }, []);
 
   // Fetch Parking Lots from Backend API
-  const fetchParkingLots = useCallback(async (isSilent = false) => {
-    if (!isSilent) {
-      setIsLoading(true);
-      setHasError(false);
-      setErrorMessage(null);
-    }
-
-    try {
-      const response = await searchCustomerParkingLots(filters);
-      setParkingLots(response.parkingLots);
-      setTotalResults(response.total);
-      setTotalPages(response.totalPages);
-      setCurrentPage(response.page);
-
-      if (response.parkingLots.length > 0 && !selectedLotId) {
-        setSelectedLotId(response.parkingLots[0]._id);
-      }
-    } catch (err: unknown) {
+  const fetchParkingLots = useCallback(
+    async (isSilent = false) => {
       if (!isSilent) {
-        setHasError(true);
-        const msg = err instanceof Error ? err.message : 'Failed to search parking facilities.';
-        setErrorMessage(msg);
-        toast.error(msg);
+        setIsLoading(true);
+        setHasError(false);
+        setErrorMessage(null);
       }
-    } finally {
-      if (!isSilent) {
-        setIsLoading(false);
+
+      try {
+        const response = await searchCustomerParkingLots(filters);
+        setParkingLots(response.parkingLots);
+        setTotalResults(response.total);
+        setTotalPages(response.totalPages);
+        setCurrentPage(response.page);
+
+        if (response.parkingLots.length > 0 && !selectedLotId) {
+          setSelectedLotId(response.parkingLots[0]._id);
+        }
+      } catch (err: unknown) {
+        if (!isSilent) {
+          setHasError(true);
+          const msg = err instanceof Error ? err.message : 'Failed to search parking facilities.';
+          setErrorMessage(msg);
+          toast.error(msg);
+        }
+      } finally {
+        if (!isSilent) {
+          setIsLoading(false);
+        }
       }
-    }
-  }, [filters, selectedLotId]);
+    },
+    [filters, selectedLotId],
+  );
 
   // Silent live sync across socket events and background interval
   useLiveSync(() => {
@@ -308,12 +314,13 @@ export const SearchParkingPage: React.FC = () => {
   ].filter(Boolean).length;
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8 space-y-6">
+    <MotionPage className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8 space-y-6">
       {/* 1. SAAS ELEVATED SEARCH HERO */}
-      <div className="relative rounded-3xl border border-border/80 bg-gradient-to-b from-card via-card/90 to-background p-5 sm:p-7 shadow-xs">
+      <div className="relative overflow-hidden rounded-3xl border border-border/80 bg-gradient-to-b from-card via-card/90 to-background p-5 sm:p-7 shadow-xs">
         <div className="max-w-3xl space-y-2 mb-6">
           <div className="flex items-center gap-2">
             <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold bg-primary/10 text-primary border border-primary/20">
+              <LivePulseDot colorClass="bg-primary" />
               <Sparkles className="h-3 w-3" /> Live Smart Parking Discovery
             </span>
             {locationStatus === 'granted' && (
@@ -326,7 +333,8 @@ export const SearchParkingPage: React.FC = () => {
             Find Your Next Parking Spot. <span className="text-primary">Instantly.</span>
           </h1>
           <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
-            Real-time occupancy across verified multi-level parking facilities. Reserve bays in advance, navigate seamlessly, and check in via QR code.
+            Real-time occupancy across verified multi-level parking facilities. Reserve bays in
+            advance, navigate seamlessly, and check in via QR code.
           </p>
         </div>
 
@@ -384,7 +392,9 @@ export const SearchParkingPage: React.FC = () => {
                 <button
                   key={v.id}
                   type="button"
-                  onClick={() => handleFilterChange({ vehicleType: v.id as 'All' | 'Car' | 'Bike' | 'EV' })}
+                  onClick={() =>
+                    handleFilterChange({ vehicleType: v.id as 'All' | 'Car' | 'Bike' | 'EV' })
+                  }
                   className={`px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer ${
                     isSelected
                       ? 'bg-primary text-primary-foreground shadow-xs'
@@ -416,7 +426,9 @@ export const SearchParkingPage: React.FC = () => {
               {locationStatus === 'requesting' ? (
                 <RotateCw className="h-3.5 w-3.5 animate-spin text-primary" />
               ) : (
-                <Compass className={`h-3.5 w-3.5 ${locationStatus === 'granted' ? 'text-emerald-500' : 'text-primary'}`} />
+                <Compass
+                  className={`h-3.5 w-3.5 ${locationStatus === 'granted' ? 'text-emerald-500' : 'text-primary'}`}
+                />
               )}
               <span className="hidden sm:inline">
                 {locationStatus === 'granted' ? 'Location Active' : 'Near Me'}
@@ -449,7 +461,9 @@ export const SearchParkingPage: React.FC = () => {
           {/* EV Charging Quick Chip */}
           <button
             type="button"
-            onClick={() => handleFilterChange({ evCharging: filters.evCharging ? undefined : true })}
+            onClick={() =>
+              handleFilterChange({ evCharging: filters.evCharging ? undefined : true })
+            }
             className={`px-3 py-1.5 rounded-xl border text-xs font-semibold flex items-center gap-1.5 shrink-0 transition-all cursor-pointer ${
               filters.evCharging
                 ? 'bg-emerald-500/15 border-emerald-500 text-emerald-700 dark:text-emerald-400'
@@ -463,7 +477,9 @@ export const SearchParkingPage: React.FC = () => {
           {/* Covered Parking Quick Chip */}
           <button
             type="button"
-            onClick={() => handleFilterChange({ coveredParking: filters.coveredParking ? undefined : true })}
+            onClick={() =>
+              handleFilterChange({ coveredParking: filters.coveredParking ? undefined : true })
+            }
             className={`px-3 py-1.5 rounded-xl border text-xs font-semibold flex items-center gap-1.5 shrink-0 transition-all cursor-pointer ${
               filters.coveredParking
                 ? 'bg-sky-500/15 border-sky-500 text-sky-700 dark:text-sky-400'
@@ -505,7 +521,11 @@ export const SearchParkingPage: React.FC = () => {
           {/* Available Slots Only Quick Chip */}
           <button
             type="button"
-            onClick={() => handleFilterChange({ availability: filters.availability === 'Available' ? 'All' : 'Available' })}
+            onClick={() =>
+              handleFilterChange({
+                availability: filters.availability === 'Available' ? 'All' : 'Available',
+              })
+            }
             className={`px-3 py-1.5 rounded-xl border text-xs font-semibold flex items-center gap-1.5 shrink-0 transition-all cursor-pointer ${
               filters.availability === 'Available'
                 ? 'bg-emerald-500/15 border-emerald-500 text-emerald-700 dark:text-emerald-400'
@@ -519,7 +539,9 @@ export const SearchParkingPage: React.FC = () => {
           {/* 4+ Stars Quick Chip */}
           <button
             type="button"
-            onClick={() => handleFilterChange({ minRating: filters.minRating === 4 ? undefined : 4 })}
+            onClick={() =>
+              handleFilterChange({ minRating: filters.minRating === 4 ? undefined : 4 })
+            }
             className={`px-3 py-1.5 rounded-xl border text-xs font-semibold flex items-center gap-1.5 shrink-0 transition-all cursor-pointer ${
               filters.minRating === 4
                 ? 'bg-amber-500/15 border-amber-500 text-amber-700 dark:text-amber-400'
@@ -533,7 +555,9 @@ export const SearchParkingPage: React.FC = () => {
           {/* Under ₹50/hr Quick Chip */}
           <button
             type="button"
-            onClick={() => handleFilterChange({ maxPrice: filters.maxPrice === 50 ? undefined : 50 })}
+            onClick={() =>
+              handleFilterChange({ maxPrice: filters.maxPrice === 50 ? undefined : 50 })
+            }
             className={`px-3 py-1.5 rounded-xl border text-xs font-semibold flex items-center gap-1.5 shrink-0 transition-all cursor-pointer ${
               filters.maxPrice === 50
                 ? 'bg-primary/15 border-primary text-primary'
@@ -582,7 +606,8 @@ export const SearchParkingPage: React.FC = () => {
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-1 py-1">
             <div>
               <h2 className="text-sm font-bold text-foreground tracking-tight">
-                {totalResults} {totalResults === 1 ? 'Parking Facility' : 'Parking Facilities'} Available
+                {totalResults} {totalResults === 1 ? 'Parking Facility' : 'Parking Facilities'}{' '}
+                Available
               </h2>
               <p className="text-xs text-muted-foreground">
                 {debouncedSearch
@@ -699,7 +724,9 @@ export const SearchParkingPage: React.FC = () => {
               <div className="space-y-1.5">
                 <h3 className="text-lg font-bold text-foreground">No parking facilities found</h3>
                 <p className="text-xs text-muted-foreground max-w-md mx-auto leading-relaxed">
-                  We couldn&apos;t find any verified parking facilities matching your criteria. Try widening your search radius, selecting different vehicle types, or clearing filters.
+                  We couldn&apos;t find any verified parking facilities matching your criteria. Try
+                  widening your search radius, selecting different vehicle types, or clearing
+                  filters.
                 </p>
               </div>
               <div className="pt-2">
@@ -806,6 +833,6 @@ export const SearchParkingPage: React.FC = () => {
           />
         </div>
       </div>
-    </div>
+    </MotionPage>
   );
 };

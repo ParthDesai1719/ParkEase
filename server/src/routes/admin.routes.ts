@@ -727,12 +727,7 @@ router.delete(
 // =========================================================================
 // Insights & Dashboard (Admin Phase 7: Overview, Analytics & Reports)
 // =========================================================================
-router.get(
-  '/insights/dashboard',
-  requireAuth,
-  requireRole('ADMIN'),
-  getInsightsDashboardOverview,
-);
+router.get('/insights/dashboard', requireAuth, requireRole('ADMIN'), getInsightsDashboardOverview);
 
 router.get(
   '/insights/analytics',
@@ -758,11 +753,6 @@ router.get(
   exportReportCsv,
 );
 
-router.get(
-  '/insights/filter-options',
-  requireAuth,
-  requireRole('ADMIN'),
-  getInsightsFilterOptions,
-);
+router.get('/insights/filter-options', requireAuth, requireRole('ADMIN'), getInsightsFilterOptions);
 
 export default router;

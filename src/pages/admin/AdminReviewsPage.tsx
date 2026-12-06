@@ -181,43 +181,52 @@ export const AdminReviewsPage: React.FC = () => {
   // ---------------------------------------------------------------------------
   // DATA FETCHING: REVIEW DIRECTORY
   // ---------------------------------------------------------------------------
-  const fetchReviews = useCallback(async () => {
-    setLoading(true);
-    try {
-      const queryParams = {
-        page,
-        limit,
-        search: debouncedSearch.trim() || undefined,
-        status: statusFilter !== 'ALL' ? statusFilter : undefined,
-        rating: ratingFilter !== 'ALL' ? Number(ratingFilter) : undefined,
-        parkingLotId: parkingLotIdFilter !== 'ALL' ? parkingLotIdFilter : undefined,
-        ownerId: ownerIdFilter !== 'ALL' ? ownerIdFilter : undefined,
-        dateFrom: dateFrom || undefined,
-        dateTo: dateTo || undefined,
-      };
+  const fetchReviews = useCallback(
+    async (isSilent = false) => {
+      if (!isSilent) {
+        setLoading(true);
+      }
+      try {
+        const queryParams = {
+          page,
+          limit,
+          search: debouncedSearch.trim() || undefined,
+          status: statusFilter !== 'ALL' ? statusFilter : undefined,
+          rating: ratingFilter !== 'ALL' ? Number(ratingFilter) : undefined,
+          parkingLotId: parkingLotIdFilter !== 'ALL' ? parkingLotIdFilter : undefined,
+          ownerId: ownerIdFilter !== 'ALL' ? ownerIdFilter : undefined,
+          dateFrom: dateFrom || undefined,
+          dateTo: dateTo || undefined,
+        };
 
-      const res = await adminReviewsApi.getReviews(queryParams);
-      setReviews(res.reviews);
-      setTotalCount(res.pagination.total);
-      setTotalPages(res.pagination.totalPages);
-    } catch (err: any) {
-      console.error('Failed to fetch reviews:', err);
-      toast.error(err.response?.data?.message || 'Failed to fetch reviews.');
-    } finally {
-      setLoading(false);
-      setRefreshing(false);
-    }
-  }, [
-    page,
-    limit,
-    debouncedSearch,
-    statusFilter,
-    ratingFilter,
-    parkingLotIdFilter,
-    ownerIdFilter,
-    dateFrom,
-    dateTo,
-  ]);
+        const res = await adminReviewsApi.getReviews(queryParams);
+        setReviews(res.reviews);
+        setTotalCount(res.pagination.total);
+        setTotalPages(res.pagination.totalPages);
+      } catch (err: any) {
+        console.error('Failed to fetch reviews:', err);
+        if (!isSilent) {
+          toast.error(err.response?.data?.message || 'Failed to fetch reviews.');
+        }
+      } finally {
+        if (!isSilent) {
+          setLoading(false);
+        }
+        setRefreshing(false);
+      }
+    },
+    [
+      page,
+      limit,
+      debouncedSearch,
+      statusFilter,
+      ratingFilter,
+      parkingLotIdFilter,
+      ownerIdFilter,
+      dateFrom,
+      dateTo,
+    ],
+  );
 
   // Initial load
   useEffect(() => {
@@ -232,7 +241,7 @@ export const AdminReviewsPage: React.FC = () => {
 
   useLiveSync(() => {
     void fetchOverview();
-    void fetchReviews();
+    void fetchReviews(true);
   });
 
   const handleResetFilters = () => {
@@ -249,12 +258,12 @@ export const AdminReviewsPage: React.FC = () => {
 
   const hasActiveFilters = Boolean(
     debouncedSearch ||
-      statusFilter !== 'ALL' ||
-      ratingFilter !== 'ALL' ||
-      parkingLotIdFilter !== 'ALL' ||
-      ownerIdFilter !== 'ALL' ||
-      dateFrom ||
-      dateTo,
+    statusFilter !== 'ALL' ||
+    ratingFilter !== 'ALL' ||
+    parkingLotIdFilter !== 'ALL' ||
+    ownerIdFilter !== 'ALL' ||
+    dateFrom ||
+    dateTo,
   );
 
   // ---------------------------------------------------------------------------
@@ -448,8 +457,9 @@ export const AdminReviewsPage: React.FC = () => {
               Customer Reviews & Moderation
             </h1>
             <p className="text-sm text-muted-foreground mt-1 max-w-3xl">
-              Monitor, evaluate, and moderate customer ratings, written reviews, and partner responses
-              across all registered facilities while enforcing historical review protection.
+              Monitor, evaluate, and moderate customer ratings, written reviews, and partner
+              responses across all registered facilities while enforcing historical review
+              protection.
             </p>
           </div>
         </div>
@@ -535,7 +545,8 @@ export const AdminReviewsPage: React.FC = () => {
                 <Star className="h-5 w-5 fill-amber-400 text-amber-400" />
               </div>
               <p className="text-[11px] text-muted-foreground">
-                5★:{overview.ratingDistribution?.[5] || 0} | 1★:{overview.ratingDistribution?.[1] || 0}
+                5★:{overview.ratingDistribution?.[5] || 0} | 1★:
+                {overview.ratingDistribution?.[1] || 0}
               </p>
             </div>
             <div className="h-10 w-10 rounded-full bg-amber-500/10 flex items-center justify-center text-amber-500">
@@ -572,7 +583,13 @@ export const AdminReviewsPage: React.FC = () => {
 
             {/* Quick Status Select */}
             <div className="w-full lg:w-44">
-              <Select value={statusFilter} onValueChange={(val) => { setStatusFilter(val); setPage(1); }}>
+              <Select
+                value={statusFilter}
+                onValueChange={(val) => {
+                  setStatusFilter(val);
+                  setPage(1);
+                }}
+              >
                 <SelectTrigger>
                   <SelectValue placeholder="Status" />
                 </SelectTrigger>
@@ -587,7 +604,13 @@ export const AdminReviewsPage: React.FC = () => {
 
             {/* Quick Rating Select */}
             <div className="w-full lg:w-36">
-              <Select value={ratingFilter} onValueChange={(val) => { setRatingFilter(val); setPage(1); }}>
+              <Select
+                value={ratingFilter}
+                onValueChange={(val) => {
+                  setRatingFilter(val);
+                  setPage(1);
+                }}
+              >
                 <SelectTrigger>
                   <SelectValue placeholder="Rating" />
                 </SelectTrigger>
@@ -609,7 +632,10 @@ export const AdminReviewsPage: React.FC = () => {
             <div className="w-full sm:w-56">
               <Select
                 value={parkingLotIdFilter}
-                onValueChange={(val) => { setParkingLotIdFilter(val); setPage(1); }}
+                onValueChange={(val) => {
+                  setParkingLotIdFilter(val);
+                  setPage(1);
+                }}
               >
                 <SelectTrigger className="text-xs h-9">
                   <SelectValue placeholder="Filter by Facility" />
@@ -629,7 +655,10 @@ export const AdminReviewsPage: React.FC = () => {
             <div className="w-full sm:w-52">
               <Select
                 value={ownerIdFilter}
-                onValueChange={(val) => { setOwnerIdFilter(val); setPage(1); }}
+                onValueChange={(val) => {
+                  setOwnerIdFilter(val);
+                  setPage(1);
+                }}
               >
                 <SelectTrigger className="text-xs h-9">
                   <SelectValue placeholder="Filter by Owner" />
@@ -650,7 +679,10 @@ export const AdminReviewsPage: React.FC = () => {
               <Input
                 type="date"
                 value={dateFrom}
-                onChange={(e) => { setDateFrom(e.target.value); setPage(1); }}
+                onChange={(e) => {
+                  setDateFrom(e.target.value);
+                  setPage(1);
+                }}
                 className="text-xs h-9"
                 title="Created Date From"
               />
@@ -661,7 +693,10 @@ export const AdminReviewsPage: React.FC = () => {
               <Input
                 type="date"
                 value={dateTo}
-                onChange={(e) => { setDateTo(e.target.value); setPage(1); }}
+                onChange={(e) => {
+                  setDateTo(e.target.value);
+                  setPage(1);
+                }}
                 className="text-xs h-9"
                 title="Created Date To"
               />
@@ -790,9 +825,7 @@ export const AdminReviewsPage: React.FC = () => {
                     <td className="py-3.5 px-4 whitespace-nowrap">
                       <div className="space-y-1">
                         <div className="flex items-center gap-1">
-                          <span className="font-bold text-foreground">
-                            {rev.overallRating}.0
-                          </span>
+                          <span className="font-bold text-foreground">{rev.overallRating}.0</span>
                         </div>
                         {renderStars(rev.overallRating)}
                       </div>
@@ -805,7 +838,10 @@ export const AdminReviewsPage: React.FC = () => {
                       </p>
                       <div className="flex items-center gap-1.5 mt-1">
                         {rev.ownerReply && (
-                          <Badge variant="outline" className="text-[10px] py-0 px-1.5 border-primary/30 text-primary bg-primary/5">
+                          <Badge
+                            variant="outline"
+                            className="text-[10px] py-0 px-1.5 border-primary/30 text-primary bg-primary/5"
+                          >
                             Partner Replied
                           </Badge>
                         )}
@@ -905,8 +941,8 @@ export const AdminReviewsPage: React.FC = () => {
                             rev.ownerReply
                               ? 'Protected: Review has partner reply. Use Hide instead.'
                               : rev.moderationStatus === 'Published'
-                              ? 'Protected: Published review. Use Hide instead.'
-                              : 'Permanently Delete Review'
+                                ? 'Protected: Published review. Use Hide instead.'
+                                : 'Permanently Delete Review'
                           }
                         >
                           <Trash2 className="h-4 w-4" />
@@ -1068,7 +1104,8 @@ export const AdminReviewsPage: React.FC = () => {
                       {selectedReview.parkingLot?.parkingName || 'Unknown Parking Facility'}
                     </p>
                     <p className="text-xs text-muted-foreground">
-                      Owner: {selectedReview.owner?.fullName || 'N/A'} ({selectedReview.owner?.email || 'No email'})
+                      Owner: {selectedReview.owner?.fullName || 'N/A'} (
+                      {selectedReview.owner?.email || 'No email'})
                     </p>
                     {selectedReview.parkingLot?.city && (
                       <p className="text-xs text-muted-foreground">
@@ -1115,7 +1152,9 @@ export const AdminReviewsPage: React.FC = () => {
                     "{selectedReview.ownerReply}"
                   </p>
                   {selectedReview.replyEdited && (
-                    <p className="text-[10px] text-muted-foreground text-right">(Partner edited response)</p>
+                    <p className="text-[10px] text-muted-foreground text-right">
+                      (Partner edited response)
+                    </p>
                   )}
                 </div>
               ) : (
@@ -1136,9 +1175,7 @@ export const AdminReviewsPage: React.FC = () => {
                     {selectedReview.moderationHistory.map((hist, idx) => (
                       <div key={idx} className="relative text-xs space-y-0.5">
                         <div className="flex items-center gap-2">
-                          <span className="font-semibold text-foreground">
-                            {hist.action}:
-                          </span>
+                          <span className="font-semibold text-foreground">{hist.action}:</span>
                           <span className="text-muted-foreground">
                             {hist.previousStatus} <ArrowRight className="inline h-2.5 w-2.5" />{' '}
                             <span className="font-medium text-foreground">{hist.newStatus}</span>
@@ -1234,7 +1271,9 @@ export const AdminReviewsPage: React.FC = () => {
                 <p className="font-semibold text-foreground">
                   Review #{actionReview._id.slice(-8).toUpperCase()}
                 </p>
-                <p className="text-muted-foreground italic">"{actionReview.comment || 'No text'}"</p>
+                <p className="text-muted-foreground italic">
+                  "{actionReview.comment || 'No text'}"
+                </p>
                 <div className="flex items-center gap-1 pt-1">
                   {renderStars(actionReview.overallRating, 'h-3.5 w-3.5')}
                   <span className="font-bold text-foreground ml-1">
@@ -1312,7 +1351,9 @@ export const AdminReviewsPage: React.FC = () => {
                 <p className="font-semibold text-foreground">
                   Review #{actionReview._id.slice(-8).toUpperCase()}
                 </p>
-                <p className="text-muted-foreground italic">"{actionReview.comment || 'No text'}"</p>
+                <p className="text-muted-foreground italic">
+                  "{actionReview.comment || 'No text'}"
+                </p>
               </div>
             )}
 
@@ -1395,15 +1436,16 @@ export const AdminReviewsPage: React.FC = () => {
                     <p className="text-sm">Deletion Blocked by Platform Governance</p>
                     <p className="font-normal text-muted-foreground mt-1">
                       This review contains an official <strong>Partner Response</strong>. To protect
-                      partner transparency and dispute records, permanent deletion is strictly prohibited.
+                      partner transparency and dispute records, permanent deletion is strictly
+                      prohibited.
                     </p>
                   </div>
                 </div>
                 <div className="pt-2 border-t border-destructive/20 text-foreground">
                   <p className="font-medium">Recommended Action:</p>
                   <p className="text-muted-foreground">
-                    Use <strong>Hide Review</strong> instead to immediately remove both the review and
-                    reply from public view while preserving audit integrity.
+                    Use <strong>Hide Review</strong> instead to immediately remove both the review
+                    and reply from public view while preserving audit integrity.
                   </p>
                 </div>
               </div>
@@ -1415,8 +1457,8 @@ export const AdminReviewsPage: React.FC = () => {
                   <div>
                     <p className="text-sm">Historical Review Protection Active</p>
                     <p className="font-normal text-muted-foreground mt-1">
-                      This review is currently in <strong>Published</strong> status and represents
-                      a verified customer stay. Published reviews cannot be purged directly.
+                      This review is currently in <strong>Published</strong> status and represents a
+                      verified customer stay. Published reviews cannot be purged directly.
                     </p>
                   </div>
                 </div>

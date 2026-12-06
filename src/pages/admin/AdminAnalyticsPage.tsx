@@ -1,13 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import {
-  AlertCircle,
-  Calendar,
-  Clock,
-  CreditCard,
-  TrendingUp,
-  Users,
-  XCircle,
-} from 'lucide-react';
+import { AlertCircle, Calendar, Clock, CreditCard, TrendingUp, Users, XCircle } from 'lucide-react';
 import {
   Area,
   AreaChart,
@@ -50,31 +42,34 @@ export const AdminAnalyticsPage: React.FC = () => {
   const [, setRefreshing] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
 
-  const fetchAnalytics = useCallback(async (isManual = false) => {
-    try {
-      if (isManual) setRefreshing(true);
-      setError(null);
+  const fetchAnalytics = useCallback(
+    async (isManual = false) => {
+      try {
+        if (isManual) setRefreshing(true);
+        setError(null);
 
-      const res = await adminInsightsApi.getAnalyticsData(
-        period,
-        period === 'custom' ? customFrom : undefined,
-        period === 'custom' ? customTo : undefined,
-      );
-      setAnalytics(res);
+        const res = await adminInsightsApi.getAnalyticsData(
+          period,
+          period === 'custom' ? customFrom : undefined,
+          period === 'custom' ? customTo : undefined,
+        );
+        setAnalytics(res);
 
-      if (isManual) {
-        toast.success('Analytics refreshed.');
+        if (isManual) {
+          setRefreshing(false);
+        }
+      } catch (err: any) {
+        console.error('Failed to load analytics:', err);
+        const msg = err.response?.data?.message || 'Failed to load platform analytics.';
+        setError(msg);
+        if (isManual) toast.error(msg);
+      } finally {
+        setLoading(false);
+        setRefreshing(false);
       }
-    } catch (err: any) {
-      console.error('Failed to load analytics:', err);
-      const msg = err.response?.data?.message || 'Failed to load platform analytics.';
-      setError(msg);
-      if (isManual) toast.error(msg);
-    } finally {
-      setLoading(false);
-      setRefreshing(false);
-    }
-  }, [period, customFrom, customTo]);
+    },
+    [period, customFrom, customTo],
+  );
 
   useEffect(() => {
     fetchAnalytics();
@@ -101,7 +96,8 @@ export const AdminAnalyticsPage: React.FC = () => {
             Platform Analytics &amp; Deep Trends
           </h1>
           <p className="text-xs sm:text-sm text-muted-foreground mt-0.5">
-            Granular revenue breakdowns, gate barrier peak hours, cancellation audit, and vehicle overstay trends.
+            Granular revenue breakdowns, gate barrier peak hours, cancellation audit, and vehicle
+            overstay trends.
           </p>
         </div>
 
@@ -128,12 +124,12 @@ export const AdminAnalyticsPage: React.FC = () => {
               {p === 'today'
                 ? 'Today'
                 : p === 'week'
-                ? 'This Week'
-                : p === 'month'
-                ? 'This Month'
-                : p === 'year'
-                ? 'This Year'
-                : 'Custom'}
+                  ? 'This Week'
+                  : p === 'month'
+                    ? 'This Month'
+                    : p === 'year'
+                      ? 'This Year'
+                      : 'Custom'}
             </button>
           ))}
         </div>
@@ -161,7 +157,8 @@ export const AdminAnalyticsPage: React.FC = () => {
 
         {analytics?.dateRange && (
           <div className="text-[11px] font-mono text-muted-foreground sm:ml-auto">
-            Period: {new Date(analytics.dateRange.start).toLocaleDateString()} — {new Date(analytics.dateRange.end).toLocaleDateString()}
+            Period: {new Date(analytics.dateRange.start).toLocaleDateString()} —{' '}
+            {new Date(analytics.dateRange.end).toLocaleDateString()}
           </div>
         )}
       </div>
@@ -174,7 +171,12 @@ export const AdminAnalyticsPage: React.FC = () => {
               <AlertCircle className="h-4 w-4 shrink-0" />
               <span>{error}</span>
             </div>
-            <Button variant="outline" size="sm" onClick={() => fetchAnalytics(true)} className="h-7 text-xs">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => fetchAnalytics(true)}
+              className="h-7 text-xs"
+            >
               Retry
             </Button>
           </CardContent>
@@ -199,7 +201,9 @@ export const AdminAnalyticsPage: React.FC = () => {
           {/* Daily Revenue Chart */}
           <Card className="lg:col-span-2 border-border/80 shadow-xs">
             <CardHeader className="pb-3">
-              <CardTitle className="text-base font-bold text-foreground">Daily Revenue &amp; Refunds</CardTitle>
+              <CardTitle className="text-base font-bold text-foreground">
+                Daily Revenue &amp; Refunds
+              </CardTitle>
               <CardDescription className="text-xs">
                 Gross collections minus processed customer cancellations.
               </CardDescription>
@@ -217,14 +221,34 @@ export const AdminAnalyticsPage: React.FC = () => {
               ) : (
                 <div className="h-64 w-full">
                   <ResponsiveContainer width="100%" height="100%">
-                    <AreaChart data={analytics.revenueAnalytics.dailyRevenue} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
+                    <AreaChart
+                      data={analytics.revenueAnalytics.dailyRevenue}
+                      margin={{ top: 10, right: 10, left: 0, bottom: 0 }}
+                    >
                       <CartesianGrid strokeDasharray="3 3" opacity={0.6} />
                       <XAxis dataKey="date" tick={{ fontSize: 11 }} />
                       <YAxis tick={{ fontSize: 11 }} tickFormatter={(v) => `₹${v}`} />
-                      <Tooltip formatter={(v: any) => [`₹${Number(v).toLocaleString()}`, '']} contentStyle={{ borderRadius: 8, fontSize: 12 }} />
+                      <Tooltip
+                        formatter={(v: any) => [`₹${Number(v).toLocaleString()}`, '']}
+                        contentStyle={{ borderRadius: 8, fontSize: 12 }}
+                      />
                       <Legend wrapperStyle={{ fontSize: 11 }} />
-                      <Area type="monotone" dataKey="gross" name="Gross Revenue" stroke="#10b981" fill="#10b981" fillOpacity={0.2} />
-                      <Area type="monotone" dataKey="refunds" name="Refunds" stroke="#ef4444" fill="#ef4444" fillOpacity={0.2} />
+                      <Area
+                        type="monotone"
+                        dataKey="gross"
+                        name="Gross Revenue"
+                        stroke="#10b981"
+                        fill="#10b981"
+                        fillOpacity={0.2}
+                      />
+                      <Area
+                        type="monotone"
+                        dataKey="refunds"
+                        name="Refunds"
+                        stroke="#ef4444"
+                        fill="#ef4444"
+                        fillOpacity={0.2}
+                      />
                     </AreaChart>
                   </ResponsiveContainer>
                 </div>
@@ -258,17 +282,26 @@ export const AdminAnalyticsPage: React.FC = () => {
                         paddingAngle={4}
                       >
                         {analytics.revenueAnalytics.paymentMethods.map((_, index) => (
-                          <Cell key={`pm-${index}`} fill={METHOD_COLORS[index % METHOD_COLORS.length]} />
+                          <Cell
+                            key={`pm-${index}`}
+                            fill={METHOD_COLORS[index % METHOD_COLORS.length]}
+                          />
                         ))}
                       </Pie>
-                      <Tooltip formatter={(v: any) => [`₹${Number(v).toLocaleString()}`, 'Amount']} contentStyle={{ borderRadius: 8, fontSize: 12 }} />
+                      <Tooltip
+                        formatter={(v: any) => [`₹${Number(v).toLocaleString()}`, 'Amount']}
+                        contentStyle={{ borderRadius: 8, fontSize: 12 }}
+                      />
                     </PieChart>
                   </ResponsiveContainer>
                   <div className="w-full pt-2 border-t border-border/40 space-y-1 text-xs">
                     {analytics.revenueAnalytics.paymentMethods.map((pm, idx) => (
                       <div key={pm.method} className="flex items-center justify-between">
                         <div className="flex items-center gap-1.5">
-                          <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: METHOD_COLORS[idx % METHOD_COLORS.length] }} />
+                          <span
+                            className="h-2.5 w-2.5 rounded-full"
+                            style={{ backgroundColor: METHOD_COLORS[idx % METHOD_COLORS.length] }}
+                          />
                           <span className="text-muted-foreground">{pm.method}</span>
                         </div>
                         <span className="font-bold text-foreground">
@@ -302,7 +335,9 @@ export const AdminAnalyticsPage: React.FC = () => {
           {/* Peak Hours (0-23 Histogram) */}
           <Card className="border-border/80 shadow-xs">
             <CardHeader className="pb-3">
-              <CardTitle className="text-base font-bold text-foreground">Barrier Gate Peak Hours (24h)</CardTitle>
+              <CardTitle className="text-base font-bold text-foreground">
+                Barrier Gate Peak Hours (24h)
+              </CardTitle>
               <CardDescription className="text-xs">
                 Physical entry and exit throughput by hour of day.
               </CardDescription>
@@ -315,13 +350,21 @@ export const AdminAnalyticsPage: React.FC = () => {
               ) : (
                 <div className="h-60 w-full">
                   <ResponsiveContainer width="100%" height="100%">
-                    <BarChart data={analytics.growthAndUsage.peakHours} margin={{ top: 10, right: 10, left: -10, bottom: 0 }}>
+                    <BarChart
+                      data={analytics.growthAndUsage.peakHours}
+                      margin={{ top: 10, right: 10, left: -10, bottom: 0 }}
+                    >
                       <CartesianGrid strokeDasharray="3 3" opacity={0.6} />
                       <XAxis dataKey="label" tick={{ fontSize: 9 }} interval={2} />
                       <YAxis tick={{ fontSize: 10 }} />
                       <Tooltip contentStyle={{ borderRadius: 8, fontSize: 12 }} />
                       <Legend wrapperStyle={{ fontSize: 11 }} />
-                      <Bar dataKey="entriesCount" name="Entries" fill="#3b82f6" radius={[2, 2, 0, 0]} />
+                      <Bar
+                        dataKey="entriesCount"
+                        name="Entries"
+                        fill="#3b82f6"
+                        radius={[2, 2, 0, 0]}
+                      />
                       <Bar dataKey="exitsCount" name="Exits" fill="#10b981" radius={[2, 2, 0, 0]} />
                     </BarChart>
                   </ResponsiveContainer>
@@ -333,7 +376,9 @@ export const AdminAnalyticsPage: React.FC = () => {
           {/* Top Parking Lots by Revenue */}
           <Card className="border-border/80 shadow-xs">
             <CardHeader className="pb-3">
-              <CardTitle className="text-base font-bold text-foreground">Top Facilities by Volume</CardTitle>
+              <CardTitle className="text-base font-bold text-foreground">
+                Top Facilities by Volume
+              </CardTitle>
               <CardDescription className="text-xs">
                 Highest turnover parking lots during this period.
               </CardDescription>
@@ -345,19 +390,32 @@ export const AdminAnalyticsPage: React.FC = () => {
                   <Skeleton className="h-10 w-full" />
                 </div>
               ) : analytics.growthAndUsage.topParkingLots.length === 0 ? (
-                <p className="text-xs text-muted-foreground italic py-8 text-center">No facility volume in period.</p>
+                <p className="text-xs text-muted-foreground italic py-8 text-center">
+                  No facility volume in period.
+                </p>
               ) : (
                 <div className="space-y-2.5 max-h-60 overflow-y-auto pr-1 text-xs">
                   {analytics.growthAndUsage.topParkingLots.map((lot, idx) => (
-                    <div key={lot.lotId} className="flex items-center justify-between p-2 rounded bg-muted/20 border border-border/40">
+                    <div
+                      key={lot.lotId}
+                      className="flex items-center justify-between p-2 rounded bg-muted/20 border border-border/40"
+                    >
                       <div className="flex items-center gap-2">
-                        <span className="font-bold text-muted-foreground text-xs w-4">#{idx + 1}</span>
+                        <span className="font-bold text-muted-foreground text-xs w-4">
+                          #{idx + 1}
+                        </span>
                         <div>
-                          <p className="font-semibold text-foreground truncate max-w-[170px]">{lot.parkingName}</p>
-                          <p className="text-[10px] text-muted-foreground">{lot.bookingsCount} bookings • {lot.occupancyRate}% occ</p>
+                          <p className="font-semibold text-foreground truncate max-w-[170px]">
+                            {lot.parkingName}
+                          </p>
+                          <p className="text-[10px] text-muted-foreground">
+                            {lot.bookingsCount} bookings • {lot.occupancyRate}% occ
+                          </p>
                         </div>
                       </div>
-                      <span className="font-bold text-emerald-600">₹{lot.revenue.toLocaleString()}</span>
+                      <span className="font-bold text-emerald-600">
+                        ₹{lot.revenue.toLocaleString()}
+                      </span>
                     </div>
                   ))}
                 </div>
@@ -377,7 +435,8 @@ export const AdminAnalyticsPage: React.FC = () => {
             Cancellation &amp; Simulated Refund Analytics
           </h2>
           <p className="text-xs text-muted-foreground">
-            Analysis of customer cancellations, partner cancellations, no-shows, and refund audit ledger.
+            Analysis of customer cancellations, partner cancellations, no-shows, and refund audit
+            ledger.
           </p>
         </div>
 
@@ -416,20 +475,31 @@ export const AdminAnalyticsPage: React.FC = () => {
           {/* Cancellation Reasons */}
           <Card className="border-border/80 shadow-xs">
             <CardHeader className="pb-3">
-              <CardTitle className="text-base font-bold text-foreground">Top Cancellation Reasons</CardTitle>
+              <CardTitle className="text-base font-bold text-foreground">
+                Top Cancellation Reasons
+              </CardTitle>
               <CardDescription className="text-xs">
                 Feedback cited during customer cancellation workflows.
               </CardDescription>
             </CardHeader>
             <CardContent>
               {analytics?.cancellationAnalytics.cancellationReasons.length === 0 ? (
-                <p className="text-xs text-muted-foreground italic py-8 text-center">No cancellation records in period.</p>
+                <p className="text-xs text-muted-foreground italic py-8 text-center">
+                  No cancellation records in period.
+                </p>
               ) : (
                 <div className="space-y-2">
                   {analytics?.cancellationAnalytics.cancellationReasons.map((cr, idx) => (
-                    <div key={idx} className="flex items-center justify-between p-2 rounded bg-muted/20 border border-border/40 text-xs">
-                      <span className="text-foreground truncate max-w-xs font-medium">"{cr.reason}"</span>
-                      <Badge variant="secondary" className="text-[10px]">{cr.count} times</Badge>
+                    <div
+                      key={idx}
+                      className="flex items-center justify-between p-2 rounded bg-muted/20 border border-border/40 text-xs"
+                    >
+                      <span className="text-foreground truncate max-w-xs font-medium">
+                        "{cr.reason}"
+                      </span>
+                      <Badge variant="secondary" className="text-[10px]">
+                        {cr.count} times
+                      </Badge>
                     </div>
                   ))}
                 </div>
@@ -440,7 +510,9 @@ export const AdminAnalyticsPage: React.FC = () => {
           {/* Simulated Refund Distribution */}
           <Card className="border-border/80 shadow-xs">
             <CardHeader className="pb-3">
-              <CardTitle className="text-base font-bold text-foreground">Refund Policy Distribution</CardTitle>
+              <CardTitle className="text-base font-bold text-foreground">
+                Refund Policy Distribution
+              </CardTitle>
               <CardDescription className="text-xs">
                 Settled refunds under Version 1 simulated refund architecture.
               </CardDescription>
@@ -450,7 +522,9 @@ export const AdminAnalyticsPage: React.FC = () => {
                 <div key={idx} className="space-y-1">
                   <div className="flex items-center justify-between font-medium">
                     <span className="text-muted-foreground">{rd.label}</span>
-                    <span className="font-bold text-foreground">{rd.percentage}% ({rd.count} refunds)</span>
+                    <span className="font-bold text-foreground">
+                      {rd.percentage}% ({rd.count} refunds)
+                    </span>
                   </div>
                   <div className="h-2 w-full bg-muted rounded-full overflow-hidden">
                     <div className="h-full bg-primary" style={{ width: `${rd.percentage}%` }} />
@@ -458,7 +532,8 @@ export const AdminAnalyticsPage: React.FC = () => {
                 </div>
               ))}
               <div className="p-2.5 rounded bg-amber-500/10 border border-amber-500/20 text-[11px] text-amber-700 dark:text-amber-300 mt-2">
-                Note: In Version 1, refunds are simulated and reconciled strictly through digital ledger audit tracking.
+                Note: In Version 1, refunds are simulated and reconciled strictly through digital
+                ledger audit tracking.
               </div>
             </CardContent>
           </Card>
@@ -507,22 +582,33 @@ export const AdminAnalyticsPage: React.FC = () => {
           {/* Overstay Facilities */}
           <Card className="border-border/80 shadow-xs">
             <CardHeader className="pb-3">
-              <CardTitle className="text-base font-bold text-foreground">Facilities with Most Overstays</CardTitle>
+              <CardTitle className="text-base font-bold text-foreground">
+                Facilities with Most Overstays
+              </CardTitle>
               <CardDescription className="text-xs">
                 Parking lots where vehicles stay beyond reservation end.
               </CardDescription>
             </CardHeader>
             <CardContent>
               {analytics?.overstayAnalytics.parkingLotsWithMostOverstays.length === 0 ? (
-                <p className="text-xs text-muted-foreground italic py-8 text-center">No overstay records in period.</p>
+                <p className="text-xs text-muted-foreground italic py-8 text-center">
+                  No overstay records in period.
+                </p>
               ) : (
                 <div className="space-y-2 text-xs">
                   {analytics?.overstayAnalytics.parkingLotsWithMostOverstays.map((ol) => (
-                    <div key={ol.lotId} className="flex items-center justify-between p-2 rounded bg-muted/20 border border-border/40">
-                      <span className="font-semibold text-foreground truncate max-w-xs">{ol.parkingName}</span>
+                    <div
+                      key={ol.lotId}
+                      className="flex items-center justify-between p-2 rounded bg-muted/20 border border-border/40"
+                    >
+                      <span className="font-semibold text-foreground truncate max-w-xs">
+                        {ol.parkingName}
+                      </span>
                       <div className="text-right">
                         <span className="font-bold text-amber-600 block">{ol.count} overstays</span>
-                        <span className="text-[10px] text-muted-foreground">₹{ol.revenue.toLocaleString()}</span>
+                        <span className="text-[10px] text-muted-foreground">
+                          ₹{ol.revenue.toLocaleString()}
+                        </span>
                       </div>
                     </div>
                   ))}
@@ -534,7 +620,9 @@ export const AdminAnalyticsPage: React.FC = () => {
           {/* Overstay Duration Distribution */}
           <Card className="border-border/80 shadow-xs">
             <CardHeader className="pb-3">
-              <CardTitle className="text-base font-bold text-foreground">Overstay Duration Breakdown</CardTitle>
+              <CardTitle className="text-base font-bold text-foreground">
+                Overstay Duration Breakdown
+              </CardTitle>
               <CardDescription className="text-xs">
                 Time elapsed before driver cleared barrier gate.
               </CardDescription>
@@ -552,7 +640,12 @@ export const AdminAnalyticsPage: React.FC = () => {
                       style={{
                         width: `${
                           analytics?.overstayAnalytics.totalOverstays
-                            ? Math.min(100, Math.round((ob.count / analytics.overstayAnalytics.totalOverstays) * 100))
+                            ? Math.min(
+                                100,
+                                Math.round(
+                                  (ob.count / analytics.overstayAnalytics.totalOverstays) * 100,
+                                ),
+                              )
                             : 0
                         }%`,
                       }}

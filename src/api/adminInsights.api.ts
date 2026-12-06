@@ -16,18 +16,39 @@ export interface AdminDashboardData {
     users: DashboardKPICard & { active: number; newInPeriod: number };
     owners: DashboardKPICard & { approved: number; suspended: number; feePending: number };
     parkingLots: DashboardKPICard & { active: number; underMaintenance: number; suspended: number };
-    bookings: DashboardKPICard & { online: number; walkIn: number; completed: number; active: number };
+    bookings: DashboardKPICard & {
+      online: number;
+      walkIn: number;
+      completed: number;
+      active: number;
+    };
     revenue: DashboardKPICard & { platformFees: number; grossRevenue: number };
-    occupancy: DashboardKPICard & { totalSlots: number; occupiedSlots: number; reservedSlots: number; availableSlots: number };
+    occupancy: DashboardKPICard & {
+      totalSlots: number;
+      occupiedSlots: number;
+      reservedSlots: number;
+      availableSlots: number;
+    };
     payments: DashboardKPICard & { successful: number; refunded: number; failed: number };
     reviews: DashboardKPICard & { averageRating: number; pendingModeration: number };
     pendingOwnerApprovals: DashboardKPICard & { actionRequired: boolean };
   };
   charts: {
-    revenueTrend: Array<{ date: string; revenue: number; platformFee: number; previousRevenue?: number }>;
+    revenueTrend: Array<{
+      date: string;
+      revenue: number;
+      platformFee: number;
+      previousRevenue?: number;
+    }>;
     bookingsTrend: Array<{ date: string; total: number; online: number; walkIn: number }>;
     occupancyDistribution: Array<{ name: string; value: number; color: string; count: number }>;
-    growthTrend: Array<{ date: string; users: number; owners: number; bookings: number; revenue: number }>;
+    growthTrend: Array<{
+      date: string;
+      users: number;
+      owners: number;
+      bookings: number;
+      revenue: number;
+    }>;
     parkingUtilization: Array<{
       lotId: string;
       parkingName: string;
@@ -143,7 +164,13 @@ export interface AdminAnalyticsData {
   period: DashboardPeriod;
   dateRange: { start: string; end: string };
   revenueAnalytics: {
-    dailyRevenue: Array<{ date: string; gross: number; net: number; refunds: number; transactions: number }>;
+    dailyRevenue: Array<{
+      date: string;
+      gross: number;
+      net: number;
+      refunds: number;
+      transactions: number;
+    }>;
     weeklyRevenue: Array<{ week: string; gross: number; net: number }>;
     monthlyRevenue: Array<{ month: string; gross: number; net: number }>;
     paymentMethods: Array<{ method: string; count: number; amount: number; percentage: number }>;
@@ -153,8 +180,20 @@ export interface AdminAnalyticsData {
     userGrowth: Array<{ date: string; newUsers: number; totalUsers: number }>;
     bookingsTrends: Array<{ date: string; online: number; walkIn: number; total: number }>;
     peakHours: Array<{ hour: number; label: string; entriesCount: number; exitsCount: number }>;
-    topParkingLots: Array<{ lotId: string; parkingName: string; bookingsCount: number; revenue: number; occupancyRate: number }>;
-    mostActiveUsers: Array<{ userId: string; fullName: string; email: string; bookingsCount: number; totalSpend: number }>;
+    topParkingLots: Array<{
+      lotId: string;
+      parkingName: string;
+      bookingsCount: number;
+      revenue: number;
+      occupancyRate: number;
+    }>;
+    mostActiveUsers: Array<{
+      userId: string;
+      fullName: string;
+      email: string;
+      bookingsCount: number;
+      totalSpend: number;
+    }>;
   };
   cancellationAnalytics: {
     customerCancelled: number;
@@ -165,14 +204,30 @@ export interface AdminAnalyticsData {
     totalRefundAmount: number;
     refundDistribution: Array<{ label: string; count: number; percentage: number }>;
     cancellationReasons: Array<{ reason: string; count: number }>;
-    cancellationTrends: Array<{ date: string; customerCancelled: number; ownerCancelled: number; noShow: number }>;
+    cancellationTrends: Array<{
+      date: string;
+      customerCancelled: number;
+      ownerCancelled: number;
+      noShow: number;
+    }>;
   };
   overstayAnalytics: {
     totalOverstays: number;
     averageOverstayDurationMinutes: number;
     totalOverstayRevenue: number;
-    parkingLotsWithMostOverstays: Array<{ lotId: string; parkingName: string; count: number; revenue: number }>;
-    repeatOverstayCustomers: Array<{ customerId: string; fullName: string; email: string; overstayCount: number; vehicleNumber: string }>;
+    parkingLotsWithMostOverstays: Array<{
+      lotId: string;
+      parkingName: string;
+      count: number;
+      revenue: number;
+    }>;
+    repeatOverstayCustomers: Array<{
+      customerId: string;
+      fullName: string;
+      email: string;
+      overstayCount: number;
+      vehicleNumber: string;
+    }>;
     overstayDistributionHours: Array<{ range: string; count: number }>;
   };
 }

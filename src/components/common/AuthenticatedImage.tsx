@@ -15,7 +15,14 @@ export const AuthenticatedImage: React.FC<AuthenticatedImageProps> = ({
   className = 'h-full w-full object-cover',
   onClick,
 }) => {
-  const isDirectUrl = !!src && (src.startsWith('blob:') || src.startsWith('data:'));
+  const isDirectUrl =
+    !!src &&
+    (src.startsWith('blob:') ||
+      src.startsWith('data:') ||
+      ((src.startsWith('http://') || src.startsWith('https://')) &&
+        !src.includes('/submissions/files/') &&
+        !src.includes('/facilities/files/')));
+
   const [blobUrl, setBlobUrl] = useState<string | null>(isDirectUrl ? src : null);
   const [hasError, setHasError] = useState(!src);
   const [isLoading, setIsLoading] = useState(!isDirectUrl && !!src);
@@ -24,12 +31,27 @@ export const AuthenticatedImage: React.FC<AuthenticatedImageProps> = ({
     let active = true;
     let createdUrl: string | null = null;
 
-    if (!src || isDirectUrl) {
+    if (!src) {
+      setBlobUrl(null);
+      setHasError(true);
+      setIsLoading(false);
       return;
     }
 
-    const filename = src.split('/').pop();
+    if (isDirectUrl) {
+      setBlobUrl(src);
+      setHasError(false);
+      setIsLoading(false);
+      return;
+    }
+
+    setHasError(false);
+    setIsLoading(true);
+
+    const filename = src.split('?')[0].split(/[/\\]/).pop();
     if (!filename) {
+      setHasError(true);
+      setIsLoading(false);
       return;
     }
 
@@ -70,14 +92,5 @@ export const AuthenticatedImage: React.FC<AuthenticatedImageProps> = ({
     );
   }
 
-  return (
-    <img
-      src={blobUrl}
-      alt={alt}
-      className={className}
-      onClick={onClick}
-      loading="lazy"
-    />
-  );
+  return <img src={blobUrl} alt={alt} className={className} onClick={onClick} loading="lazy" />;
 };
-

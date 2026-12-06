@@ -63,6 +63,12 @@ export const DashboardLayout: React.FC = () => {
   const isSecurity = roleCode === 'SECURITY_STAFF' || roleCode === 'SECURITY';
   const isLayoutDesigner = location.pathname.includes('/layout');
 
+  React.useEffect(() => {
+    if (isLayoutDesigner) {
+      setIsCollapsed(true);
+    }
+  }, [isLayoutDesigner]);
+
   // Trigger brand personalized voice greeting for any role upon dashboard landing
   React.useEffect(() => {
     playPendingGreetingIfAny();
@@ -335,12 +341,12 @@ export const DashboardLayout: React.FC = () => {
   const navItems = isCustomer
     ? customerNavItems
     : isOwner
-    ? ownerNavItems
-    : isAdmin
-    ? adminNavItems
-    : isSecurity
-    ? securityNavItems
-    : [];
+      ? ownerNavItems
+      : isAdmin
+        ? adminNavItems
+        : isSecurity
+          ? securityNavItems
+          : [];
   const hasSidebar = navItems.length > 0;
 
   const isLinkActive = (item: NavItem) => {
@@ -351,11 +357,29 @@ export const DashboardLayout: React.FC = () => {
   };
 
   return (
-    <div className={cn("min-h-screen bg-background flex flex-col text-foreground", isLayoutDesigner && "h-screen overflow-hidden")}>
+    <div
+      className={cn(
+        'relative min-h-screen flex flex-col text-foreground bg-[#eef3fb]/60 dark:bg-[#050b18]/75',
+        isLayoutDesigner && 'h-screen overflow-hidden',
+      )}
+    >
+      {/* Apple Liquid Glass Ambient Mesh Backdrop (visible behind frosted glass layers) */}
+      <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-0 overflow-hidden">
+        <div className="parkease-orb-1 absolute -top-32 left-1/5 h-[30rem] w-[30rem] rounded-full bg-orange-400/28 blur-[120px] dark:bg-orange-500/24" />
+        <div className="parkease-orb-2 absolute top-1/4 -right-24 h-[32rem] w-[32rem] rounded-full bg-sky-400/26 blur-[130px] dark:bg-sky-500/22" />
+        <div className="parkease-orb-3 absolute -bottom-28 left-1/3 h-[28rem] w-[28rem] rounded-full bg-indigo-400/22 blur-[120px] dark:bg-indigo-500/24" />
+        <div className="parkease-orb-1 absolute top-2/3 -left-24 h-80 w-80 rounded-full bg-amber-300/22 blur-[110px] dark:bg-primary/18" />
+      </div>
+
       {/* 1. GLOBAL TOP AUTHENTICATED HEADER (Houses Notification Center & Profile) */}
       <Header variant="authenticated" />
 
-      <div className={cn("flex-1 flex overflow-hidden", isLayoutDesigner && "h-[calc(100vh-4rem)]")}>
+      <div
+        className={cn(
+          'relative flex-1 flex overflow-hidden',
+          isLayoutDesigner ? 'h-[calc(100vh-4rem)]' : 'z-10',
+        )}
+      >
         {/* 2. SIDEBAR NAVIGATION (For Owner & Admin) */}
         {hasSidebar && (
           <>
@@ -370,7 +394,8 @@ export const DashboardLayout: React.FC = () => {
             {/* Sidebar Container */}
             <aside
               className={cn(
-                'fixed inset-y-0 left-0 z-50 flex flex-col border-r border-border/70 bg-card/95 backdrop-blur-md pt-16 transition-all duration-300 lg:static lg:pt-0 lg:z-auto shadow-xs',
+                'fixed inset-y-0 left-0 z-50 flex flex-col pt-16 transition-all duration-300 lg:static lg:pt-0 lg:z-10',
+                'lg:my-3 lg:ml-3 lg:rounded-3xl border border-white/70 dark:border-white/15 bg-white/55 dark:bg-white/[0.06] backdrop-blur-3xl backdrop-saturate-180 shadow-[0_20px_48px_-12px_rgba(15,23,42,0.14),inset_0_1px_0_rgba(255,255,255,0.85)] dark:shadow-[0_22px_52px_-12px_rgba(0,0,0,0.6),inset_0_1px_0_rgba(255,255,255,0.22)]',
                 isCollapsed ? 'lg:w-16' : 'lg:w-64',
                 mobileSidebarOpen ? 'w-64 translate-x-0' : '-translate-x-full lg:translate-x-0',
               )}
@@ -388,10 +413,10 @@ export const DashboardLayout: React.FC = () => {
                       {isCustomer
                         ? 'Customer Portal'
                         : isOwner
-                        ? 'Parking Owner Portal'
-                        : isSecurity
-                        ? 'Security Staff Portal'
-                        : 'Administration Portal'}
+                          ? 'Parking Owner Portal'
+                          : isSecurity
+                            ? 'Security Staff Portal'
+                            : 'Administration Portal'}
                     </span>
                     <p className="text-xs font-semibold text-foreground truncate max-w-[170px]">
                       {user?.fullName || 'Control Hub'}
@@ -410,7 +435,11 @@ export const DashboardLayout: React.FC = () => {
                   onClick={() => setIsCollapsed(!isCollapsed)}
                   title={isCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
                 >
-                  {isCollapsed ? <ChevronRight className="h-4 w-4" /> : <ChevronLeft className="h-4 w-4" />}
+                  {isCollapsed ? (
+                    <ChevronRight className="h-4 w-4" />
+                  ) : (
+                    <ChevronLeft className="h-4 w-4" />
+                  )}
                 </Button>
 
                 {/* Mobile Close Button */}
@@ -425,7 +454,12 @@ export const DashboardLayout: React.FC = () => {
               </div>
 
               {/* Navigation Links */}
-              <nav className={cn('flex-1 overflow-y-auto space-y-1.5', isCollapsed ? 'p-2' : 'p-3')}>
+              <nav
+                className={cn(
+                  'flex-1 overflow-y-auto overflow-x-hidden space-y-1.5',
+                  isCollapsed ? 'p-2' : 'p-3',
+                )}
+              >
                 {navItems.map((item) => {
                   const active = isLinkActive(item);
                   const Icon = item.icon;
@@ -445,10 +479,10 @@ export const DashboardLayout: React.FC = () => {
                                 : 'text-muted-foreground hover:text-foreground hover:bg-muted/70',
                             )
                           : cn(
-                              'flex items-center gap-3 px-3 py-2.5 rounded-lg text-xs font-medium',
+                              'flex items-center gap-3 px-3 py-2.5 rounded-2xl text-xs font-medium',
                               active
-                                ? 'bg-primary text-primary-foreground font-semibold shadow-xs'
-                                : 'text-muted-foreground hover:text-foreground hover:bg-muted/60',
+                                ? 'bg-primary text-primary-foreground font-semibold shadow-[0_8px_20px_-6px_rgba(255,106,0,0.55),inset_0_1px_0_rgba(255,255,255,0.35)]'
+                                : 'text-muted-foreground hover:text-foreground hover:bg-white/60 dark:hover:bg-white/10',
                             ),
                       )}
                       title={item.label}
@@ -515,7 +549,12 @@ export const DashboardLayout: React.FC = () => {
         )}
 
         {/* 3. MAIN CONTENT VIEW */}
-        <div className={cn("flex-1 flex flex-col min-w-0", isLayoutDesigner ? "overflow-hidden h-full" : "overflow-y-auto")}>
+        <div
+          className={cn(
+            'flex-1 flex flex-col min-w-0',
+            isLayoutDesigner ? 'overflow-hidden h-full' : 'overflow-y-auto',
+          )}
+        >
           {/* Mobile Sidebar Trigger Bar (Only if hasSidebar) */}
           {hasSidebar && (
             <div className="lg:hidden flex items-center justify-between px-4 py-2.5 border-b border-border/60 bg-card/50">
@@ -532,15 +571,43 @@ export const DashboardLayout: React.FC = () => {
                 {isCustomer
                   ? 'Smart Parking Portal'
                   : isOwner
-                  ? 'Parking Owner Control'
-                  : 'Admin Governance'}
+                    ? 'Parking Owner Control'
+                    : 'Admin Governance'}
               </span>
             </div>
           )}
 
-          <main className={cn("flex-1 w-full", isLayoutDesigner ? "pb-0 h-full overflow-hidden" : "pb-16")}>
+          <main
+            className={cn(
+              'customer-liquid-glass relative flex-1 w-full',
+              isLayoutDesigner ? 'pb-0 h-full overflow-hidden' : 'pb-10',
+            )}
+          >
             <Outlet />
           </main>
+
+          {!isLayoutDesigner && (
+            <footer
+              data-slot="dashboard-footer"
+              className="relative overflow-hidden px-4 py-3.5 text-center text-[11px] text-muted-foreground sm:px-6 lg:mx-4 lg:mb-3 lg:rounded-2xl border border-white/60 dark:border-white/12 bg-white/55 dark:bg-white/[0.05] backdrop-blur-2xl backdrop-saturate-180 shadow-[0_8px_28px_-10px_rgba(15,23,42,0.12),inset_0_1px_0_rgba(255,255,255,0.85)] dark:shadow-[0_12px_32px_-12px_rgba(0,0,0,0.5),inset_0_1px_0_rgba(255,255,255,0.16)]"
+            >
+              <div
+                aria-hidden="true"
+                className="pointer-events-none select-none absolute inset-0 flex items-center justify-center opacity-[0.26]"
+              >
+                <span className="parkease-watermark-gradient text-xl font-black tracking-[0.35em] uppercase whitespace-nowrap">
+                  PARKEASE &bull; PARTH DESAI
+                </span>
+              </div>
+              <div className="relative z-10 flex flex-col items-center justify-between gap-1.5 sm:flex-row">
+                <span>&copy; {new Date().getFullYear()} ParkEase. All rights reserved.</span>
+                <span>
+                  Created &amp; Maintained by{' '}
+                  <span className="font-semibold text-foreground/85">Parth Desai</span>
+                </span>
+              </div>
+            </footer>
+          )}
         </div>
       </div>
     </div>
@@ -548,4 +615,3 @@ export const DashboardLayout: React.FC = () => {
 };
 
 export default DashboardLayout;
-

@@ -190,36 +190,45 @@ export function OwnerStaffPage(): React.ReactElement {
   }, []);
 
   // Fetch staff directory
-  const fetchStaff = useCallback(async () => {
-    try {
-      setLoadingStaff(true);
-      const res = await ownerApi.getOwnerStaff({
-        parkingLotId: facilityParam !== 'ALL' ? facilityParam : undefined,
-        accountStatus: statusParam !== 'ALL' ? statusParam : undefined,
-        search: searchParam || undefined,
-        page: pageParam,
-        limit: 10,
-      });
+  const fetchStaff = useCallback(
+    async (isSilent = false) => {
+      try {
+        if (!isSilent) {
+          setLoadingStaff(true);
+        }
+        const res = await ownerApi.getOwnerStaff({
+          parkingLotId: facilityParam !== 'ALL' ? facilityParam : undefined,
+          accountStatus: statusParam !== 'ALL' ? statusParam : undefined,
+          search: searchParam || undefined,
+          page: pageParam,
+          limit: 10,
+        });
 
-      setStaffList(res.staff);
-      setSummary(res.summary);
-      setTotalPages(res.totalPages);
-      setTotalCount(res.total);
-    } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Failed to retrieve staff directory';
-      toast.error(msg);
-    } finally {
-      setLoadingStaff(false);
-      setIsRefreshing(false);
-    }
-  }, [facilityParam, statusParam, searchParam, pageParam]);
+        setStaffList(res.staff);
+        setSummary(res.summary);
+        setTotalPages(res.totalPages);
+        setTotalCount(res.total);
+      } catch (err: unknown) {
+        if (!isSilent) {
+          const msg = err instanceof Error ? err.message : 'Failed to retrieve staff directory';
+          toast.error(msg);
+        }
+      } finally {
+        if (!isSilent) {
+          setLoadingStaff(false);
+        }
+        setIsRefreshing(false);
+      }
+    },
+    [facilityParam, statusParam, searchParam, pageParam],
+  );
 
   useEffect(() => {
     fetchStaff();
   }, [fetchStaff]);
 
   useLiveSync(() => {
-    void fetchStaff();
+    void fetchStaff(true);
   });
 
   // Socket listener for live updates
@@ -332,7 +341,7 @@ export function OwnerStaffPage(): React.ReactElement {
       fullName: '',
       email: '',
       mobileNumber: '',
-      parkingLotId: facilityParam !== 'ALL' ? facilityParam : (facilities[0]?._id || ''),
+      parkingLotId: facilityParam !== 'ALL' ? facilityParam : facilities[0]?._id || '',
       employeeId: '',
       assignmentReason: '',
     });
@@ -341,7 +350,12 @@ export function OwnerStaffPage(): React.ReactElement {
 
   const handleInviteSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!inviteForm.fullName || !inviteForm.email || !inviteForm.mobileNumber || !inviteForm.parkingLotId) {
+    if (
+      !inviteForm.fullName ||
+      !inviteForm.email ||
+      !inviteForm.mobileNumber ||
+      !inviteForm.parkingLotId
+    ) {
       toast.error('Please fill in all required fields.');
       return;
     }
@@ -532,19 +546,28 @@ export function OwnerStaffPage(): React.ReactElement {
     switch (status) {
       case 'Accepted':
         return (
-          <Badge variant="outline" className="border-emerald-500/30 text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 text-xs font-medium">
+          <Badge
+            variant="outline"
+            className="border-emerald-500/30 text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 text-xs font-medium"
+          >
             Accepted
           </Badge>
         );
       case 'Sent':
         return (
-          <Badge variant="outline" className="border-blue-500/30 text-blue-600 dark:text-blue-400 bg-blue-500/10 text-xs font-medium">
+          <Badge
+            variant="outline"
+            className="border-blue-500/30 text-blue-600 dark:text-blue-400 bg-blue-500/10 text-xs font-medium"
+          >
             Invitation Sent
           </Badge>
         );
       default:
         return (
-          <Badge variant="outline" className="border-border text-muted-foreground bg-muted/30 text-xs font-medium">
+          <Badge
+            variant="outline"
+            className="border-border text-muted-foreground bg-muted/30 text-xs font-medium"
+          >
             {status || 'Pending'}
           </Badge>
         );
@@ -557,7 +580,10 @@ export function OwnerStaffPage(): React.ReactElement {
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-border/80 pb-6">
         <div>
           <div className="flex items-center gap-2 mb-1.5">
-            <Badge variant="outline" className="border-primary/30 text-primary bg-primary/5 gap-1.5 font-medium">
+            <Badge
+              variant="outline"
+              className="border-primary/30 text-primary bg-primary/5 gap-1.5 font-medium"
+            >
               <ShieldCheck className="w-3.5 h-3.5" />
               Security Operations
             </Badge>
@@ -569,7 +595,8 @@ export function OwnerStaffPage(): React.ReactElement {
             Staff Management
           </h1>
           <p className="text-xs text-muted-foreground sm:text-sm mt-0.5">
-            Manage authorized security personnel, assign facilities, control operational gate access, and track live activity.
+            Manage authorized security personnel, assign facilities, control operational gate
+            access, and track live activity.
           </p>
         </div>
 
@@ -729,8 +756,10 @@ export function OwnerStaffPage(): React.ReactElement {
               >
                 <span>{tab.label}</span>
                 <span
-                  className={`text-[10px] px-1.5 py-0.2 rounded-full font-bold ${
-                    isActive ? 'bg-primary-foreground/20 text-primary-foreground' : 'bg-background text-muted-foreground border border-border/40'
+                  className={`text-[10px] px-1.5 py-0.5 rounded-full font-bold backdrop-blur-md border shadow-[inset_0_1px_0_rgba(255,255,255,0.45)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.14)] ${
+                    isActive
+                      ? 'bg-white/25 text-white border-white/35'
+                      : 'bg-white/45 dark:bg-white/[0.08] text-foreground/85 border-white/45 dark:border-white/15'
                   }`}
                 >
                   {count}
@@ -789,7 +818,10 @@ export function OwnerStaffPage(): React.ReactElement {
           <div className="flex items-center gap-2">
             <ShieldCheck className="w-4 h-4 text-primary" />
             <h2 className="text-sm font-bold text-foreground">Personnel Directory</h2>
-            <Badge variant="outline" className="text-[10px] bg-background/80 px-2 py-0.5 border-border">
+            <Badge
+              variant="outline"
+              className="text-[10px] bg-white/50 dark:bg-white/[0.08] backdrop-blur-md px-2.5 py-0.5 border-white/50 dark:border-white/15 text-foreground/90 shadow-[inset_0_1px_0_rgba(255,255,255,0.65)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.16)]"
+            >
               {totalCount} Total
             </Badge>
           </div>
@@ -826,13 +858,27 @@ export function OwnerStaffPage(): React.ReactElement {
                         </div>
                       </div>
                     </td>
-                    <td className="px-4 py-3.5 text-center"><Skeleton className="w-16 h-4 mx-auto" /></td>
-                    <td className="px-4 py-3.5"><Skeleton className="w-24 h-4" /></td>
-                    <td className="px-4 py-3.5"><Skeleton className="w-32 h-4" /></td>
-                    <td className="px-4 py-3.5 text-center"><Skeleton className="w-20 h-5 rounded-full mx-auto" /></td>
-                    <td className="px-4 py-3.5 text-center"><Skeleton className="w-20 h-5 rounded-full mx-auto" /></td>
-                    <td className="px-4 py-3.5"><Skeleton className="w-24 h-4" /></td>
-                    <td className="px-5 py-3.5 text-right"><Skeleton className="w-16 h-7 ml-auto" /></td>
+                    <td className="px-4 py-3.5 text-center">
+                      <Skeleton className="w-16 h-4 mx-auto" />
+                    </td>
+                    <td className="px-4 py-3.5">
+                      <Skeleton className="w-24 h-4" />
+                    </td>
+                    <td className="px-4 py-3.5">
+                      <Skeleton className="w-32 h-4" />
+                    </td>
+                    <td className="px-4 py-3.5 text-center">
+                      <Skeleton className="w-20 h-5 rounded-full mx-auto" />
+                    </td>
+                    <td className="px-4 py-3.5 text-center">
+                      <Skeleton className="w-20 h-5 rounded-full mx-auto" />
+                    </td>
+                    <td className="px-4 py-3.5">
+                      <Skeleton className="w-24 h-4" />
+                    </td>
+                    <td className="px-5 py-3.5 text-right">
+                      <Skeleton className="w-16 h-7 ml-auto" />
+                    </td>
                   </tr>
                 ))
               ) : staffList.length === 0 ? (
@@ -851,7 +897,12 @@ export function OwnerStaffPage(): React.ReactElement {
                           : 'You have not added any security personnel yet. Invite security staff to manage facility check-ins.'}
                       </p>
                       {searchParam || statusParam !== 'ALL' || facilityParam !== 'ALL' ? (
-                        <Button variant="outline" size="sm" onClick={handleClearFilters} className="text-xs">
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={handleClearFilters}
+                          className="text-xs"
+                        >
                           Clear Filters
                         </Button>
                       ) : (
@@ -873,10 +924,7 @@ export function OwnerStaffPage(): React.ReactElement {
                     .toUpperCase();
 
                   return (
-                    <tr
-                      key={staff._id}
-                      className="hover:bg-muted/30 transition-colors"
-                    >
+                    <tr key={staff._id} className="hover:bg-muted/30 transition-colors">
                       {/* Name & Email */}
                       <td className="px-5 py-3.5">
                         <div className="flex items-center gap-3">
@@ -887,7 +935,9 @@ export function OwnerStaffPage(): React.ReactElement {
                             <p className="font-semibold text-foreground text-sm leading-snug truncate">
                               {staff.fullName}
                             </p>
-                            <p className="text-muted-foreground text-[11px] leading-normal truncate">{staff.email}</p>
+                            <p className="text-muted-foreground text-[11px] leading-normal truncate">
+                              {staff.email}
+                            </p>
                           </div>
                         </div>
                       </td>
@@ -950,11 +1000,16 @@ export function OwnerStaffPage(): React.ReactElement {
                               {new Date(staff.lastLogin).toLocaleDateString()}
                             </span>
                             <span className="text-[10px] text-muted-foreground">
-                              {new Date(staff.lastLogin).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                              {new Date(staff.lastLogin).toLocaleTimeString([], {
+                                hour: '2-digit',
+                                minute: '2-digit',
+                              })}
                             </span>
                           </div>
                         ) : (
-                          <span className="text-muted-foreground">Added {new Date(staff.createdAt).toLocaleDateString()}</span>
+                          <span className="text-muted-foreground">
+                            Added {new Date(staff.createdAt).toLocaleDateString()}
+                          </span>
                         )}
                       </td>
 
@@ -1041,11 +1096,13 @@ export function OwnerStaffPage(): React.ReactElement {
         {staffList.length > 0 && (
           <div className="flex flex-col sm:flex-row items-center justify-between gap-3 px-5 py-3.5 bg-muted/20 border-t border-border/70 text-xs text-muted-foreground">
             <div>
-              Showing <span className="font-semibold text-foreground">{(pageParam - 1) * 10 + 1}</span> to{' '}
+              Showing{' '}
+              <span className="font-semibold text-foreground">{(pageParam - 1) * 10 + 1}</span> to{' '}
               <span className="font-semibold text-foreground">
                 {Math.min(pageParam * 10, totalCount)}
               </span>{' '}
-              of <span className="font-semibold text-foreground">{totalCount}</span> security personnel
+              of <span className="font-semibold text-foreground">{totalCount}</span> security
+              personnel
             </div>
             <div className="flex items-center gap-1.5">
               <Button
@@ -1087,7 +1144,8 @@ export function OwnerStaffPage(): React.ReactElement {
               Invite Security Staff
             </DialogTitle>
             <DialogDescription className="text-xs">
-              Authorize a security officer to operate gate check-ins and verify vehicle movements. ParkEase uses passwordless authentication.
+              Authorize a security officer to operate gate check-ins and verify vehicle movements.
+              ParkEase uses passwordless authentication.
             </DialogDescription>
           </DialogHeader>
 
@@ -1177,7 +1235,8 @@ export function OwnerStaffPage(): React.ReactElement {
             {/* Assignment Notes */}
             <div className="space-y-1.5">
               <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-                Assignment Notes / Shift Info <span className="text-slate-400 font-normal">(Optional)</span>
+                Assignment Notes / Shift Info{' '}
+                <span className="text-slate-400 font-normal">(Optional)</span>
               </label>
               <Textarea
                 placeholder="e.g. Day shift gate console supervisor"
@@ -1192,7 +1251,9 @@ export function OwnerStaffPage(): React.ReactElement {
             <div className="p-3 bg-blue-50/70 dark:bg-blue-950/30 rounded-lg border border-blue-200/60 dark:border-blue-900/40 text-blue-800 dark:text-blue-300 text-xs flex gap-2.5 items-start">
               <KeyRound className="w-4 h-4 shrink-0 text-blue-600 dark:text-blue-400 mt-0.5" />
               <div>
-                <span className="font-semibold">Passwordless Onboarding:</span> An official invitation email will be dispatched immediately. The security officer can log into the security dashboard using their registered email or phone OTP.
+                <span className="font-semibold">Passwordless Onboarding:</span> An official
+                invitation email will be dispatched immediately. The security officer can log into
+                the security dashboard using their registered email or phone OTP.
               </div>
             </div>
 
@@ -1206,7 +1267,12 @@ export function OwnerStaffPage(): React.ReactElement {
               >
                 Cancel
               </Button>
-              <Button type="submit" size="sm" disabled={inviteSubmitting} className="bg-primary text-white">
+              <Button
+                type="submit"
+                size="sm"
+                disabled={inviteSubmitting}
+                className="bg-primary text-white"
+              >
                 {inviteSubmitting ? 'Sending Invitation...' : 'Send Invitation'}
               </Button>
             </DialogFooter>
@@ -1225,7 +1291,11 @@ export function OwnerStaffPage(): React.ReactElement {
               Assign Additional Facility
             </DialogTitle>
             <DialogDescription className="text-xs">
-              Assign <strong className="text-slate-800 dark:text-slate-200">{actionStaff?.fullName}</strong> to an additional parking facility.
+              Assign{' '}
+              <strong className="text-slate-800 dark:text-slate-200">
+                {actionStaff?.fullName}
+              </strong>{' '}
+              to an additional parking facility.
             </DialogDescription>
           </DialogHeader>
 
@@ -1247,11 +1317,7 @@ export function OwnerStaffPage(): React.ReactElement {
                       (a) => a.parkingLotId === fac._id,
                     );
                     return (
-                      <SelectItem
-                        key={fac._id}
-                        value={fac._id}
-                        disabled={isAlreadyAssigned}
-                      >
+                      <SelectItem key={fac._id} value={fac._id} disabled={isAlreadyAssigned}>
                         {fac.parkingName} {isAlreadyAssigned ? '(Already Assigned)' : ''}
                       </SelectItem>
                     );
@@ -1295,7 +1361,12 @@ export function OwnerStaffPage(): React.ReactElement {
               >
                 Cancel
               </Button>
-              <Button type="submit" size="sm" disabled={assignSubmitting} className="bg-primary text-white">
+              <Button
+                type="submit"
+                size="sm"
+                disabled={assignSubmitting}
+                className="bg-primary text-white"
+              >
                 {assignSubmitting ? 'Assigning...' : 'Confirm Assignment'}
               </Button>
             </DialogFooter>
@@ -1365,7 +1436,12 @@ export function OwnerStaffPage(): React.ReactElement {
               >
                 Cancel
               </Button>
-              <Button type="submit" size="sm" disabled={editSubmitting} className="bg-primary text-white">
+              <Button
+                type="submit"
+                size="sm"
+                disabled={editSubmitting}
+                className="bg-primary text-white"
+              >
                 {editSubmitting ? 'Saving...' : 'Save Changes'}
               </Button>
             </DialogFooter>
@@ -1397,7 +1473,8 @@ export function OwnerStaffPage(): React.ReactElement {
           <div className="space-y-3 pt-2">
             <div className="space-y-1.5">
               <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-                Reason for {targetStatus} <span className="text-slate-400 font-normal">(Optional)</span>
+                Reason for {targetStatus}{' '}
+                <span className="text-slate-400 font-normal">(Optional)</span>
               </label>
               <Textarea
                 placeholder="e.g. Temporary leave of absence / disciplinary action"
@@ -1423,7 +1500,11 @@ export function OwnerStaffPage(): React.ReactElement {
                 size="sm"
                 onClick={handleStatusSubmit}
                 disabled={statusSubmitting}
-                className={targetStatus === 'Suspended' ? 'bg-rose-600 text-white hover:bg-rose-700' : 'bg-emerald-600 text-white hover:bg-emerald-700'}
+                className={
+                  targetStatus === 'Suspended'
+                    ? 'bg-rose-600 text-white hover:bg-rose-700'
+                    : 'bg-emerald-600 text-white hover:bg-emerald-700'
+                }
               >
                 {statusSubmitting ? 'Updating...' : `Confirm ${targetStatus}`}
               </Button>
@@ -1435,7 +1516,10 @@ export function OwnerStaffPage(): React.ReactElement {
       {/* ==================================================================== */}
       {/* 9. Staff Details Sheet / Drawer                                      */}
       {/* ==================================================================== */}
-      <Sheet open={Boolean(selectedStaffId)} onOpenChange={(open) => !open && setSelectedStaffId(null)}>
+      <Sheet
+        open={Boolean(selectedStaffId)}
+        onOpenChange={(open) => !open && setSelectedStaffId(null)}
+      >
         <SheetContent className="w-full sm:max-w-xl overflow-y-auto p-6">
           {loadingDetails || !staffDetails ? (
             <div className="space-y-6 pt-4 animate-pulse">
@@ -1471,9 +1555,7 @@ export function OwnerStaffPage(): React.ReactElement {
                       </SheetDescription>
                     </div>
                   </div>
-                  <div>
-                    {getAccountStatusBadge(staffDetails.staff.accountStatus)}
-                  </div>
+                  <div>{getAccountStatusBadge(staffDetails.staff.accountStatus)}</div>
                 </div>
               </SheetHeader>
 
@@ -1603,7 +1685,11 @@ export function OwnerStaffPage(): React.ReactElement {
                         </span>
                         <Badge
                           variant="outline"
-                          className={item.assignmentStatus === 'Active' ? 'text-emerald-700 border-emerald-300 bg-emerald-50 text-[10px]' : 'text-slate-500 text-[10px]'}
+                          className={
+                            item.assignmentStatus === 'Active'
+                              ? 'text-emerald-700 border-emerald-300 bg-emerald-50 text-[10px]'
+                              : 'text-slate-500 text-[10px]'
+                          }
                         >
                           {item.assignmentStatus}
                         </Badge>

@@ -7,7 +7,10 @@ import { ParkingLotModel, type ParkingLot } from '../models/ParkingLot.js';
 import { ParkingSlotModel, type ParkingSlot } from '../models/ParkingSlot.js';
 import { ParkingFloorModel, type ParkingFloor } from '../models/ParkingFloor.js';
 import { ParkingZoneModel, type ParkingZone } from '../models/ParkingZone.js';
-import { SecurityStaffAssignmentModel, type SecurityStaffAssignment } from '../models/SecurityStaffAssignment.js';
+import {
+  SecurityStaffAssignmentModel,
+  type SecurityStaffAssignment,
+} from '../models/SecurityStaffAssignment.js';
 import { VehicleModel, type Vehicle } from '../models/Vehicle.js';
 import { UserModel, type User } from '../models/User.js';
 import { RoleModel, type Role } from '../models/Role.js';
@@ -23,7 +26,12 @@ import { customerBookingService } from './customerBooking.service.js';
 import { razorpayService } from './razorpay.service.js';
 import { emailService } from './email.service.js';
 import { barrierService } from './barrier.service.js';
-import { emitSlotStatusUpdate, emitBookingStatusUpdate, emitNewNotification, emitIncidentUpdate } from '../socket.js';
+import {
+  emitSlotStatusUpdate,
+  emitBookingStatusUpdate,
+  emitNewNotification,
+  emitIncidentUpdate,
+} from '../socket.js';
 import { env } from '../config/env.js';
 import { AppError } from '../utils/AppError.js';
 
@@ -131,7 +139,13 @@ export interface QrVerificationResult {
   eligibleForExit: boolean;
   exitIneligibilityReason: string | null;
   availableActions: Array<
-    'ALLOW_ENTRY' | 'REJECT' | 'CANCEL' | 'VERIFY_EXIT' | 'COLLECT_OVERSTAY_CASH' | 'COLLECT_EXTENSION_CASH' | 'COLLECT_EXIT_CASH'
+    | 'ALLOW_ENTRY'
+    | 'REJECT'
+    | 'CANCEL'
+    | 'VERIFY_EXIT'
+    | 'COLLECT_OVERSTAY_CASH'
+    | 'COLLECT_EXTENSION_CASH'
+    | 'COLLECT_EXIT_CASH'
   >;
   pendingCashExtension?: {
     paymentId: string;
@@ -571,7 +585,6 @@ export interface UpdateIncidentStatusInput {
   resolutionNotes?: string | undefined;
 }
 
-
 export interface WalkInBookingConfirmation {
   success: boolean;
   message: string;
@@ -758,14 +771,18 @@ class SecurityService {
   /**
    * Retrieves all active parking facility assignments for the authenticated security staff member.
    */
-  public async getSecurityStaffFacilities(staffUserId: string): Promise<SecurityAssignedFacility[]> {
+  public async getSecurityStaffFacilities(
+    staffUserId: string,
+  ): Promise<SecurityAssignedFacility[]> {
     if (!staffUserId || !mongoose.isValidObjectId(staffUserId)) {
       throw new AppError('Invalid staff user ID.', 400, 'INVALID_USER_ID');
     }
 
     const staffObjectId = new mongoose.Types.ObjectId(staffUserId);
 
-    const assignments = await (SecurityStaffAssignmentModel as mongoose.Model<SecurityStaffAssignment>)
+    const assignments = await (
+      SecurityStaffAssignmentModel as mongoose.Model<SecurityStaffAssignment>
+    )
       .find({
         securityStaffId: staffObjectId,
         assignmentStatus: 'Active',
@@ -784,7 +801,12 @@ class SecurityService {
       const lotId = (lot._id as mongoose.Types.ObjectId).toString();
 
       // Count live bays
-      const totalSlots = typeof lot.totalSlots === 'number' ? lot.totalSlots : (typeof lot.totalCapacity === 'number' ? lot.totalCapacity : 0);
+      const totalSlots =
+        typeof lot.totalSlots === 'number'
+          ? lot.totalSlots
+          : typeof lot.totalCapacity === 'number'
+            ? lot.totalCapacity
+            : 0;
       const availableSlots = typeof lot.availableSlots === 'number' ? lot.availableSlots : 0;
       const occupiedSlots = typeof lot.occupiedSlots === 'number' ? lot.occupiedSlots : 0;
 
@@ -946,8 +968,8 @@ class SecurityService {
       typeof lot.totalSlots === 'number'
         ? lot.totalSlots
         : typeof (lot as any).totalCapacity === 'number'
-        ? (lot as any).totalCapacity
-        : availableSlots + occupiedSlots;
+          ? (lot as any).totalCapacity
+          : availableSlots + occupiedSlots;
 
     return {
       facility: {
@@ -1097,9 +1119,8 @@ class SecurityService {
     const primaryPayment =
       payments.find((p) => p.paymentTypeCode === 'BOOKING') || payments[0] || null;
     const overstayPayment =
-      payments.find(
-        (p) => p.paymentTypeCode === 'OVERSTAY' && p.paymentStatus === 'SUCCESSFUL',
-      ) || null;
+      payments.find((p) => p.paymentTypeCode === 'OVERSTAY' && p.paymentStatus === 'SUCCESSFUL') ||
+      null;
 
     // Check operating schedule
     let withinOperatingSchedule = true;
@@ -1154,7 +1175,8 @@ class SecurityService {
         Math.ceil((now.getTime() - effectiveExitTime.getTime()) / (60 * 1000)),
       );
       const billableHours = Math.max(1, Math.ceil(overstayDurationMinutes / 60));
-      const ratePerHour = booking.overstayRateAtBooking || booking.parkingRateAtBooking || lot.hourlyRate || 0;
+      const ratePerHour =
+        booking.overstayRateAtBooking || booking.parkingRateAtBooking || lot.hourlyRate || 0;
       overstayCharge = Math.round(billableHours * ratePerHour);
 
       // Persist overstay in DB so collection and status remain strictly synchronized
@@ -1169,7 +1191,8 @@ class SecurityService {
         booking.overstayStartedAt = booking.overstayStartedAt || effectiveExitTime;
         booking.bookingStatus = 'Overstay';
         booking.additionalCharges = overstayCharge;
-        booking.totalAmount = (booking.baseAmount || 0) + (booking.platformBookingFee || 0) + overstayCharge;
+        booking.totalAmount =
+          (booking.baseAmount || 0) + (booking.platformBookingFee || 0) + overstayCharge;
         await booking.save();
 
         await (VehicleMovementLogModel as any).updateMany(
@@ -1182,7 +1205,10 @@ class SecurityService {
           },
         );
       }
-    } else if (booking.bookingStatus === 'Overstay' && now.getTime() <= effectiveExitTime.getTime()) {
+    } else if (
+      booking.bookingStatus === 'Overstay' &&
+      now.getTime() <= effectiveExitTime.getTime()
+    ) {
       // Revert status to Active if extension covered the time
       booking.bookingStatus = 'Active';
       booking.overstayDetected = false;
@@ -1202,13 +1228,16 @@ class SecurityService {
 
     if (booking.bookingStatus === 'Cancelled') {
       eligibleForEntry = false;
-      entryIneligibilityReason = 'Booking was cancelled. Cancelled bookings are strictly denied entry.';
+      entryIneligibilityReason =
+        'Booking was cancelled. Cancelled bookings are strictly denied entry.';
     } else if (booking.bookingStatus === 'No Show') {
       eligibleForEntry = false;
-      entryIneligibilityReason = 'Booking was marked as No Show due to expired arrival window. Denied entry.';
+      entryIneligibilityReason =
+        'Booking was marked as No Show due to expired arrival window. Denied entry.';
     } else if (booking.bookingStatus === 'Active' || booking.bookingStatus === 'Overstay') {
       eligibleForEntry = false;
-      entryIneligibilityReason = 'Double Entry Prevented: Vehicle has already entered and is currently inside the facility.';
+      entryIneligibilityReason =
+        'Double Entry Prevented: Vehicle has already entered and is currently inside the facility.';
     } else if (booking.bookingStatus === 'Completed') {
       eligibleForEntry = false;
       entryIneligibilityReason = 'Booking session is already completed.';
@@ -1255,7 +1284,8 @@ class SecurityService {
     let exitIneligibilityReason: string | null = null;
 
     // Check if the assigned bay barrier has been scanned for departure
-    const slotIdForBayCheck = (slot as any)?._id || (booking.currentSlotId as any)?._id || booking.currentSlotId;
+    const slotIdForBayCheck =
+      (slot as any)?._id || (booking.currentSlotId as any)?._id || booking.currentSlotId;
     const bayReaderDoc = slotIdForBayCheck
       ? await (BarrierReaderModel as any).findOne({ slotId: slotIdForBayCheck }).lean().exec()
       : null;
@@ -1268,9 +1298,9 @@ class SecurityService {
       Boolean(hasBayDepartureEvent) ||
       Boolean(
         bayReaderDoc &&
-          bayReaderDoc.activeBookingId?.toString() === booking._id.toString() &&
-          (bayReaderDoc.lastEvent === 'BAY_DEPARTURE_AUTHORIZED' ||
-            bayReaderDoc.lastEvent === 'BAY_DEPARTURE_COMPLETED'),
+        bayReaderDoc.activeBookingId?.toString() === booking._id.toString() &&
+        (bayReaderDoc.lastEvent === 'BAY_DEPARTURE_AUTHORIZED' ||
+          bayReaderDoc.lastEvent === 'BAY_DEPARTURE_COMPLETED'),
       );
     const requiresBayDepartureScan = Boolean(bayReaderDoc) && !isBayDepartureRecorded;
 
@@ -1284,11 +1314,16 @@ class SecurityService {
       ) || null;
 
     const extensionCashAmount = pendingCashExtension ? pendingCashExtension.amount : 0;
-    const extensionDurationMinutes = (pendingCashExtension?.metadata as any)?.additionalMinutes || 0;
-    const overstayCashAmount = (overstayDetected && additionalChargePaymentStatus === 'UNPAID') ? overstayCharge : 0;
+    const extensionDurationMinutes =
+      (pendingCashExtension?.metadata as any)?.additionalMinutes || 0;
+    const overstayCashAmount =
+      overstayDetected && additionalChargePaymentStatus === 'UNPAID' ? overstayCharge : 0;
     const totalExitCashDue = extensionCashAmount + overstayCashAmount;
 
-    if (booking.bookingStatus === 'Active' || (booking.bookingStatus === 'Overstay' && !overstayDetected)) {
+    if (
+      booking.bookingStatus === 'Active' ||
+      (booking.bookingStatus === 'Overstay' && !overstayDetected)
+    ) {
       if (requiresBayDepartureScan) {
         eligibleForExit = false;
         exitIneligibilityReason = `Can't complete the process as the barrier (Bay ${slot?.slotNumber || 'Assigned Bay'}) is still occupied. Please scan at the bay barrier first to move out the vehicle.`;
@@ -1322,7 +1357,8 @@ class SecurityService {
       }
     } else if (booking.bookingStatus === 'Completed') {
       eligibleForExit = false;
-      exitIneligibilityReason = 'Double Exit Prevented: Vehicle has already exited and booking is completed.';
+      exitIneligibilityReason =
+        'Double Exit Prevented: Vehicle has already exited and booking is completed.';
     } else {
       eligibleForExit = false;
       exitIneligibilityReason = 'Vehicle has not entered the parking facility.';
@@ -1330,7 +1366,13 @@ class SecurityService {
 
     // Determine Available UI Actions per Module 4 Specification
     const availableActions: Array<
-      'ALLOW_ENTRY' | 'REJECT' | 'CANCEL' | 'VERIFY_EXIT' | 'COLLECT_OVERSTAY_CASH' | 'COLLECT_EXTENSION_CASH' | 'COLLECT_EXIT_CASH'
+      | 'ALLOW_ENTRY'
+      | 'REJECT'
+      | 'CANCEL'
+      | 'VERIFY_EXIT'
+      | 'COLLECT_OVERSTAY_CASH'
+      | 'COLLECT_EXTENSION_CASH'
+      | 'COLLECT_EXIT_CASH'
     > = [];
     if (eligibleForEntry) {
       availableActions.push('ALLOW_ENTRY', 'REJECT', 'CANCEL');
@@ -1340,7 +1382,8 @@ class SecurityService {
     } else if (totalExitCashDue > 0) {
       availableActions.push('COLLECT_EXIT_CASH');
       if (pendingCashExtension) availableActions.push('COLLECT_EXTENSION_CASH');
-      if (additionalChargePaymentStatus === 'UNPAID') availableActions.push('COLLECT_OVERSTAY_CASH');
+      if (additionalChargePaymentStatus === 'UNPAID')
+        availableActions.push('COLLECT_OVERSTAY_CASH');
     }
 
     return {
@@ -1372,20 +1415,26 @@ class SecurityService {
         bookingType: booking.bookingType as 'ONLINE' | 'WALK_IN',
         bookingStatus: booking.bookingStatus,
         customer: {
-          id: (customer as any)?._id ? ((customer as any)._id as mongoose.Types.ObjectId).toString() : '',
+          id: (customer as any)?._id
+            ? ((customer as any)._id as mongoose.Types.ObjectId).toString()
+            : '',
           fullName: customer ? customer.fullName : 'Guest Driver',
           email: customer ? customer.email : '',
           mobileNumber: customer ? customer.mobileNumber : '',
         },
         vehicle: {
-          id: (vehicle as any)?._id ? ((vehicle as any)._id as mongoose.Types.ObjectId).toString() : '',
+          id: (vehicle as any)?._id
+            ? ((vehicle as any)._id as mongoose.Types.ObjectId).toString()
+            : '',
           vehicleNumber: vehicle ? vehicle.vehicleNumber : 'UNKNOWN',
           vehicleType: vehicle ? vehicle.vehicleType : 'Car',
           vehicleBrand: vehicle ? vehicle.vehicleBrand : '',
           vehicleModel: vehicle ? vehicle.vehicleModel : '',
         },
         facility: {
-          parkingLotId: (lot as any)?._id ? ((lot as any)._id as mongoose.Types.ObjectId).toString() : '',
+          parkingLotId: (lot as any)?._id
+            ? ((lot as any)._id as mongoose.Types.ObjectId).toString()
+            : '',
           parkingName: lot?.parkingName || '',
           address: lot?.address || '',
           city: lot?.city || '',
@@ -1395,13 +1444,19 @@ class SecurityService {
           closingTime: lot?.closingTime || null,
         },
         hierarchy: {
-          floorId: (floor as any)?._id ? ((floor as any)._id as mongoose.Types.ObjectId).toString() : '',
+          floorId: (floor as any)?._id
+            ? ((floor as any)._id as mongoose.Types.ObjectId).toString()
+            : '',
           floorName: floor ? floor.floorName : 'Floor',
           floorNumber: floor ? floor.floorNumber : 1,
-          zoneId: (zone as any)?._id ? ((zone as any)._id as mongoose.Types.ObjectId).toString() : '',
+          zoneId: (zone as any)?._id
+            ? ((zone as any)._id as mongoose.Types.ObjectId).toString()
+            : '',
           zoneName: zone ? zone.zoneName : 'Zone',
           zoneCode: zone ? zone.zoneCode : 'Z',
-          slotId: (slot as any)?._id ? ((slot as any)._id as mongoose.Types.ObjectId).toString() : '',
+          slotId: (slot as any)?._id
+            ? ((slot as any)._id as mongoose.Types.ObjectId).toString()
+            : '',
           slotNumber: slot ? slot.slotNumber : '',
           slotLabel: slot ? slot.slotLabel : '',
           slotType: slot ? slot.slotType : 'Standard',
@@ -1475,7 +1530,11 @@ class SecurityService {
         }
 
         if (booking.parkingLotId.toString() !== parkingLotId) {
-          throw new AppError('This booking is not assigned to this facility.', 403, 'WRONG_PARKING_LOT');
+          throw new AppError(
+            'This booking is not assigned to this facility.',
+            403,
+            'WRONG_PARKING_LOT',
+          );
         }
 
         if (booking.bookingStatus === 'Cancelled') {
@@ -1487,7 +1546,11 @@ class SecurityService {
         }
 
         if (booking.actualEntryTime) {
-          throw new AppError('Vehicle has already entered (Double Entry prevented).', 409, 'DOUBLE_ENTRY_PREVENTED');
+          throw new AppError(
+            'Vehicle has already entered (Double Entry prevented).',
+            409,
+            'DOUBLE_ENTRY_PREVENTED',
+          );
         }
 
         if (booking.bookingStatus !== 'Confirmed') {
@@ -1504,7 +1567,11 @@ class SecurityService {
           .exec();
 
         if (!slot || slot.slotStatus === 'Under Maintenance') {
-          throw new AppError('Assigned bay is currently unavailable or under maintenance.', 409, 'SLOT_UNAVAILABLE_FOR_ENTRY');
+          throw new AppError(
+            'Assigned bay is currently unavailable or under maintenance.',
+            409,
+            'SLOT_UNAVAILABLE_FOR_ENTRY',
+          );
         }
 
         if (
@@ -1512,7 +1579,11 @@ class SecurityService {
           slot.currentBookingId &&
           slot.currentBookingId.toString() !== booking._id.toString()
         ) {
-          throw new AppError(`Slot ${slot.slotNumber} is currently occupied by another vehicle.`, 409, 'SLOT_OCCUPIED_CONFLICT');
+          throw new AppError(
+            `Slot ${slot.slotNumber} is currently occupied by another vehicle.`,
+            409,
+            'SLOT_OCCUPIED_CONFLICT',
+          );
         }
 
         const actualEntry = new Date();
@@ -1532,7 +1603,9 @@ class SecurityService {
 
         const graceEnds =
           booking.gracePeriodEndsAt ||
-          new Date(booking.scheduledExitTime.getTime() + (booking.gracePeriodMinutes || 15) * 60 * 1000);
+          new Date(
+            booking.scheduledExitTime.getTime() + (booking.gracePeriodMinutes || 15) * 60 * 1000,
+          );
 
         if (mLog) {
           mLog.entryMethod = entryMethod;
@@ -1544,7 +1617,9 @@ class SecurityService {
           if (params.notes) mLog.remarks = params.notes;
           await mLog.save({ session });
         } else {
-          const createdLogs = await (VehicleMovementLogModel as mongoose.Model<VehicleMovementLog>).create(
+          const createdLogs = await (
+            VehicleMovementLogModel as mongoose.Model<VehicleMovementLog>
+          ).create(
             [
               {
                 bookingId: booking._id,
@@ -1704,11 +1779,19 @@ class SecurityService {
         }
 
         if (booking.parkingLotId.toString() !== parkingLotId) {
-          throw new AppError('This booking is not assigned to this facility.', 403, 'WRONG_PARKING_LOT');
+          throw new AppError(
+            'This booking is not assigned to this facility.',
+            403,
+            'WRONG_PARKING_LOT',
+          );
         }
 
         if (booking.actualExitTime || booking.bookingStatus === 'Completed') {
-          throw new AppError('Vehicle has already exited (Double Exit prevented).', 409, 'DOUBLE_EXIT_PREVENTED');
+          throw new AppError(
+            'Vehicle has already exited (Double Exit prevented).',
+            409,
+            'DOUBLE_EXIT_PREVENTED',
+          );
         }
 
         if (booking.bookingStatus !== 'Active' && booking.bookingStatus !== 'Overstay') {
@@ -1753,13 +1836,20 @@ class SecurityService {
         }
         const isActuallyOverstay = Date.now() > effectiveExitTime.getTime();
 
-        if (isActuallyOverstay || booking.bookingStatus === 'Overstay' || (booking.overstayCharge && booking.overstayCharge > 0)) {
+        if (
+          isActuallyOverstay ||
+          booking.bookingStatus === 'Overstay' ||
+          (booking.overstayCharge && booking.overstayCharge > 0)
+        ) {
           const overstayMinutes = isActuallyOverstay
             ? Math.max(1, Math.ceil((Date.now() - effectiveExitTime.getTime()) / (60 * 1000)))
             : booking.overstayDurationMinutes || 1;
           const billableHours = Math.max(1, Math.ceil(overstayMinutes / 60));
           const ratePerHour = booking.overstayRateAtBooking || booking.parkingRateAtBooking || 0;
-          const computedOverstayCharge = Math.max(booking.overstayCharge || 0, Math.round(billableHours * ratePerHour));
+          const computedOverstayCharge = Math.max(
+            booking.overstayCharge || 0,
+            Math.round(billableHours * ratePerHour),
+          );
 
           booking.overstayDetected = true;
           booking.overstayDurationMinutes = overstayMinutes;
@@ -1824,7 +1914,10 @@ class SecurityService {
 
         const actualExit = new Date();
         const entryRef = booking.actualEntryTime ?? booking.scheduledEntryTime;
-        computedDurationMinutes = Math.max(1, Math.ceil((actualExit.getTime() - entryRef.getTime()) / (60 * 1000)));
+        computedDurationMinutes = Math.max(
+          1,
+          Math.ceil((actualExit.getTime() - entryRef.getTime()) / (60 * 1000)),
+        );
 
         booking.bookingStatus = 'Completed';
         booking.actualExitTime = actualExit;
@@ -1845,7 +1938,9 @@ class SecurityService {
 
         const graceEnds =
           booking.gracePeriodEndsAt ||
-          new Date(booking.scheduledExitTime.getTime() + (booking.gracePeriodMinutes || 15) * 60 * 1000);
+          new Date(
+            booking.scheduledExitTime.getTime() + (booking.gracePeriodMinutes || 15) * 60 * 1000,
+          );
 
         if (mLog) {
           mLog.exitMethod = exitMethod;
@@ -1857,7 +1952,9 @@ class SecurityService {
           if (params.notes) mLog.remarks = params.notes;
           await mLog.save({ session });
         } else {
-          const createdLogs = await (VehicleMovementLogModel as mongoose.Model<VehicleMovementLog>).create(
+          const createdLogs = await (
+            VehicleMovementLogModel as mongoose.Model<VehicleMovementLog>
+          ).create(
             [
               {
                 bookingId: booking._id,
@@ -1867,7 +1964,9 @@ class SecurityService {
                 floorId: booking.floorId,
                 zoneId: booking.zoneId,
                 slotId: slot._id,
-                verifiedBy: booking.actualEntryTime ? new mongoose.Types.ObjectId(staffUserId) : null,
+                verifiedBy: booking.actualEntryTime
+                  ? new mongoose.Types.ObjectId(staffUserId)
+                  : null,
                 exitVerifiedBy: new mongoose.Types.ObjectId(staffUserId),
                 entryMethod: 'QR Code',
                 exitMethod,
@@ -2058,7 +2157,11 @@ class SecurityService {
     }
 
     if (booking.parkingLotId.toString() !== parkingLotId) {
-      throw new AppError('This booking is not assigned to this facility.', 403, 'WRONG_PARKING_LOT');
+      throw new AppError(
+        'This booking is not assigned to this facility.',
+        403,
+        'WRONG_PARKING_LOT',
+      );
     }
 
     let requiredAmount = booking.overstayCharge || 0;
@@ -2068,7 +2171,11 @@ class SecurityService {
         booking.overstayCharge = amount;
         booking.overstayDetected = true;
       } else {
-        throw new AppError('This booking is not in an Overstay state requiring payment.', 400, 'NOT_IN_OVERSTAY');
+        throw new AppError(
+          'This booking is not in an Overstay state requiring payment.',
+          400,
+          'NOT_IN_OVERSTAY',
+        );
       }
     } else if (amount && amount !== requiredAmount) {
       throw new AppError(
@@ -2086,10 +2193,16 @@ class SecurityService {
     });
 
     if (existingPayment) {
-      throw new AppError('Overstay charges for this booking have already been settled.', 409, 'OVERSTAY_ALREADY_PAID');
+      throw new AppError(
+        'Overstay charges for this booking have already been settled.',
+        409,
+        'OVERSTAY_ALREADY_PAID',
+      );
     }
 
-    const lot = await (ParkingLotModel as mongoose.Model<ParkingLot>).findById(booking.parkingLotId).lean();
+    const lot = await (ParkingLotModel as mongoose.Model<ParkingLot>)
+      .findById(booking.parkingLotId)
+      .lean();
     const paymentReference = this.generatePaymentReference();
 
     const payment = await (PaymentModel as mongoose.Model<Payment>).create({
@@ -2167,34 +2280,42 @@ class SecurityService {
     try {
       const [customerDoc, lotDoc, slotDoc, vehicleDoc] = await Promise.all([
         (UserModel as mongoose.Model<User>).findById(booking.customerId).lean().exec(),
-        (ParkingLotModel as mongoose.Model<ParkingLot>).findById(booking.parkingLotId).lean().exec(),
-        (ParkingSlotModel as mongoose.Model<ParkingSlot>).findById(booking.currentSlotId).lean().exec(),
+        (ParkingLotModel as mongoose.Model<ParkingLot>)
+          .findById(booking.parkingLotId)
+          .lean()
+          .exec(),
+        (ParkingSlotModel as mongoose.Model<ParkingSlot>)
+          .findById(booking.currentSlotId)
+          .lean()
+          .exec(),
         (VehicleModel as mongoose.Model<Vehicle>).findById(booking.vehicleId).lean().exec(),
       ]);
 
       if (customerDoc?.email) {
-        void emailService.sendExtraChargesReceiptEmail({
-          to: customerDoc.email,
-          customerName: customerDoc.fullName || 'Valued Customer',
-          receiptNumber: paymentReference,
-          bookingReference: booking.bookingReference,
-          parkingName: lotDoc?.parkingName || 'ParkEase Facility',
-          parkingAddress: lotDoc?.address,
-          slotNumber: slotDoc?.slotNumber || 'Assigned Bay',
-          vehicleNumber: vehicleDoc?.vehicleNumber || '',
-          vehicleType: vehicleDoc?.vehicleType,
-          settlementDate: new Date(),
-          paymentMethod: 'CASH',
-          collectedByName: 'Security Staff',
-          chargeTitle: 'Overstay Parking Fee Receipt',
-          breakdown: {
-            overstayMinutes: booking.overstayDurationMinutes || 0,
-            overstayAmount: requiredAmount,
-            totalAmountPaid: requiredAmount,
-          },
-          bookingId: booking._id.toString(),
-          parkingLotId: booking.parkingLotId.toString(),
-        }).catch((e) => console.warn('Overstay receipt email failed:', e));
+        void emailService
+          .sendExtraChargesReceiptEmail({
+            to: customerDoc.email,
+            customerName: customerDoc.fullName || 'Valued Customer',
+            receiptNumber: paymentReference,
+            bookingReference: booking.bookingReference,
+            parkingName: lotDoc?.parkingName || 'ParkEase Facility',
+            parkingAddress: lotDoc?.address,
+            slotNumber: slotDoc?.slotNumber || 'Assigned Bay',
+            vehicleNumber: vehicleDoc?.vehicleNumber || '',
+            vehicleType: vehicleDoc?.vehicleType,
+            settlementDate: new Date(),
+            paymentMethod: 'CASH',
+            collectedByName: 'Security Staff',
+            chargeTitle: 'Overstay Parking Fee Receipt',
+            breakdown: {
+              overstayMinutes: booking.overstayDurationMinutes || 0,
+              overstayAmount: requiredAmount,
+              totalAmountPaid: requiredAmount,
+            },
+            bookingId: booking._id.toString(),
+            parkingLotId: booking.parkingLotId.toString(),
+          })
+          .catch((e) => console.warn('Overstay receipt email failed:', e));
       }
     } catch (e) {
       console.warn('Overstay receipt email dispatch error:', e);
@@ -2251,7 +2372,11 @@ class SecurityService {
     }
 
     if (booking.parkingLotId.toString() !== parkingLotId) {
-      throw new AppError('This booking is not assigned to this facility.', 403, 'WRONG_PARKING_LOT');
+      throw new AppError(
+        'This booking is not assigned to this facility.',
+        403,
+        'WRONG_PARKING_LOT',
+      );
     }
 
     const paymentQuery: Record<string, any> = {
@@ -2266,7 +2391,11 @@ class SecurityService {
 
     const payment = await (PaymentModel as mongoose.Model<Payment>).findOne(paymentQuery);
     if (!payment) {
-      throw new AppError('No pending cash extension payment found for this booking.', 404, 'NO_PENDING_CASH_EXTENSION');
+      throw new AppError(
+        'No pending cash extension payment found for this booking.',
+        404,
+        'NO_PENDING_CASH_EXTENSION',
+      );
     }
 
     const staffUser = await (UserModel as mongoose.Model<User>).findById(staffUserId).lean().exec();
@@ -2284,7 +2413,8 @@ class SecurityService {
       for (const ext of booking.extensions) {
         if (
           ext.paymentStatus === 'PENDING' &&
-          (ext.paymentId?.toString() === payment._id.toString() || ext.paymentReference === payment.paymentReference)
+          (ext.paymentId?.toString() === payment._id.toString() ||
+            ext.paymentReference === payment.paymentReference)
         ) {
           ext.paymentStatus = 'SUCCESSFUL';
           ext.cashCollectedAt = new Date();
@@ -2345,34 +2475,42 @@ class SecurityService {
     try {
       const [customerDoc, lotDoc, slotDoc, vehicleDoc] = await Promise.all([
         (UserModel as mongoose.Model<User>).findById(booking.customerId).lean().exec(),
-        (ParkingLotModel as mongoose.Model<ParkingLot>).findById(booking.parkingLotId).lean().exec(),
-        (ParkingSlotModel as mongoose.Model<ParkingSlot>).findById(booking.currentSlotId).lean().exec(),
+        (ParkingLotModel as mongoose.Model<ParkingLot>)
+          .findById(booking.parkingLotId)
+          .lean()
+          .exec(),
+        (ParkingSlotModel as mongoose.Model<ParkingSlot>)
+          .findById(booking.currentSlotId)
+          .lean()
+          .exec(),
         (VehicleModel as mongoose.Model<Vehicle>).findById(booking.vehicleId).lean().exec(),
       ]);
 
       if (customerDoc?.email) {
-        void emailService.sendExtraChargesReceiptEmail({
-          to: customerDoc.email,
-          customerName: customerDoc.fullName || 'Valued Customer',
-          receiptNumber: payment.paymentReference,
-          bookingReference: booking.bookingReference,
-          parkingName: lotDoc?.parkingName || 'ParkEase Facility',
-          parkingAddress: lotDoc?.address,
-          slotNumber: slotDoc?.slotNumber || 'Assigned Bay',
-          vehicleNumber: vehicleDoc?.vehicleNumber || '',
-          vehicleType: vehicleDoc?.vehicleType,
-          settlementDate: new Date(),
-          paymentMethod: 'CASH',
-          collectedByName: staffName,
-          chargeTitle: 'Booking Extension Payment Receipt (Cash)',
-          breakdown: {
-            extensionAmount: payment.amount,
-            totalAmountPaid: payment.amount,
-          },
-          notes,
-          bookingId: booking._id.toString(),
-          parkingLotId: booking.parkingLotId.toString(),
-        }).catch((e) => console.warn('Extension receipt email failed:', e));
+        void emailService
+          .sendExtraChargesReceiptEmail({
+            to: customerDoc.email,
+            customerName: customerDoc.fullName || 'Valued Customer',
+            receiptNumber: payment.paymentReference,
+            bookingReference: booking.bookingReference,
+            parkingName: lotDoc?.parkingName || 'ParkEase Facility',
+            parkingAddress: lotDoc?.address,
+            slotNumber: slotDoc?.slotNumber || 'Assigned Bay',
+            vehicleNumber: vehicleDoc?.vehicleNumber || '',
+            vehicleType: vehicleDoc?.vehicleType,
+            settlementDate: new Date(),
+            paymentMethod: 'CASH',
+            collectedByName: staffName,
+            chargeTitle: 'Booking Extension Payment Receipt (Cash)',
+            breakdown: {
+              extensionAmount: payment.amount,
+              totalAmountPaid: payment.amount,
+            },
+            notes,
+            bookingId: booking._id.toString(),
+            parkingLotId: booking.parkingLotId.toString(),
+          })
+          .catch((e) => console.warn('Extension receipt email failed:', e));
       }
     } catch (e) {
       console.warn('Extension receipt email dispatch error:', e);
@@ -2438,7 +2576,11 @@ class SecurityService {
       : booking.parkingLotId.toString();
 
     if (lotIdStr !== parkingLotId) {
-      throw new AppError('This booking is not assigned to this facility.', 403, 'WRONG_PARKING_LOT');
+      throw new AppError(
+        'This booking is not assigned to this facility.',
+        403,
+        'WRONG_PARKING_LOT',
+      );
     }
 
     const staffUser = await (UserModel as mongoose.Model<User>).findById(staffUserId).lean().exec();
@@ -2489,9 +2631,13 @@ class SecurityService {
       (booking.bookingStatus === 'Active' || booking.bookingStatus === 'Overstay') &&
       now.getTime() > gracePeriodEnd.getTime()
     ) {
-      overstayMinutes = Math.max(1, Math.ceil((now.getTime() - effectiveExitTime.getTime()) / (60 * 1000)));
+      overstayMinutes = Math.max(
+        1,
+        Math.ceil((now.getTime() - effectiveExitTime.getTime()) / (60 * 1000)),
+      );
       const billableHours = Math.max(1, Math.ceil(overstayMinutes / 60));
-      const ratePerHour = booking.overstayRateAtBooking || booking.parkingRateAtBooking || lot?.hourlyRate || 0;
+      const ratePerHour =
+        booking.overstayRateAtBooking || booking.parkingRateAtBooking || lot?.hourlyRate || 0;
       overstayAmount = Math.round(billableHours * ratePerHour);
     }
 
@@ -2621,7 +2767,9 @@ class SecurityService {
       slotNumber: slot?.slotNumber || 'Assigned Bay',
       scheduledEntryTime: new Date(booking.scheduledEntryTime).toISOString(),
       scheduledExitTime: effectiveExitTime.toISOString(),
-      actualEntryTime: booking.actualEntryTime ? new Date(booking.actualEntryTime).toISOString() : undefined,
+      actualEntryTime: booking.actualEntryTime
+        ? new Date(booking.actualEntryTime).toISOString()
+        : undefined,
       breakdown: {
         extensionMinutes,
         extensionAmount,
@@ -2654,33 +2802,35 @@ class SecurityService {
 
     // 7. Send Itemized Receipt Email to Customer
     if (customer?.email && totalCashCollected > 0) {
-      void emailService.sendExtraChargesReceiptEmail({
-        to: customer.email,
-        customerName: customer.fullName || 'Valued Customer',
-        receiptNumber,
-        bookingReference: booking.bookingReference,
-        parkingName: lot?.parkingName || 'ParkEase Parking Facility',
-        parkingAddress: lot?.address,
-        slotNumber: slot?.slotNumber || 'Assigned Bay',
-        vehicleNumber: vehicle?.vehicleNumber || '',
-        vehicleType: vehicle?.vehicleType,
-        settlementDate: new Date(),
-        paymentMethod: 'CASH',
-        collectedByName: staffName,
-        chargeTitle: 'Exit Gate Cash Settlement Receipt',
-        breakdown: {
-          extensionMinutes,
-          extensionAmount,
-          overstayMinutes,
-          overstayAmount,
-          totalAmountPaid: totalCashCollected,
-        },
-        notes: notes || undefined,
-        bookingId: booking._id.toString(),
-        parkingLotId: lotIdStr,
-      }).catch((emailErr) => {
-        console.warn('Failed to send exit cash receipt email:', emailErr);
-      });
+      void emailService
+        .sendExtraChargesReceiptEmail({
+          to: customer.email,
+          customerName: customer.fullName || 'Valued Customer',
+          receiptNumber,
+          bookingReference: booking.bookingReference,
+          parkingName: lot?.parkingName || 'ParkEase Parking Facility',
+          parkingAddress: lot?.address,
+          slotNumber: slot?.slotNumber || 'Assigned Bay',
+          vehicleNumber: vehicle?.vehicleNumber || '',
+          vehicleType: vehicle?.vehicleType,
+          settlementDate: new Date(),
+          paymentMethod: 'CASH',
+          collectedByName: staffName,
+          chargeTitle: 'Exit Gate Cash Settlement Receipt',
+          breakdown: {
+            extensionMinutes,
+            extensionAmount,
+            overstayMinutes,
+            overstayAmount,
+            totalAmountPaid: totalCashCollected,
+          },
+          notes: notes || undefined,
+          bookingId: booking._id.toString(),
+          parkingLotId: lotIdStr,
+        })
+        .catch((emailErr) => {
+          console.warn('Failed to send exit cash receipt email:', emailErr);
+        });
     }
 
     // 8. Emit Dashboard Status Update
@@ -2736,13 +2886,19 @@ class SecurityService {
     });
 
     if (!payment) {
-      throw new AppError('No pending cash extension payment found.', 404, 'NO_PENDING_CASH_EXTENSION');
+      throw new AppError(
+        'No pending cash extension payment found.',
+        404,
+        'NO_PENDING_CASH_EXTENSION',
+      );
     }
 
     const staffUser = await (UserModel as mongoose.Model<User>).findById(staffUserId).lean().exec();
     const staffName = staffUser?.fullName || 'Security Staff';
 
-    const incidentCount = await (IncidentModel as any).countDocuments({ parkingLotId: booking.parkingLotId });
+    const incidentCount = await (IncidentModel as any).countDocuments({
+      parkingLotId: booking.parkingLotId,
+    });
     const incidentReference = `INC-${Date.now().toString(36).toUpperCase()}-${String(incidentCount + 1).padStart(3, '0')}`;
 
     const incident = await (IncidentModel as any).create({
@@ -2811,8 +2967,15 @@ class SecurityService {
       throw new AppError('Unauthorized access to booking payment.', 403, 'FORBIDDEN');
     }
 
-    if (booking.bookingStatus !== 'Overstay' && (!booking.overstayCharge || booking.overstayCharge <= 0)) {
-      throw new AppError('Booking does not currently have pending overstay charges.', 400, 'NO_PENDING_OVERSTAY');
+    if (
+      booking.bookingStatus !== 'Overstay' &&
+      (!booking.overstayCharge || booking.overstayCharge <= 0)
+    ) {
+      throw new AppError(
+        'Booking does not currently have pending overstay charges.',
+        400,
+        'NO_PENDING_OVERSTAY',
+      );
     }
 
     // Check if already paid
@@ -2839,7 +3002,9 @@ class SecurityService {
       },
     });
 
-    const lot = await (ParkingLotModel as mongoose.Model<ParkingLot>).findById(booking.parkingLotId).lean();
+    const lot = await (ParkingLotModel as mongoose.Model<ParkingLot>)
+      .findById(booking.parkingLotId)
+      .lean();
     const paymentReference = this.generatePaymentReference();
 
     await (PaymentModel as mongoose.Model<Payment>).create({
@@ -2886,7 +3051,8 @@ class SecurityService {
     amount: number;
     paymentStatus: 'SUCCESSFUL';
   }> {
-    const { customerId, bookingId, razorpay_order_id, razorpay_payment_id, razorpay_signature } = params;
+    const { customerId, bookingId, razorpay_order_id, razorpay_payment_id, razorpay_signature } =
+      params;
 
     const booking = await (BookingModel as mongoose.Model<Booking>).findById(bookingId);
     if (!booking) {
@@ -2924,11 +3090,16 @@ class SecurityService {
         eventCode: 'PAYMENT_FAILED',
         eventType: 'Payment Failed',
         eventTitle: 'Overstay Payment Failed',
-        eventDescription: 'Cryptographic signature verification failed for Razorpay overstay transaction.',
+        eventDescription:
+          'Cryptographic signature verification failed for Razorpay overstay transaction.',
         eventSource: 'Customer',
       });
 
-      throw new AppError('Payment signature verification failed.', 400, 'PAYMENT_SIGNATURE_INVALID');
+      throw new AppError(
+        'Payment signature verification failed.',
+        400,
+        'PAYMENT_SIGNATURE_INVALID',
+      );
     }
 
     payment.paymentStatus = 'SUCCESSFUL';
@@ -2996,7 +3167,9 @@ class SecurityService {
       throw new AppError('Invalid staff user ID.', 400, 'INVALID_USER_ID');
     }
 
-    const assignment = await (SecurityStaffAssignmentModel as mongoose.Model<SecurityStaffAssignment>)
+    const assignment = await (
+      SecurityStaffAssignmentModel as mongoose.Model<SecurityStaffAssignment>
+    )
       .findOne({
         securityStaffId: new mongoose.Types.ObjectId(staffUserId),
         parkingLotId: new mongoose.Types.ObjectId(parkingLotId),
@@ -3341,7 +3514,11 @@ class SecurityService {
       : booking.parkingLotId.toString();
 
     if (bLotId !== parkingLotId) {
-      throw new AppError('Booking does not belong to your assigned facility.', 403, 'WRONG_PARKING_LOT');
+      throw new AppError(
+        'Booking does not belong to your assigned facility.',
+        403,
+        'WRONG_PARKING_LOT',
+      );
     }
 
     const [timeline, movementLogs, payments] = await Promise.all([
@@ -3506,14 +3683,21 @@ class SecurityService {
     }
 
     if (booking.parkingLotId.toString() !== parkingLotId) {
-      throw new AppError('Booking does not belong to your assigned facility.', 403, 'WRONG_PARKING_LOT');
+      throw new AppError(
+        'Booking does not belong to your assigned facility.',
+        403,
+        'WRONG_PARKING_LOT',
+      );
     }
 
     await (AuditLogModel as any).create({
       userId: new mongoose.Types.ObjectId(staffUserId),
       actionCode: actionType === 'ENTRY' ? 'MANUAL_ENTRY_REJECTED' : 'MANUAL_EXIT_REJECTED',
       module: 'Security',
-      actionTitle: actionType === 'ENTRY' ? 'Manual Entry Verification Rejected' : 'Manual Exit Verification Rejected',
+      actionTitle:
+        actionType === 'ENTRY'
+          ? 'Manual Entry Verification Rejected'
+          : 'Manual Exit Verification Rejected',
       description: `Security officer rejected manual ${actionType.toLowerCase()} for booking ${booking.bookingReference}. Reason: ${reason}.${notes ? ` Notes: ${notes}` : ''}`,
       targetCollection: 'bookings',
       targetDocumentId: booking._id,
@@ -3523,10 +3707,14 @@ class SecurityService {
     // Record / Update VehicleMovementLog for Denied attempt
     const graceEnds =
       booking.gracePeriodEndsAt ||
-      new Date(booking.scheduledExitTime.getTime() + (booking.gracePeriodMinutes || 15) * 60 * 1000);
+      new Date(
+        booking.scheduledExitTime.getTime() + (booking.gracePeriodMinutes || 15) * 60 * 1000,
+      );
 
     if (actionType === 'ENTRY') {
-      const mLog = await (VehicleMovementLogModel as mongoose.Model<VehicleMovementLog>).findOne({ bookingId: booking._id });
+      const mLog = await (VehicleMovementLogModel as mongoose.Model<VehicleMovementLog>).findOne({
+        bookingId: booking._id,
+      });
       if (mLog) {
         mLog.movementStatus = 'Cancelled';
         mLog.remarks = `Entry Denied: ${reason}${notes ? ` - ${notes}` : ''}`;
@@ -3552,7 +3740,9 @@ class SecurityService {
         });
       }
     } else {
-      const mLog = await (VehicleMovementLogModel as mongoose.Model<VehicleMovementLog>).findOne({ bookingId: booking._id });
+      const mLog = await (VehicleMovementLogModel as mongoose.Model<VehicleMovementLog>).findOne({
+        bookingId: booking._id,
+      });
       if (mLog) {
         mLog.exitVerifiedBy = new mongoose.Types.ObjectId(staffUserId);
         mLog.remarks = `Exit Denied: ${reason}${notes ? ` - ${notes}` : ''}`;
@@ -3590,10 +3780,17 @@ class SecurityService {
     if (params.entryTime && params.exitTime) {
       entryDate = new Date(params.entryTime);
       exitDate = new Date(params.exitTime);
-      if (isNaN(entryDate.getTime()) || isNaN(exitDate.getTime()) || exitDate.getTime() <= entryDate.getTime()) {
+      if (
+        isNaN(entryDate.getTime()) ||
+        isNaN(exitDate.getTime()) ||
+        exitDate.getTime() <= entryDate.getTime()
+      ) {
         throw new AppError('Exit time must be later than entry time.', 400, 'INVALID_TIME_RANGE');
       }
-      duration = Math.max(0.5, Math.round(((exitDate.getTime() - entryDate.getTime()) / (1000 * 60 * 60)) * 10) / 10);
+      duration = Math.max(
+        0.5,
+        Math.round(((exitDate.getTime() - entryDate.getTime()) / (1000 * 60 * 60)) * 10) / 10,
+      );
     } else {
       duration = Math.min(72, Math.max(0.5, Number(params.durationHours) || 1));
       entryDate = new Date();
@@ -3632,10 +3829,7 @@ class SecurityService {
       .find({
         parkingLotId: lotObjectId,
         slotStatus: { $ne: 'Under Maintenance' },
-        $or: [
-          { supportedVehicleType: { $in: allowedTypes } },
-          { isOverflow: true },
-        ],
+        $or: [{ supportedVehicleType: { $in: allowedTypes } }, { isOverflow: true }],
       })
       .sort({ slotNumber: 1 })
       .lean()
@@ -3658,9 +3852,7 @@ class SecurityService {
       .lean()
       .exec();
 
-    const conflictSlotIdSet = new Set(
-      overlappingBookings.map((b) => b.currentSlotId.toString()),
-    );
+    const conflictSlotIdSet = new Set(overlappingBookings.map((b) => b.currentSlotId.toString()));
 
     const floorMap = new Map<string, { floorName: string; floorNumber: number }>();
     for (const f of floors) {
@@ -3729,9 +3921,7 @@ class SecurityService {
     });
 
     const recommendedSlot =
-      availableSlots.find((s) => !s.isOverflow) ||
-      availableSlots.find((s) => s.isOverflow) ||
-      null;
+      availableSlots.find((s) => !s.isOverflow) || availableSlots.find((s) => s.isOverflow) || null;
 
     // Group available slots by Floor and Zone
     const groupedFloorMap = new Map<
@@ -3773,14 +3963,12 @@ class SecurityService {
       floorEntry.zonesMap.get(s.zoneId)!.slots.push(s);
     }
 
-    const groupedByFloor: WalkInGroupedFloor[] = Array.from(groupedFloorMap.values()).map(
-      (f) => ({
-        floorId: f.floorId,
-        floorName: f.floorName,
-        floorNumber: f.floorNumber,
-        zones: Array.from(f.zonesMap.values()),
-      }),
-    );
+    const groupedByFloor: WalkInGroupedFloor[] = Array.from(groupedFloorMap.values()).map((f) => ({
+      floorId: f.floorId,
+      floorName: f.floorName,
+      floorNumber: f.floorNumber,
+      zones: Array.from(f.zonesMap.values()),
+    }));
 
     return {
       parkingLotId,
@@ -3823,14 +4011,22 @@ class SecurityService {
       ) {
         throw new AppError('Exit time must be later than entry time.', 400, 'INVALID_TIME_RANGE');
       }
-      duration = Math.max(0.5, Math.round(((scheduledExitTime.getTime() - scheduledEntryTime.getTime()) / (1000 * 60 * 60)) * 10) / 10);
+      duration = Math.max(
+        0.5,
+        Math.round(
+          ((scheduledExitTime.getTime() - scheduledEntryTime.getTime()) / (1000 * 60 * 60)) * 10,
+        ) / 10,
+      );
     } else {
       duration = Math.min(72, Math.max(0.5, Number(params.durationHours) || 1));
       scheduledEntryTime = new Date();
       scheduledExitTime = new Date(scheduledEntryTime.getTime() + duration * 60 * 60 * 1000);
     }
 
-    const lot = await (ParkingLotModel as mongoose.Model<ParkingLot>).findById(parkingLotId).lean().exec();
+    const lot = await (ParkingLotModel as mongoose.Model<ParkingLot>)
+      .findById(parkingLotId)
+      .lean()
+      .exec();
     if (!lot) {
       throw new AppError('Parking facility not found.', 404, 'FACILITY_NOT_FOUND');
     }
@@ -3888,7 +4084,9 @@ class SecurityService {
    * Validates explicit physical cash collection, allocates eligible slot,
    * marks slot Reserved, confirms booking, generates QR and printable receipt payload.
    */
-  public async createWalkInBooking(params: CreateWalkInBookingInput): Promise<WalkInBookingConfirmation> {
+  public async createWalkInBooking(
+    params: CreateWalkInBookingInput,
+  ): Promise<WalkInBookingConfirmation> {
     const {
       staffUserId,
       parkingLotId,
@@ -3950,13 +4148,21 @@ class SecurityService {
 
     const cleanMobile = (customerMobile || '').replace(/\D/g, '').slice(-10);
     if (cleanMobile.length !== 10) {
-      throw new AppError('A valid 10-digit Indian mobile number is required.', 400, 'INVALID_MOBILE');
+      throw new AppError(
+        'A valid 10-digit Indian mobile number is required.',
+        400,
+        'INVALID_MOBILE',
+      );
     }
     const formattedMobile = `+91${cleanMobile}`;
 
     const cleanVehicleNumber = (vehicleNumber || '').replace(/[\s-]/g, '').toUpperCase();
     if (!cleanVehicleNumber || cleanVehicleNumber.length < 5) {
-      throw new AppError('A valid vehicle registration number is required.', 400, 'INVALID_VEHICLE_NUMBER');
+      throw new AppError(
+        'A valid vehicle registration number is required.',
+        400,
+        'INVALID_VEHICLE_NUMBER',
+      );
     }
 
     const lot = await (ParkingLotModel as mongoose.Model<ParkingLot>).findById(parkingLotId).exec();
@@ -3965,9 +4171,11 @@ class SecurityService {
     }
 
     // 5. Customer resolution (Find or create Customer User)
-    let customerUser = await (UserModel as mongoose.Model<User>).findOne({
-      mobileNumber: formattedMobile,
-    }).exec();
+    let customerUser = await (UserModel as mongoose.Model<User>)
+      .findOne({
+        mobileNumber: formattedMobile,
+      })
+      .exec();
 
     if (!customerUser) {
       const customerRole = await (RoleModel as any).findOne({ roleCode: 'CUSTOMER' }).exec();
@@ -3975,7 +4183,8 @@ class SecurityService {
         throw new AppError('Customer role master record not found.', 500, 'ROLE_NOT_FOUND');
       }
 
-      const generatedEmail = customerEmail?.trim().toLowerCase() || `walkin.${cleanMobile}@customer.parkease.in`;
+      const generatedEmail =
+        customerEmail?.trim().toLowerCase() || `walkin.${cleanMobile}@customer.parkease.in`;
 
       customerUser = await (UserModel as mongoose.Model<User>).create({
         fullName: trimmedName,
@@ -3989,9 +4198,11 @@ class SecurityService {
     }
 
     // 6. Vehicle resolution (Find or create Vehicle)
-    let vehicle = await (VehicleModel as mongoose.Model<Vehicle>).findOne({
-      vehicleNumber: cleanVehicleNumber,
-    }).exec();
+    let vehicle = await (VehicleModel as mongoose.Model<Vehicle>)
+      .findOne({
+        vehicleNumber: cleanVehicleNumber,
+      })
+      .exec();
 
     if (vehicle) {
       if (vehicle.customerId.toString() !== customerUser._id.toString()) {
@@ -4002,10 +4213,12 @@ class SecurityService {
         );
       }
 
-      const activeBooking = await (BookingModel as mongoose.Model<Booking>).findOne({
-        vehicleId: vehicle._id,
-        bookingStatus: { $in: ['Confirmed', 'Active', 'Overstay'] },
-      }).exec();
+      const activeBooking = await (BookingModel as mongoose.Model<Booking>)
+        .findOne({
+          vehicleId: vehicle._id,
+          bookingStatus: { $in: ['Confirmed', 'Active', 'Overstay'] },
+        })
+        .exec();
 
       if (activeBooking) {
         throw new AppError(
@@ -4016,9 +4229,9 @@ class SecurityService {
       }
     }
 
-    const mappedVehicleType = (['Bike', 'Car', 'SUV', 'EV'].includes(vehicleType)
-      ? vehicleType
-      : 'Car') as 'Bike' | 'Car' | 'SUV' | 'EV';
+    const mappedVehicleType = (
+      ['Bike', 'Car', 'SUV', 'EV'].includes(vehicleType) ? vehicleType : 'Car'
+    ) as 'Bike' | 'Car' | 'SUV' | 'EV';
 
     if (!vehicle) {
       vehicle = await (VehicleModel as any).create({
@@ -4038,28 +4251,46 @@ class SecurityService {
 
     if (slotSelectionMode === 'MANUAL') {
       if (!slotId || !mongoose.isValidObjectId(slotId)) {
-        throw new AppError('Valid slot selection is required in manual selection mode.', 400, 'SLOT_REQUIRED');
+        throw new AppError(
+          'Valid slot selection is required in manual selection mode.',
+          400,
+          'SLOT_REQUIRED',
+        );
       }
 
       const requestedSlot = await (ParkingSlotModel as any).findById(slotId).exec();
       if (!requestedSlot || requestedSlot.parkingLotId.toString() !== parkingLotId) {
-        throw new AppError('Selected slot does not belong to this parking facility.', 400, 'INVALID_SLOT');
+        throw new AppError(
+          'Selected slot does not belong to this parking facility.',
+          400,
+          'INVALID_SLOT',
+        );
       }
       if (requestedSlot.slotStatus === 'Under Maintenance') {
-        throw new AppError('Selected slot is currently under maintenance.', 409, 'SLOT_UNDER_MAINTENANCE');
+        throw new AppError(
+          'Selected slot is currently under maintenance.',
+          409,
+          'SLOT_UNDER_MAINTENANCE',
+        );
       }
 
       // Conflict check
-      const conflict = await (BookingModel as mongoose.Model<Booking>).findOne({
-        parkingLotId: lot._id,
-        currentSlotId: requestedSlot._id,
-        bookingStatus: { $in: ['Confirmed', 'Active', 'Overstay'] },
-        scheduledEntryTime: { $lt: exitDate },
-        scheduledExitTime: { $gt: entryDate },
-      }).exec();
+      const conflict = await (BookingModel as mongoose.Model<Booking>)
+        .findOne({
+          parkingLotId: lot._id,
+          currentSlotId: requestedSlot._id,
+          bookingStatus: { $in: ['Confirmed', 'Active', 'Overstay'] },
+          scheduledEntryTime: { $lt: exitDate },
+          scheduledExitTime: { $gt: entryDate },
+        })
+        .exec();
 
       if (conflict) {
-        throw new AppError('Selected slot is already reserved or occupied for this time window.', 409, 'SLOT_UNAVAILABLE');
+        throw new AppError(
+          'Selected slot is already reserved or occupied for this time window.',
+          409,
+          'SLOT_UNAVAILABLE',
+        );
       }
 
       // Check overflow allocation rule: Regular slots must be prioritized first
@@ -4122,12 +4353,22 @@ class SecurityService {
       });
 
       if (!available.recommendedSlot) {
-        throw new AppError('No eligible parking bays are currently available for this vehicle type.', 409, 'NO_SLOTS_AVAILABLE');
+        throw new AppError(
+          'No eligible parking bays are currently available for this vehicle type.',
+          409,
+          'NO_SLOTS_AVAILABLE',
+        );
       }
 
-      targetSlot = await (ParkingSlotModel as any).findById(available.recommendedSlot.slotId).exec();
+      targetSlot = await (ParkingSlotModel as any)
+        .findById(available.recommendedSlot.slotId)
+        .exec();
       if (!targetSlot) {
-        throw new AppError('Failed to allocate recommended parking slot.', 500, 'ALLOCATION_FAILED');
+        throw new AppError(
+          'Failed to allocate recommended parking slot.',
+          500,
+          'ALLOCATION_FAILED',
+        );
       }
     }
 
@@ -4136,7 +4377,11 @@ class SecurityService {
     const zone = await (ParkingZoneModel as any).findById(targetSlot.zoneId).exec();
 
     if (!floor || !zone) {
-      throw new AppError('Floor or Zone structure not found for allocated slot.', 500, 'HIERARCHY_ERROR');
+      throw new AppError(
+        'Floor or Zone structure not found for allocated slot.',
+        500,
+        'HIERARCHY_ERROR',
+      );
     }
 
     // 8. Generate Booking & Payment References
@@ -4152,23 +4397,33 @@ class SecurityService {
     try {
       await session.withTransaction(async () => {
         // Double-check conflict inside transaction
-        const slotConflict = await (BookingModel as mongoose.Model<Booking>).findOne({
-          parkingLotId: lot._id,
-          currentSlotId: targetSlot!._id,
-          bookingStatus: { $in: ['Confirmed', 'Active', 'Overstay'] },
-          scheduledEntryTime: { $lt: exitDate },
-          scheduledExitTime: { $gt: entryDate },
-        }).session(session).exec();
+        const slotConflict = await (BookingModel as mongoose.Model<Booking>)
+          .findOne({
+            parkingLotId: lot._id,
+            currentSlotId: targetSlot!._id,
+            bookingStatus: { $in: ['Confirmed', 'Active', 'Overstay'] },
+            scheduledEntryTime: { $lt: exitDate },
+            scheduledExitTime: { $gt: entryDate },
+          })
+          .session(session)
+          .exec();
 
         if (slotConflict) {
-          throw new AppError('Slot conflict detected during atomic allocation. Please retry.', 409, 'SLOT_CONFLICT');
+          throw new AppError(
+            'Slot conflict detected during atomic allocation. Please retry.',
+            409,
+            'SLOT_CONFLICT',
+          );
         }
 
         // Check for active booking on vehicle inside transaction
-        const vehicleActiveBooking = await (BookingModel as mongoose.Model<Booking>).findOne({
-          vehicleId: vehicle!._id,
-          bookingStatus: { $in: ['Confirmed', 'Active', 'Overstay'] },
-        }).session(session).exec();
+        const vehicleActiveBooking = await (BookingModel as mongoose.Model<Booking>)
+          .findOne({
+            vehicleId: vehicle!._id,
+            bookingStatus: { $in: ['Confirmed', 'Active', 'Overstay'] },
+          })
+          .session(session)
+          .exec();
 
         if (vehicleActiveBooking) {
           throw new AppError(
@@ -4307,7 +4562,11 @@ class SecurityService {
     });
 
     // 12. Asynchronous email receipt if customer provided email
-    if (customerEmail && customerEmail.includes('@') && !customerEmail.includes('customer.parkease.in')) {
+    if (
+      customerEmail &&
+      customerEmail.includes('@') &&
+      !customerEmail.includes('customer.parkease.in')
+    ) {
       emailService
         .sendBookingConfirmationEmail({
           to: customerEmail.trim().toLowerCase(),
@@ -4344,7 +4603,8 @@ class SecurityService {
 
     return {
       success: true,
-      message: 'Walk-in cash booking registered. Bay reserved — customer must scan the QR at the entry gate, then at the bay barrier.',
+      message:
+        'Walk-in cash booking registered. Bay reserved — customer must scan the QR at the entry gate, then at the bay barrier.',
       receiptNumber: `REC-${bookingReference}`,
       booking: {
         bookingId: savedBooking!._id.toString(),
@@ -4360,7 +4620,9 @@ class SecurityService {
         platformBookingFee: tariff.platformBookingFee ?? 0,
         totalAmount: tariff.totalAmount,
         gracePeriodMinutes: lot.gracePeriodMinutes ?? 15,
-        createdAt: (savedBooking as any).createdAt ? (savedBooking as any).createdAt.toISOString() : new Date().toISOString(),
+        createdAt: (savedBooking as any).createdAt
+          ? (savedBooking as any).createdAt.toISOString()
+          : new Date().toISOString(),
       },
       customer: {
         customerId: customerUser._id.toString(),
@@ -4423,7 +4685,11 @@ class SecurityService {
     }
 
     if (!additionalMinutes || additionalMinutes <= 0 || additionalMinutes > 720) {
-      throw new AppError('Additional duration must be between 15 and 720 minutes (12 hours).', 400, 'INVALID_DURATION');
+      throw new AppError(
+        'Additional duration must be between 15 and 720 minutes (12 hours).',
+        400,
+        'INVALID_DURATION',
+      );
     }
 
     const booking = await (BookingModel as mongoose.Model<Booking>).findById(bookingId);
@@ -4432,15 +4698,27 @@ class SecurityService {
     }
 
     if (booking.parkingLotId.toString() !== parkingLotId) {
-      throw new AppError('This booking is not assigned to this facility.', 403, 'WRONG_PARKING_LOT');
+      throw new AppError(
+        'This booking is not assigned to this facility.',
+        403,
+        'WRONG_PARKING_LOT',
+      );
     }
 
     if (booking.bookingType !== 'WALK_IN') {
-      throw new AppError('This function is reserved for walk-in bookings. Online bookings must be extended via Customer portal.', 400, 'NOT_A_WALK_IN_BOOKING');
+      throw new AppError(
+        'This function is reserved for walk-in bookings. Online bookings must be extended via Customer portal.',
+        400,
+        'NOT_A_WALK_IN_BOOKING',
+      );
     }
 
     if (booking.bookingStatus !== 'Active') {
-      throw new AppError(`Cannot extend booking with status '${booking.bookingStatus}'. Only Active bookings can be extended.`, 400, 'BOOKING_NOT_ACTIVE');
+      throw new AppError(
+        `Cannot extend booking with status '${booking.bookingStatus}'. Only Active bookings can be extended.`,
+        400,
+        'BOOKING_NOT_ACTIVE',
+      );
     }
 
     const lot = await (ParkingLotModel as mongoose.Model<ParkingLot>).findById(parkingLotId).lean();
@@ -4473,7 +4751,8 @@ class SecurityService {
           additionalMinutes,
           extensionCharge: 0,
           ratePerHour: booking.parkingRateAtBooking || (lot as any).hourlyRate || 0,
-          reason: err instanceof Error ? err.message : 'Extension exceeds facility operating hours.',
+          reason:
+            err instanceof Error ? err.message : 'Extension exceeds facility operating hours.',
         };
       }
     }
@@ -4481,7 +4760,9 @@ class SecurityService {
     // Check slot conflict with next booking
     const slotId = booking.currentSlotId;
     const exitGracePeriod = booking.gracePeriodMinutes || lot.gracePeriodMinutes || 15;
-    const requiredSlotFreeUntil = new Date(proposedExitTime.getTime() + exitGracePeriod * 60 * 1000);
+    const requiredSlotFreeUntil = new Date(
+      proposedExitTime.getTime() + exitGracePeriod * 60 * 1000,
+    );
 
     const conflictingBooking = await (BookingModel as mongoose.Model<Booking>).findOne({
       _id: { $ne: booking._id },
@@ -4501,7 +4782,8 @@ class SecurityService {
         additionalMinutes,
         extensionCharge: 0,
         ratePerHour: booking.parkingRateAtBooking || (lot as any).hourlyRate || 0,
-        reason: 'This parking bay is already booked by another customer immediately following this session.',
+        reason:
+          'This parking bay is already booked by another customer immediately following this session.',
       };
     }
 
@@ -4548,7 +4830,11 @@ class SecurityService {
     await this.assertStaffLotAssignment(staffUserId, parkingLotId);
 
     if (!confirmCashReceived) {
-      throw new AppError('Explicit confirmation of cash collection is required.', 400, 'CASH_NOT_CONFIRMED');
+      throw new AppError(
+        'Explicit confirmation of cash collection is required.',
+        400,
+        'CASH_NOT_CONFIRMED',
+      );
     }
 
     const quote = await this.getWalkInExtensionQuote({
@@ -4559,7 +4845,11 @@ class SecurityService {
     });
 
     if (!quote.eligible) {
-      throw new AppError(quote.reason || 'Booking extension is not eligible.', 400, 'EXTENSION_INELIGIBLE');
+      throw new AppError(
+        quote.reason || 'Booking extension is not eligible.',
+        400,
+        'EXTENSION_INELIGIBLE',
+      );
     }
 
     if (amountCollected !== quote.extensionCharge) {
@@ -4587,9 +4877,13 @@ class SecurityService {
 
         // Re-check conflict inside transaction
         const currentExitTime = new Date(booking.scheduledExitTime);
-        const proposedExitTime = new Date(currentExitTime.getTime() + additionalMinutes * 60 * 1000);
+        const proposedExitTime = new Date(
+          currentExitTime.getTime() + additionalMinutes * 60 * 1000,
+        );
         const exitGracePeriod = booking.gracePeriodMinutes || 15;
-        const requiredSlotFreeUntil = new Date(proposedExitTime.getTime() + exitGracePeriod * 60 * 1000);
+        const requiredSlotFreeUntil = new Date(
+          proposedExitTime.getTime() + exitGracePeriod * 60 * 1000,
+        );
 
         const conflictingBooking = await (BookingModel as mongoose.Model<Booking>)
           .findOne({
@@ -4603,7 +4897,11 @@ class SecurityService {
           .exec();
 
         if (conflictingBooking) {
-          throw new AppError('Bay has just been reserved by another driver. Extension cannot be completed.', 409, 'SLOT_CONFLICT');
+          throw new AppError(
+            'Bay has just been reserved by another driver. Extension cannot be completed.',
+            409,
+            'SLOT_CONFLICT',
+          );
         }
 
         const lot = await (ParkingLotModel as mongoose.Model<ParkingLot>)
@@ -4831,48 +5129,87 @@ class SecurityService {
     const limit = Math.min(50, Math.max(1, Number(params.limit) || 10));
     const skip = (page - 1) * limit;
 
-    const [rawIncidents, filteredTotal, totalCount, openCount, underInvestigationCount, resolvedCount, closedCount, criticalCount] =
-      await Promise.all([
-        (IncidentModel as mongoose.Model<Incident>)
-          .find(filter)
-          .sort({ createdAt: -1 })
-          .skip(skip)
-          .limit(limit)
-          .populate('reportedBy', 'fullName email')
-          .populate('parkingLotId', 'parkingName address')
-          .populate('bookingId', 'bookingReference scheduledEntryTime scheduledExitTime bookingStatus')
-          .populate('vehicleId', 'vehicleNumber vehicleType vehicleBrand vehicleModel')
-          .populate('customerId', 'fullName mobileNumber email')
-          .lean()
-          .exec(),
-        (IncidentModel as mongoose.Model<Incident>).countDocuments(filter).exec(),
-        (IncidentModel as mongoose.Model<Incident>).countDocuments({ parkingLotId: lotObjectId }).exec(),
-        (IncidentModel as mongoose.Model<Incident>).countDocuments({ parkingLotId: lotObjectId, incidentStatus: 'Open' }).exec(),
-        (IncidentModel as mongoose.Model<Incident>).countDocuments({ parkingLotId: lotObjectId, incidentStatus: 'Under Investigation' }).exec(),
-        (IncidentModel as mongoose.Model<Incident>).countDocuments({ parkingLotId: lotObjectId, incidentStatus: 'Resolved' }).exec(),
-        (IncidentModel as mongoose.Model<Incident>).countDocuments({ parkingLotId: lotObjectId, incidentStatus: 'Closed' }).exec(),
-        (IncidentModel as mongoose.Model<Incident>).countDocuments({
+    const [
+      rawIncidents,
+      filteredTotal,
+      totalCount,
+      openCount,
+      underInvestigationCount,
+      resolvedCount,
+      closedCount,
+      criticalCount,
+    ] = await Promise.all([
+      (IncidentModel as mongoose.Model<Incident>)
+        .find(filter)
+        .sort({ createdAt: -1 })
+        .skip(skip)
+        .limit(limit)
+        .populate('reportedBy', 'fullName email')
+        .populate('parkingLotId', 'parkingName address')
+        .populate(
+          'bookingId',
+          'bookingReference scheduledEntryTime scheduledExitTime bookingStatus',
+        )
+        .populate('vehicleId', 'vehicleNumber vehicleType vehicleBrand vehicleModel')
+        .populate('customerId', 'fullName mobileNumber email')
+        .lean()
+        .exec(),
+      (IncidentModel as mongoose.Model<Incident>).countDocuments(filter).exec(),
+      (IncidentModel as mongoose.Model<Incident>)
+        .countDocuments({ parkingLotId: lotObjectId })
+        .exec(),
+      (IncidentModel as mongoose.Model<Incident>)
+        .countDocuments({ parkingLotId: lotObjectId, incidentStatus: 'Open' })
+        .exec(),
+      (IncidentModel as mongoose.Model<Incident>)
+        .countDocuments({ parkingLotId: lotObjectId, incidentStatus: 'Under Investigation' })
+        .exec(),
+      (IncidentModel as mongoose.Model<Incident>)
+        .countDocuments({ parkingLotId: lotObjectId, incidentStatus: 'Resolved' })
+        .exec(),
+      (IncidentModel as mongoose.Model<Incident>)
+        .countDocuments({ parkingLotId: lotObjectId, incidentStatus: 'Closed' })
+        .exec(),
+      (IncidentModel as mongoose.Model<Incident>)
+        .countDocuments({
           parkingLotId: lotObjectId,
           severity: 'Critical',
           incidentStatus: { $in: ['Open', 'Under Investigation'] },
-        }).exec(),
-      ]);
+        })
+        .exec(),
+    ]);
 
     const incidents: SecurityIncidentItem[] = rawIncidents.map((inc: any) => ({
       _id: inc._id.toString(),
       incidentReference: inc.incidentReference,
-      parkingLotId: inc.parkingLotId?._id ? inc.parkingLotId._id.toString() : inc.parkingLotId?.toString() || parkingLotId,
+      parkingLotId: inc.parkingLotId?._id
+        ? inc.parkingLotId._id.toString()
+        : inc.parkingLotId?.toString() || parkingLotId,
       parkingName: inc.parkingLotId?.parkingName || 'Assigned Parking Facility',
-      bookingId: inc.bookingId?._id ? inc.bookingId._id.toString() : inc.bookingId ? inc.bookingId.toString() : null,
+      bookingId: inc.bookingId?._id
+        ? inc.bookingId._id.toString()
+        : inc.bookingId
+          ? inc.bookingId.toString()
+          : null,
       bookingReference: inc.bookingId?.bookingReference || null,
-      vehicleId: inc.vehicleId?._id ? inc.vehicleId._id.toString() : inc.vehicleId ? inc.vehicleId.toString() : null,
+      vehicleId: inc.vehicleId?._id
+        ? inc.vehicleId._id.toString()
+        : inc.vehicleId
+          ? inc.vehicleId.toString()
+          : null,
       vehicleNumber: inc.vehicleId?.vehicleNumber || null,
       vehicleType: inc.vehicleId?.vehicleType || null,
-      customerId: inc.customerId?._id ? inc.customerId._id.toString() : inc.customerId ? inc.customerId.toString() : null,
+      customerId: inc.customerId?._id
+        ? inc.customerId._id.toString()
+        : inc.customerId
+          ? inc.customerId.toString()
+          : null,
       customerName: inc.customerId?.fullName || null,
       customerMobile: inc.customerId?.mobileNumber || null,
       reportedBy: {
-        userId: inc.reportedBy?._id ? inc.reportedBy._id.toString() : (inc.reportedBy?.toString() || staffUserId),
+        userId: inc.reportedBy?._id
+          ? inc.reportedBy._id.toString()
+          : inc.reportedBy?.toString() || staffUserId,
         fullName: inc.reportedBy?.fullName || 'Security Staff',
         role: 'SECURITY',
       },
@@ -4948,7 +5285,9 @@ class SecurityService {
       throw new AppError('Incident report not found.', 404, 'INCIDENT_NOT_FOUND');
     }
 
-    const lotId = inc.parkingLotId?._id ? inc.parkingLotId._id.toString() : inc.parkingLotId.toString();
+    const lotId = inc.parkingLotId?._id
+      ? inc.parkingLotId._id.toString()
+      : inc.parkingLotId.toString();
     await this.assertStaffLotAssignment(staffUserId, lotId);
 
     return {
@@ -4956,16 +5295,30 @@ class SecurityService {
       incidentReference: inc.incidentReference,
       parkingLotId: lotId,
       parkingName: inc.parkingLotId?.parkingName || 'Assigned Parking Facility',
-      bookingId: inc.bookingId?._id ? inc.bookingId._id.toString() : inc.bookingId ? inc.bookingId.toString() : null,
+      bookingId: inc.bookingId?._id
+        ? inc.bookingId._id.toString()
+        : inc.bookingId
+          ? inc.bookingId.toString()
+          : null,
       bookingReference: inc.bookingId?.bookingReference || null,
-      vehicleId: inc.vehicleId?._id ? inc.vehicleId._id.toString() : inc.vehicleId ? inc.vehicleId.toString() : null,
+      vehicleId: inc.vehicleId?._id
+        ? inc.vehicleId._id.toString()
+        : inc.vehicleId
+          ? inc.vehicleId.toString()
+          : null,
       vehicleNumber: inc.vehicleId?.vehicleNumber || null,
       vehicleType: inc.vehicleId?.vehicleType || null,
-      customerId: inc.customerId?._id ? inc.customerId._id.toString() : inc.customerId ? inc.customerId.toString() : null,
+      customerId: inc.customerId?._id
+        ? inc.customerId._id.toString()
+        : inc.customerId
+          ? inc.customerId.toString()
+          : null,
       customerName: inc.customerId?.fullName || null,
       customerMobile: inc.customerId?.mobileNumber || null,
       reportedBy: {
-        userId: inc.reportedBy?._id ? inc.reportedBy._id.toString() : (inc.reportedBy?.toString() || staffUserId),
+        userId: inc.reportedBy?._id
+          ? inc.reportedBy._id.toString()
+          : inc.reportedBy?.toString() || staffUserId,
         fullName: inc.reportedBy?.fullName || 'Security Staff',
         role: 'SECURITY',
       },
@@ -5000,7 +5353,18 @@ class SecurityService {
    * Creates a new incident report for the active assigned parking facility.
    */
   public async createIncident(params: CreateIncidentInput): Promise<SecurityIncidentItem> {
-    const { staffUserId, parkingLotId, title, description, incidentType, severity, vehicleNumber, bookingReference, attachments, location } = params;
+    const {
+      staffUserId,
+      parkingLotId,
+      title,
+      description,
+      incidentType,
+      severity,
+      vehicleNumber,
+      bookingReference,
+      attachments,
+      location,
+    } = params;
 
     await this.assertStaffLotAssignment(staffUserId, parkingLotId);
 
@@ -5011,12 +5375,20 @@ class SecurityService {
 
     const cleanTitle = (title || '').trim();
     if (cleanTitle.length < 3 || cleanTitle.length > 100) {
-      throw new AppError('Incident title must be between 3 and 100 characters.', 400, 'INVALID_TITLE');
+      throw new AppError(
+        'Incident title must be between 3 and 100 characters.',
+        400,
+        'INVALID_TITLE',
+      );
     }
 
     const cleanDescription = (description || '').trim();
     if (cleanDescription.length < 5 || cleanDescription.length > 2000) {
-      throw new AppError('Incident description must be between 5 and 2000 characters.', 400, 'INVALID_DESCRIPTION');
+      throw new AppError(
+        'Incident description must be between 5 and 2000 characters.',
+        400,
+        'INVALID_DESCRIPTION',
+      );
     }
 
     const allowedTypes = [
@@ -5037,11 +5409,15 @@ class SecurityService {
     ];
 
     if (!allowedTypes.includes(incidentType)) {
-      throw new AppError(`Invalid incident type. Must be one of: ${allowedTypes.join(', ')}`, 400, 'INVALID_INCIDENT_TYPE');
+      throw new AppError(
+        `Invalid incident type. Must be one of: ${allowedTypes.join(', ')}`,
+        400,
+        'INVALID_INCIDENT_TYPE',
+      );
     }
 
     const allowedSeverities = ['Low', 'Medium', 'High', 'Critical'];
-    const chosenSeverity = (severity && allowedSeverities.includes(severity)) ? severity : 'Medium';
+    const chosenSeverity = severity && allowedSeverities.includes(severity) ? severity : 'Medium';
 
     let matchedVehicle: any = null;
     let matchedBooking: any = null;
@@ -5049,25 +5425,35 @@ class SecurityService {
 
     if (vehicleNumber && vehicleNumber.trim().length > 0) {
       const cleanVNum = vehicleNumber.replace(/[\s-]/g, '').toUpperCase();
-      matchedVehicle = await (VehicleModel as mongoose.Model<Vehicle>).findOne({ vehicleNumber: cleanVNum }).exec();
+      matchedVehicle = await (VehicleModel as mongoose.Model<Vehicle>)
+        .findOne({ vehicleNumber: cleanVNum })
+        .exec();
       if (matchedVehicle && matchedVehicle.customerId) {
-        matchedCustomer = await (UserModel as mongoose.Model<User>).findById(matchedVehicle.customerId).exec();
+        matchedCustomer = await (UserModel as mongoose.Model<User>)
+          .findById(matchedVehicle.customerId)
+          .exec();
       }
     }
 
     if (bookingReference && bookingReference.trim().length > 0) {
       const cleanBRef = bookingReference.trim().toUpperCase();
-      matchedBooking = await (BookingModel as mongoose.Model<Booking>).findOne({
-        parkingLotId: new mongoose.Types.ObjectId(parkingLotId),
-        bookingReference: cleanBRef,
-      }).exec();
+      matchedBooking = await (BookingModel as mongoose.Model<Booking>)
+        .findOne({
+          parkingLotId: new mongoose.Types.ObjectId(parkingLotId),
+          bookingReference: cleanBRef,
+        })
+        .exec();
 
       if (matchedBooking) {
         if (!matchedCustomer && matchedBooking.customerId) {
-          matchedCustomer = await (UserModel as mongoose.Model<User>).findById(matchedBooking.customerId).exec();
+          matchedCustomer = await (UserModel as mongoose.Model<User>)
+            .findById(matchedBooking.customerId)
+            .exec();
         }
         if (!matchedVehicle && matchedBooking.vehicleId) {
-          matchedVehicle = await (VehicleModel as mongoose.Model<Vehicle>).findById(matchedBooking.vehicleId).exec();
+          matchedVehicle = await (VehicleModel as mongoose.Model<Vehicle>)
+            .findById(matchedBooking.vehicleId)
+            .exec();
         }
       }
     }
@@ -5105,7 +5491,10 @@ class SecurityService {
 
     // Notify Parking Owner
     try {
-      const lot = await (ParkingLotModel as any).findById(parkingLotId).select('ownerId parkingName').lean();
+      const lot = await (ParkingLotModel as any)
+        .findById(parkingLotId)
+        .select('ownerId parkingName')
+        .lean();
       if (lot && lot.ownerId) {
         const notif = await (NotificationModel as any).create({
           notificationReference: `NOTIF-${Date.now()}-${crypto.randomBytes(3).toString('hex').toUpperCase()}`,
@@ -5115,7 +5504,8 @@ class SecurityService {
           eventType: 'INCIDENT_REPORTED',
           title: `New Incident: ${cleanTitle}`,
           message: `Security staff reported incident ${incidentReference} (${chosenSeverity} severity) at ${lot.parkingName}.`,
-          priority: chosenSeverity === 'Critical' || chosenSeverity === 'High' ? 'Critical' : 'High',
+          priority:
+            chosenSeverity === 'Critical' || chosenSeverity === 'High' ? 'Critical' : 'High',
           actionUrl: `/owner/incidents`,
           metadata: { incidentId: createdDoc._id.toString(), incidentReference, parkingLotId },
         });
@@ -5148,7 +5538,9 @@ class SecurityService {
    * Updates an incident status (e.g. Open -> Resolved -> Closed), adds resolution notes,
    * records audit log, and emits socket notification.
    */
-  public async updateIncidentStatus(params: UpdateIncidentStatusInput): Promise<SecurityIncidentItem> {
+  public async updateIncidentStatus(
+    params: UpdateIncidentStatusInput,
+  ): Promise<SecurityIncidentItem> {
     let { staffUserId, incidentId, status, resolutionNotes } = params;
 
     if (!incidentId || !mongoose.isValidObjectId(incidentId)) {
@@ -5161,7 +5553,11 @@ class SecurityService {
 
     const allowedStatuses = ['Open', 'Under Investigation', 'Resolved', 'Closed'];
     if (!allowedStatuses.includes(status)) {
-      throw new AppError(`Invalid status. Must be one of: ${allowedStatuses.join(', ')}`, 400, 'INVALID_STATUS');
+      throw new AppError(
+        `Invalid status. Must be one of: ${allowedStatuses.join(', ')}`,
+        400,
+        'INVALID_STATUS',
+      );
     }
 
     const inc = await (IncidentModel as mongoose.Model<Incident>).findById(incidentId).exec();
@@ -5180,15 +5576,27 @@ class SecurityService {
     const prevStatus = inc.incidentStatus;
 
     if (prevStatus === 'Closed') {
-      throw new AppError('Closed incidents are historically finalized and cannot be modified.', 400, 'INCIDENT_ALREADY_CLOSED');
+      throw new AppError(
+        'Closed incidents are historically finalized and cannot be modified.',
+        400,
+        'INCIDENT_ALREADY_CLOSED',
+      );
     }
 
     if (status === 'Closed' && prevStatus !== 'Resolved') {
-      throw new AppError('An incident must be marked Resolved before it can be Closed.', 400, 'CANNOT_CLOSE_UNRESOLVED');
+      throw new AppError(
+        'An incident must be marked Resolved before it can be Closed.',
+        400,
+        'CANNOT_CLOSE_UNRESOLVED',
+      );
     }
 
     // Provide seamless default note if security taps directly to resolve
-    if (status === 'Resolved' && (!resolutionNotes || resolutionNotes.trim().length === 0) && !inc.resolutionNotes) {
+    if (
+      status === 'Resolved' &&
+      (!resolutionNotes || resolutionNotes.trim().length === 0) &&
+      !inc.resolutionNotes
+    ) {
       resolutionNotes = 'Resolved by on-site security staff.';
     }
 
@@ -5221,7 +5629,10 @@ class SecurityService {
 
     // Notify Parking Owner
     try {
-      const lot = await (ParkingLotModel as any).findById(inc.parkingLotId).select('ownerId parkingName').lean();
+      const lot = await (ParkingLotModel as any)
+        .findById(inc.parkingLotId)
+        .select('ownerId parkingName')
+        .lean();
       if (lot && lot.ownerId) {
         const notif = await (NotificationModel as any).create({
           notificationReference: `NOTIF-${Date.now()}-${crypto.randomBytes(3).toString('hex').toUpperCase()}`,
@@ -5233,7 +5644,11 @@ class SecurityService {
           message: `Incident status updated to ${status} by security staff ${staffUser.fullName}.`,
           priority: inc.severity === 'Critical' || inc.severity === 'High' ? 'Critical' : 'Normal',
           actionUrl: `/owner/incidents`,
-          metadata: { incidentId: inc._id.toString(), incidentReference: inc.incidentReference, parkingLotId: lotId },
+          metadata: {
+            incidentId: inc._id.toString(),
+            incidentReference: inc.incidentReference,
+            parkingLotId: lotId,
+          },
         });
         emitNewNotification(lot.ownerId.toString(), notif);
       }
@@ -5280,7 +5695,11 @@ class SecurityService {
 
     const cleanMessage = (message || '').trim();
     if (cleanMessage.length < 1 || cleanMessage.length > 2000) {
-      throw new AppError('Response message must be between 1 and 2000 characters.', 400, 'INVALID_MESSAGE');
+      throw new AppError(
+        'Response message must be between 1 and 2000 characters.',
+        400,
+        'INVALID_MESSAGE',
+      );
     }
 
     const inc = await (IncidentModel as any).findById(incidentId).exec();
@@ -5292,7 +5711,11 @@ class SecurityService {
     await this.assertStaffLotAssignment(staffUserId, lotId);
 
     if (inc.incidentStatus === 'Closed') {
-      throw new AppError('Cannot add response to a closed incident.', 400, 'INCIDENT_ALREADY_CLOSED');
+      throw new AppError(
+        'Cannot add response to a closed incident.',
+        400,
+        'INCIDENT_ALREADY_CLOSED',
+      );
     }
 
     const staffUser = await (UserModel as mongoose.Model<User>).findById(staffUserId).lean().exec();
@@ -5331,7 +5754,10 @@ class SecurityService {
 
     // Notify Parking Lot Owner
     try {
-      const lot = await (ParkingLotModel as any).findById(inc.parkingLotId).select('ownerId parkingName').lean();
+      const lot = await (ParkingLotModel as any)
+        .findById(inc.parkingLotId)
+        .select('ownerId parkingName')
+        .lean();
       if (lot && lot.ownerId) {
         const notif = await (NotificationModel as any).create({
           notificationReference: `NOTIF-${Date.now()}-${crypto.randomBytes(3).toString('hex').toUpperCase()}`,
@@ -5343,7 +5769,11 @@ class SecurityService {
           message: `Security staff ${staffUser.fullName} responded: "${cleanMessage.slice(0, 100)}..."`,
           priority: 'Normal',
           actionUrl: `/owner/incidents`,
-          metadata: { incidentId: inc._id.toString(), incidentReference: inc.incidentReference, parkingLotId: lotId },
+          metadata: {
+            incidentId: inc._id.toString(),
+            incidentReference: inc.incidentReference,
+            parkingLotId: lotId,
+          },
         });
         emitNewNotification(lot.ownerId.toString(), notif);
       }
@@ -5469,7 +5899,9 @@ class SecurityService {
         (UserModel as mongoose.Model<User>)
           .find({ $or: [{ fullName: sRegex }, { mobileNumber: sRegex }] })
           .distinct('_id'),
-        (BookingModel as mongoose.Model<Booking>).find({ bookingReference: sRegex }).distinct('_id'),
+        (BookingModel as mongoose.Model<Booking>)
+          .find({ bookingReference: sRegex })
+          .distinct('_id'),
       ]);
 
       const searchConditions: any[] = [
@@ -5492,40 +5924,51 @@ class SecurityService {
     const limitNum = Math.min(100, Math.max(1, Number(limit) || 15));
     const skip = (pageNum - 1) * limitNum;
 
-    const [logs, totalFilteredCount, totalFacilityRecords, vehiclesInsideCount, completedExitsCount, deniedAttemptsCount] =
-      await Promise.all([
-        (VehicleMovementLogModel as any)
-          .find(filterQuery)
-          .populate('bookingId', 'bookingReference bookingStatus bookingType scheduledEntryTime scheduledExitTime actualEntryTime actualExitTime')
-          .populate('customerId', 'fullName email mobileNumber')
-          .populate('vehicleId', 'vehicleNumber vehicleType vehicleBrand vehicleModel vehicleColor')
-          .populate('parkingLotId', 'parkingName')
-          .populate('floorId', 'floorName floorNumber')
-          .populate('zoneId', 'zoneCode zoneName')
-          .populate('slotId', 'slotNumber slotLabel slotType')
-          .populate('verifiedBy', 'fullName email employeeId')
-          .populate('exitVerifiedBy', 'fullName email employeeId')
-          .sort({ entryTime: -1, createdAt: -1 })
-          .skip(skip)
-          .limit(limitNum)
-          .lean()
-          .exec(),
-        (VehicleMovementLogModel as mongoose.Model<VehicleMovementLog>).countDocuments(filterQuery),
-        (VehicleMovementLogModel as mongoose.Model<VehicleMovementLog>).countDocuments({ parkingLotId: lotObjectId }),
-        (VehicleMovementLogModel as mongoose.Model<VehicleMovementLog>).countDocuments({
-          parkingLotId: lotObjectId,
-          movementStatus: { $in: ['Vehicle Inside', 'Overstayed'] },
-          exitTime: null,
-        }),
-        (VehicleMovementLogModel as mongoose.Model<VehicleMovementLog>).countDocuments({
-          parkingLotId: lotObjectId,
-          exitTime: { $ne: null },
-        }),
-        (VehicleMovementLogModel as mongoose.Model<VehicleMovementLog>).countDocuments({
-          parkingLotId: lotObjectId,
-          $or: [{ movementStatus: 'Cancelled' }, { remarks: { $regex: /denied/i } }],
-        }),
-      ]);
+    const [
+      logs,
+      totalFilteredCount,
+      totalFacilityRecords,
+      vehiclesInsideCount,
+      completedExitsCount,
+      deniedAttemptsCount,
+    ] = await Promise.all([
+      (VehicleMovementLogModel as any)
+        .find(filterQuery)
+        .populate(
+          'bookingId',
+          'bookingReference bookingStatus bookingType scheduledEntryTime scheduledExitTime actualEntryTime actualExitTime',
+        )
+        .populate('customerId', 'fullName email mobileNumber')
+        .populate('vehicleId', 'vehicleNumber vehicleType vehicleBrand vehicleModel vehicleColor')
+        .populate('parkingLotId', 'parkingName')
+        .populate('floorId', 'floorName floorNumber')
+        .populate('zoneId', 'zoneCode zoneName')
+        .populate('slotId', 'slotNumber slotLabel slotType')
+        .populate('verifiedBy', 'fullName email employeeId')
+        .populate('exitVerifiedBy', 'fullName email employeeId')
+        .sort({ entryTime: -1, createdAt: -1 })
+        .skip(skip)
+        .limit(limitNum)
+        .lean()
+        .exec(),
+      (VehicleMovementLogModel as mongoose.Model<VehicleMovementLog>).countDocuments(filterQuery),
+      (VehicleMovementLogModel as mongoose.Model<VehicleMovementLog>).countDocuments({
+        parkingLotId: lotObjectId,
+      }),
+      (VehicleMovementLogModel as mongoose.Model<VehicleMovementLog>).countDocuments({
+        parkingLotId: lotObjectId,
+        movementStatus: { $in: ['Vehicle Inside', 'Overstayed'] },
+        exitTime: null,
+      }),
+      (VehicleMovementLogModel as mongoose.Model<VehicleMovementLog>).countDocuments({
+        parkingLotId: lotObjectId,
+        exitTime: { $ne: null },
+      }),
+      (VehicleMovementLogModel as mongoose.Model<VehicleMovementLog>).countDocuments({
+        parkingLotId: lotObjectId,
+        $or: [{ movementStatus: 'Cancelled' }, { remarks: { $regex: /denied/i } }],
+      }),
+    ]);
 
     // Distinct staff list for dropdown filter
     const [distinctEntryStaff, distinctExitStaff] = await Promise.all([
@@ -5544,7 +5987,9 @@ class SecurityService {
     const staffDocs =
       staffIdSet.size > 0
         ? await (UserModel as mongoose.Model<User>)
-            .find({ _id: { $in: Array.from(staffIdSet).map((id) => new mongoose.Types.ObjectId(id)) } })
+            .find({
+              _id: { $in: Array.from(staffIdSet).map((id) => new mongoose.Types.ObjectId(id)) },
+            })
             .select('fullName employeeId email')
             .lean()
             .exec()
@@ -5559,7 +6004,10 @@ class SecurityService {
     // Helper functions for mapping
     const resolveMovementType = (log: any): MovementType => {
       const remarks = (log.remarks || '').toLowerCase();
-      if (remarks.includes('entry denied') || (log.movementStatus === 'Cancelled' && remarks.includes('denied'))) {
+      if (
+        remarks.includes('entry denied') ||
+        (log.movementStatus === 'Cancelled' && remarks.includes('denied'))
+      ) {
         return 'Entry Denied';
       }
       if (remarks.includes('exit denied')) {
@@ -5573,7 +6021,10 @@ class SecurityService {
 
     const formatDuration = (stayMins: number, isInside: boolean, entryTime: Date): string => {
       if (isInside) {
-        const elapsedMins = Math.max(0, Math.floor((Date.now() - new Date(entryTime).getTime()) / (60 * 1000)));
+        const elapsedMins = Math.max(
+          0,
+          Math.floor((Date.now() - new Date(entryTime).getTime()) / (60 * 1000)),
+        );
         const h = Math.floor(elapsedMins / 60);
         const m = elapsedMins % 60;
         return `${h}h ${m}m (Inside)`;
@@ -5600,7 +6051,11 @@ class SecurityService {
       const evb = log.exitVerifiedBy as any;
 
       let liveOverstayMins = log.overstayMinutes || bk?.overstayDurationMinutes || 0;
-      if (isInside && bk?.scheduledExitTime && Date.now() > new Date(bk.scheduledExitTime).getTime()) {
+      if (
+        isInside &&
+        bk?.scheduledExitTime &&
+        Date.now() > new Date(bk.scheduledExitTime).getTime()
+      ) {
         liveOverstayMins = Math.max(
           liveOverstayMins,
           Math.ceil((Date.now() - new Date(bk.scheduledExitTime).getTime()) / (60 * 1000)),
@@ -5688,7 +6143,10 @@ class SecurityService {
       .findById(movementLogId)
       .populate('bookingId')
       .populate('customerId', 'fullName email mobileNumber')
-      .populate('vehicleId', 'vehicleNumber vehicleType vehicleBrand vehicleModel vehicleColor fuelType')
+      .populate(
+        'vehicleId',
+        'vehicleNumber vehicleType vehicleBrand vehicleModel vehicleColor fuelType',
+      )
       .populate('parkingLotId', 'parkingName address city state postalCode')
       .populate('floorId', 'floorName floorNumber')
       .populate('zoneId', 'zoneCode zoneName')
@@ -5703,7 +6161,9 @@ class SecurityService {
     }
 
     // Enforce facility assignment access
-    const lotId = log.parkingLotId?._id ? log.parkingLotId._id.toString() : log.parkingLotId.toString();
+    const lotId = log.parkingLotId?._id
+      ? log.parkingLotId._id.toString()
+      : log.parkingLotId.toString();
     await this.assertStaffLotAssignment(staffUserId, lotId);
 
     // Fetch linked timeline & payments
@@ -5728,7 +6188,10 @@ class SecurityService {
 
     const resolveMovementType = (l: any): MovementType => {
       const remarks = (l.remarks || '').toLowerCase();
-      if (remarks.includes('entry denied') || (l.movementStatus === 'Cancelled' && remarks.includes('denied'))) {
+      if (
+        remarks.includes('entry denied') ||
+        (l.movementStatus === 'Cancelled' && remarks.includes('denied'))
+      ) {
         return 'Entry Denied';
       }
       if (remarks.includes('exit denied')) {
@@ -5742,7 +6205,10 @@ class SecurityService {
 
     const formatDuration = (stayMins: number, isInside: boolean, entryTime: Date): string => {
       if (isInside) {
-        const elapsedMins = Math.max(0, Math.floor((Date.now() - new Date(entryTime).getTime()) / (60 * 1000)));
+        const elapsedMins = Math.max(
+          0,
+          Math.floor((Date.now() - new Date(entryTime).getTime()) / (60 * 1000)),
+        );
         const h = Math.floor(elapsedMins / 60);
         const m = elapsedMins % 60;
         return `${h}h ${m}m (Inside)`;
@@ -5949,4 +6415,3 @@ class SecurityService {
 }
 
 export const securityService = new SecurityService();
-

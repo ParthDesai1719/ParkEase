@@ -23,7 +23,9 @@ async function runTests() {
     const timestamp = Date.now();
 
     // 1. Master Roles
-    const securityRole = await RoleModel.findOne({ roleCode: { $in: ['SECURITY', 'SECURITY_STAFF'] } });
+    const securityRole = await RoleModel.findOne({
+      roleCode: { $in: ['SECURITY', 'SECURITY_STAFF'] },
+    });
     const ownerRole = await RoleModel.findOne({ roleCode: { $in: ['OWNER', 'PARKING_OWNER'] } });
 
     if (!securityRole || !ownerRole) {
@@ -141,7 +143,9 @@ async function runTests() {
       exitTime: exitDate.toISOString(),
     });
 
-    console.log(`Calculated Duration: ${tariff.durationHours} hrs, Rate: ₹${tariff.hourlyRate}/hr, Total: ₹${tariff.totalAmount}`);
+    console.log(
+      `Calculated Duration: ${tariff.durationHours} hrs, Rate: ₹${tariff.hourlyRate}/hr, Total: ₹${tariff.totalAmount}`,
+    );
     if (tariff.durationHours !== 2.5) {
       throw new Error(`Expected durationHours to be 2.5, got ${tariff.durationHours}`);
     }
@@ -170,12 +174,18 @@ async function runTests() {
     });
 
     if (walkinBooking.booking.durationHours !== 2.5) {
-      throw new Error(`Expected booking duration to be 2.5 hours, got ${walkinBooking.booking.durationHours}`);
+      throw new Error(
+        `Expected booking duration to be 2.5 hours, got ${walkinBooking.booking.durationHours}`,
+      );
     }
     if (walkinBooking.booking.durationMinutes !== 150) {
-      throw new Error(`Expected booking duration to be 150 minutes, got ${walkinBooking.booking.durationMinutes}`);
+      throw new Error(
+        `Expected booking duration to be 150 minutes, got ${walkinBooking.booking.durationMinutes}`,
+      );
     }
-    console.log('✓ Test 1 Passed: Custom From-To walk-in tariff and booking calculated with exact fractional hours.');
+    console.log(
+      '✓ Test 1 Passed: Custom From-To walk-in tariff and booking calculated with exact fractional hours.',
+    );
 
     // ------------------------------------------------------------------------
     // TEST 2: Create Incident Report with All Specified Fields
@@ -194,7 +204,9 @@ async function runTests() {
       attachments: ['/api/v1/security/incidents/images/scratch1.jpg'],
     });
 
-    console.log(`Created Incident: ${createdIncident.incidentReference}, Type: ${createdIncident.incidentType}, Severity: ${createdIncident.severity}`);
+    console.log(
+      `Created Incident: ${createdIncident.incidentReference}, Type: ${createdIncident.incidentType}, Severity: ${createdIncident.severity}`,
+    );
     if (!createdIncident.incidentReference.startsWith('INC-')) {
       throw new Error('Incident reference format invalid');
     }
@@ -213,7 +225,9 @@ async function runTests() {
     if (!audit) {
       throw new Error('Audit log record for INCIDENT_REPORTED was not found');
     }
-    console.log('✓ Test 2 Passed: Incident created with persistent database document and audit log.');
+    console.log(
+      '✓ Test 2 Passed: Incident created with persistent database document and audit log.',
+    );
 
     // ------------------------------------------------------------------------
     // TEST 3: Strict Facility-Level Access Control Check
@@ -257,14 +271,18 @@ async function runTests() {
       search: 'Barrier',
     });
 
-    console.log(`Incidents Count: ${listResult.incidents.length}, Summary Total: ${listResult.summary.total}, Open: ${listResult.summary.open}`);
+    console.log(
+      `Incidents Count: ${listResult.incidents.length}, Summary Total: ${listResult.summary.total}, Open: ${listResult.summary.open}`,
+    );
     if (listResult.incidents.length === 0) {
       throw new Error('Expected at least 1 matching incident');
     }
     if (listResult.summary.open < 1) {
       throw new Error('KPI summary open count should be >= 1');
     }
-    console.log('✓ Test 4 Passed: Incident query with filters, search, and KPI aggregation succeeded.');
+    console.log(
+      '✓ Test 4 Passed: Incident query with filters, search, and KPI aggregation succeeded.',
+    );
 
     // ------------------------------------------------------------------------
     // TEST 5: Retrieve Full Incident Details with Populated References
@@ -281,7 +299,9 @@ async function runTests() {
     if (!detail.reportedBy || !detail.reportedBy.fullName) {
       throw new Error('Reporter was not populated properly');
     }
-    console.log(`✓ Test 5 Passed: Populated detail retrieved for incident ${detail.incidentReference}.`);
+    console.log(
+      `✓ Test 5 Passed: Populated detail retrieved for incident ${detail.incidentReference}.`,
+    );
 
     // ------------------------------------------------------------------------
     // TEST 6: Status Transitions (Open -> Resolved -> Closed) with Notes
@@ -291,7 +311,8 @@ async function runTests() {
       staffUserId: staff._id.toString(),
       incidentId: createdIncident._id,
       status: 'Resolved',
-      resolutionNotes: 'Driver admitted fault and settled ₹1,500 minor repair fee. Barrier inspected and operational.',
+      resolutionNotes:
+        'Driver admitted fault and settled ₹1,500 minor repair fee. Barrier inspected and operational.',
     });
 
     if (resolvedIncident.incidentStatus !== 'Resolved') {

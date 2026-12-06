@@ -163,12 +163,7 @@ router.patch(
 );
 
 // 14. Authenticated Owner Slot Management & Operational Status
-router.get(
-  '/slots',
-  requireAuth,
-  requireRole('OWNER', 'PARKING_OWNER'),
-  getOwnerSlotsHandler,
-);
+router.get('/slots', requireAuth, requireRole('OWNER', 'PARKING_OWNER'), getOwnerSlotsHandler);
 
 router.get(
   '/slots/:id',
@@ -214,12 +209,7 @@ router.post(
 );
 
 // 16. Authenticated Owner Staff Management
-router.get(
-  '/staff',
-  requireAuth,
-  requireRole('OWNER', 'PARKING_OWNER'),
-  getOwnerStaffHandler,
-);
+router.get('/staff', requireAuth, requireRole('OWNER', 'PARKING_OWNER'), getOwnerStaffHandler);
 
 router.get(
   '/staff/:id',
@@ -307,12 +297,7 @@ router.get(
 // ============================================================================
 // OWNER-03: Reviews & Owner Replies
 // ============================================================================
-router.get(
-  '/reviews',
-  requireAuth,
-  requireRole('OWNER', 'PARKING_OWNER'),
-  getOwnerReviewsHandler,
-);
+router.get('/reviews', requireAuth, requireRole('OWNER', 'PARKING_OWNER'), getOwnerReviewsHandler);
 
 router.post(
   '/reviews/:reviewId/reply',

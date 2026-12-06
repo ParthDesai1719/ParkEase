@@ -12,15 +12,16 @@ import { customerBookingService } from '../services/customerBooking.service.js';
 import { AppError } from '../utils/AppError.js';
 
 export async function getSimulatorFacilities(_req: Request, res: Response): Promise<void> {
-  const lots = await (ParkingLotModel as any).find({
-    $or: [
-      { parkingStatus: { $ne: 'Inactive' } },
-      { parkingStatus: { $exists: false } },
-      { status: 'Active' },
-      { isPublished: true },
-      { isActive: true },
-    ],
-  })
+  const lots = await (ParkingLotModel as any)
+    .find({
+      $or: [
+        { parkingStatus: { $ne: 'Inactive' } },
+        { parkingStatus: { $exists: false } },
+        { status: 'Active' },
+        { isPublished: true },
+        { isActive: true },
+      ],
+    })
     .select('_id parkingName address city location totalCapacity totalSlots availableSlots')
     .sort({ parkingName: 1 })
     .lean()
@@ -53,38 +54,45 @@ export async function getFacilityLayoutAndState(req: Request, res: Response): Pr
   await barrierService.ensureFacilityReaders(parkingLotId);
 
   // Load floors
-  const floors = await (ParkingFloorModel as any).find({ parkingLotId: lotObjectId })
+  const floors = await (ParkingFloorModel as any)
+    .find({ parkingLotId: lotObjectId })
     .sort({ floorNumber: 1 })
     .lean()
     .exec();
 
   // Load published layouts for all floors
-  let layouts = await (ParkingLayoutModel as any).find({
-    parkingLotId: lotObjectId,
-    $or: [{ status: 'Published' }, { isPublished: true }],
-  })
+  let layouts = await (ParkingLayoutModel as any)
+    .find({
+      parkingLotId: lotObjectId,
+      $or: [{ status: 'Published' }, { isPublished: true }],
+    })
     .lean()
     .exec();
 
   if (!layouts || layouts.length === 0) {
-    layouts = await (ParkingLayoutModel as any).find({ parkingLotId: lotObjectId })
-      .lean()
-      .exec();
+    layouts = await (ParkingLayoutModel as any).find({ parkingLotId: lotObjectId }).lean().exec();
   }
 
   // Load official slots with live statuses
-  const slots = await (ParkingSlotModel as any).find({ parkingLotId: lotObjectId })
-    .populate('currentBookingId', 'bookingReference bookingStatus customerId vehicleId scheduledExitTime')
+  const slots = await (ParkingSlotModel as any)
+    .find({ parkingLotId: lotObjectId })
+    .populate(
+      'currentBookingId',
+      'bookingReference bookingStatus customerId vehicleId scheduledExitTime',
+    )
     .sort({ slotNumber: 1 })
     .lean()
     .exec();
 
   // If no visual layout document exists in DB, synthesize one for each floor from its slots & gates
   if ((!layouts || layouts.length === 0) && slots.length > 0) {
-    const floorList = floors.length > 0 ? floors : [{ _id: new mongoose.Types.ObjectId(), floorName: 'Ground Floor' }];
+    const floorList =
+      floors.length > 0
+        ? floors
+        : [{ _id: new mongoose.Types.ObjectId(), floorName: 'Ground Floor' }];
     layouts = floorList.map((floor: any) => {
       const floorSlots = slots.filter((s: any) => String(s.floorId) === String(floor._id));
-      const slotsToUse = floorSlots.length > 0 ? floorSlots : (floors.length === 1 ? slots : []);
+      const slotsToUse = floorSlots.length > 0 ? floorSlots : floors.length === 1 ? slots : [];
 
       const syntheticElements: any[] = [
         {
@@ -162,7 +170,8 @@ export async function getFacilityLayoutAndState(req: Request, res: Response): Pr
   }
 
   // Load readers and live barrier states
-  const readers = await (BarrierReaderModel as any).find({ parkingLotId: lotObjectId })
+  const readers = await (BarrierReaderModel as any)
+    .find({ parkingLotId: lotObjectId })
     .lean()
     .exec();
 
@@ -194,11 +203,12 @@ export async function getFacilityBookings(req: Request, res: Response): Promise<
   }
 
   // Return ONLY active, upcoming (Confirmed), or overstay bookings that have NOT passed the exit gate
-  const bookings = await (BookingModel as any).find({
-    parkingLotId: lotObjectId,
-    bookingStatus: { $in: ['Confirmed', 'Active', 'Overstay'] },
-    actualExitTime: null,
-  })
+  const bookings = await (BookingModel as any)
+    .find({
+      parkingLotId: lotObjectId,
+      bookingStatus: { $in: ['Confirmed', 'Active', 'Overstay'] },
+      actualExitTime: null,
+    })
     .populate('customerId', 'fullName email mobileNumber')
     .populate('vehicleId', 'vehicleNumber vehicleType vehicleBrand vehicleModel licensePlate')
     .populate('currentSlotId', 'slotNumber slotType')
@@ -217,7 +227,11 @@ export async function getFacilityBookings(req: Request, res: Response): Promise<
 export async function scanQrAtReader(req: Request, res: Response): Promise<void> {
   const { parkingLotId, readerId, qrPayload, source = 'SIMULATOR' } = req.body;
   if (!parkingLotId || !readerId || !qrPayload) {
-    throw new AppError('parkingLotId, readerId, and qrPayload are required.', 400, 'MISSING_FIELDS');
+    throw new AppError(
+      'parkingLotId, readerId, and qrPayload are required.',
+      400,
+      'MISSING_FIELDS',
+    );
   }
 
   const result = await barrierService.scanQrAndAuthorize({
@@ -236,7 +250,11 @@ export async function scanQrAtReader(req: Request, res: Response): Promise<void>
 export async function confirmVehiclePassage(req: Request, res: Response): Promise<void> {
   const { parkingLotId, readerId, bookingId, direction, source = 'SIMULATOR' } = req.body;
   if (!parkingLotId || !readerId || !bookingId || !direction) {
-    throw new AppError('parkingLotId, readerId, bookingId, and direction are required.', 400, 'MISSING_FIELDS');
+    throw new AppError(
+      'parkingLotId, readerId, bookingId, and direction are required.',
+      400,
+      'MISSING_FIELDS',
+    );
   }
 
   const result = await barrierService.confirmVehiclePassage({
@@ -256,7 +274,11 @@ export async function confirmVehiclePassage(req: Request, res: Response): Promis
 export async function sendBarrierCommand(req: Request, res: Response): Promise<void> {
   const { readerId, command, source = 'SIMULATOR' } = req.body;
   if (!readerId || !command || (command !== 'OPEN' && command !== 'CLOSE')) {
-    throw new AppError('readerId and valid command (OPEN|CLOSE) are required.', 400, 'INVALID_COMMAND');
+    throw new AppError(
+      'readerId and valid command (OPEN|CLOSE) are required.',
+      400,
+      'INVALID_COMMAND',
+    );
   }
 
   const updatedReader = await barrierService.sendBarrierCommand(readerId, command, source);
@@ -317,7 +339,8 @@ export async function getBarrierEvents(req: Request, res: Response): Promise<voi
   }
   const lotObjectId = new mongoose.Types.ObjectId(parkingLotId);
 
-  const events = await (BarrierEventModel as any).find({ parkingLotId: lotObjectId })
+  const events = await (BarrierEventModel as any)
+    .find({ parkingLotId: lotObjectId })
     .sort({ timestamp: -1 })
     .limit(100)
     .lean()

@@ -270,15 +270,17 @@ async function runTestSuite() {
     // 2a. Owner cannot read layout of lot they do not own
     let ownerForbidden = false;
     try {
-      await ParkingLayoutService.getFloorLayout(
-        testLot._id.toString(),
-        testFloor._id.toString(),
-        { userRole: 'OWNER', userId: anotherOwnerUser._id.toString() },
-      );
+      await ParkingLayoutService.getFloorLayout(testLot._id.toString(), testFloor._id.toString(), {
+        userRole: 'OWNER',
+        userId: anotherOwnerUser._id.toString(),
+      });
     } catch (err: any) {
       ownerForbidden = err.statusCode === 403;
     }
-    assert.ok(ownerForbidden, 'Owner attempting to access layout of another owner lot must receive 403 Forbidden.');
+    assert.ok(
+      ownerForbidden,
+      'Owner attempting to access layout of another owner lot must receive 403 Forbidden.',
+    );
 
     // 2b. Owner can only access published layout (no unpublished draft returned)
     const ownerAccess = await ParkingLayoutService.getFloorLayout(
@@ -286,8 +288,14 @@ async function runTestSuite() {
       testFloor._id.toString(),
       { userRole: 'OWNER', userId: testOwnerUser._id.toString() },
     );
-    assert.strictEqual(ownerAccess.hasPublishedLayout, false, 'Owner must NOT receive draft layout before publication.');
-    console.log('✓ Owner access restrictions verified: Cross-lot 403 and draft isolation enforced.');
+    assert.strictEqual(
+      ownerAccess.hasPublishedLayout,
+      false,
+      'Owner must NOT receive draft layout before publication.',
+    );
+    console.log(
+      '✓ Owner access restrictions verified: Cross-lot 403 and draft isolation enforced.',
+    );
 
     // ------------------------------------------------------------------------
     // TEST 3: DRAFT LAYOUT CREATION
@@ -303,9 +311,21 @@ async function runTestSuite() {
     assert.strictEqual(initDraftRes.layout.version, 1, 'Initial draft version must be 1');
     assert.strictEqual(initDraftRes.layout.status, 'Draft', 'Status must be Draft');
     assert.strictEqual(initDraftRes.layout.isPublished, false, 'isPublished must be false');
-    assert.strictEqual(initDraftRes.layout.canvasConfig.width, 1600, 'Canvas width must default to 1600');
-    assert.strictEqual(initDraftRes.layout.canvasConfig.height, 1000, 'Canvas height must default to 1000');
-    assert.strictEqual(initDraftRes.unplacedSlots.length, 3, 'All 3 floor slots must initially be unplaced');
+    assert.strictEqual(
+      initDraftRes.layout.canvasConfig.width,
+      1600,
+      'Canvas width must default to 1600',
+    );
+    assert.strictEqual(
+      initDraftRes.layout.canvasConfig.height,
+      1000,
+      'Canvas height must default to 1000',
+    );
+    assert.strictEqual(
+      initDraftRes.unplacedSlots.length,
+      3,
+      'All 3 floor slots must initially be unplaced',
+    );
 
     // Verify audit log entry
     const auditInit = await AuditLogModel.findOne({
@@ -313,7 +333,9 @@ async function runTestSuite() {
       targetDocumentId: initDraftRes.layout._id,
     });
     assert.ok(auditInit, 'Audit log LAYOUT_DRAFT_INITIALIZED must be recorded.');
-    console.log('✓ Draft layout creation verified with proper canvasConfig, versioning, and audit log.');
+    console.log(
+      '✓ Draft layout creation verified with proper canvasConfig, versioning, and audit log.',
+    );
 
     // ------------------------------------------------------------------------
     // TEST 4: DRAFT RETRIEVAL
@@ -327,7 +349,9 @@ async function runTestSuite() {
     assert.ok(getDraftRes.isDraft, 'Retrieved layout must indicate isDraft=true');
     assert.strictEqual(getDraftRes.layout.version, 1);
     assert.strictEqual(getDraftRes.unplacedSlots.length, 3);
-    console.log('✓ Draft layout retrieval verified with unplaced slots count and draft indicators.');
+    console.log(
+      '✓ Draft layout retrieval verified with unplaced slots count and draft indicators.',
+    );
 
     // ------------------------------------------------------------------------
     // TEST 5: LAYOUT ELEMENT CREATION & MODIFICATION
@@ -441,8 +465,16 @@ async function runTestSuite() {
       '127.0.0.1',
     );
 
-    assert.strictEqual(saveElementsRes.layout.elements.length, 9, 'Must persist all 9 layout elements');
-    assert.strictEqual(saveElementsRes.stats.placedSlotsCount, 2, '2 slots must be recorded as placed');
+    assert.strictEqual(
+      saveElementsRes.layout.elements.length,
+      9,
+      'Must persist all 9 layout elements',
+    );
+    assert.strictEqual(
+      saveElementsRes.stats.placedSlotsCount,
+      2,
+      '2 slots must be recorded as placed',
+    );
     assert.strictEqual(saveElementsRes.stats.unplacedSlotsCount, 1, '1 slot remaining unplaced');
     assert.strictEqual(saveElementsRes.stats.lanesCount, 1);
     assert.strictEqual(saveElementsRes.stats.pillarsCount, 1);
@@ -451,11 +483,23 @@ async function runTestSuite() {
     assert.strictEqual(saveElementsRes.stats.exitsCount, 1);
 
     // Verify slot element was auto-enriched with canonical slotNumber and zoneId
-    const slotEl1 = saveElementsRes.layout.elements.find((el: any) => el.elementId === 'SLOT-EL-A01');
-    assert.strictEqual(slotEl1.slotNumber, 'A01', 'Slot element must be auto-enriched with canonical slotNumber');
-    assert.strictEqual(slotEl1.zoneId.toString(), testZone._id.toString(), 'Slot element must reference official zoneId');
+    const slotEl1 = saveElementsRes.layout.elements.find(
+      (el: any) => el.elementId === 'SLOT-EL-A01',
+    );
+    assert.strictEqual(
+      slotEl1.slotNumber,
+      'A01',
+      'Slot element must be auto-enriched with canonical slotNumber',
+    );
+    assert.strictEqual(
+      slotEl1.zoneId.toString(),
+      testZone._id.toString(),
+      'Slot element must reference official zoneId',
+    );
 
-    console.log('✓ Layout element creation and modification verified across all physical element types.');
+    console.log(
+      '✓ Layout element creation and modification verified across all physical element types.',
+    );
 
     // ------------------------------------------------------------------------
     // TEST 6: ELEMENT DELETION
@@ -487,7 +531,10 @@ async function runTestSuite() {
     } catch (err: any) {
       wrongAssociationRejected = err.statusCode === 404;
     }
-    assert.ok(wrongAssociationRejected, 'Querying floor under incorrect parkingLotId must throw 404 Not Found.');
+    assert.ok(
+      wrongAssociationRejected,
+      'Querying floor under incorrect parkingLotId must throw 404 Not Found.',
+    );
     console.log('✓ Lot & Floor association strictly verified.');
 
     // ------------------------------------------------------------------------
@@ -548,9 +595,13 @@ async function runTestSuite() {
         '127.0.0.1',
       );
     } catch (err: any) {
-      crossLotRejected = err.statusCode === 400 && err.message.includes('Cross-lot reference violation');
+      crossLotRejected =
+        err.statusCode === 400 && err.message.includes('Cross-lot reference violation');
     }
-    assert.ok(crossLotRejected, 'Slot from a different parking lot must be rejected with Cross-lot reference violation.');
+    assert.ok(
+      crossLotRejected,
+      'Slot from a different parking lot must be rejected with Cross-lot reference violation.',
+    );
     console.log('✓ Cross-lot reference violation prevention verified.');
 
     // ------------------------------------------------------------------------
@@ -563,7 +614,11 @@ async function runTestSuite() {
       testAdminUser._id.toString(),
       '127.0.0.1',
     );
-    assert.strictEqual(duplicateInit.isNew, false, 'Subsequent initDraftLayout must return isNew=false');
+    assert.strictEqual(
+      duplicateInit.isNew,
+      false,
+      'Subsequent initDraftLayout must return isNew=false',
+    );
     assert.strictEqual(duplicateInit.message, 'Existing draft layout loaded.');
     console.log('✓ Duplicate draft layout initialization idempotency verified.');
 
@@ -578,8 +633,15 @@ async function runTestSuite() {
       testAdminUser._id.toString(),
       '127.0.0.1',
     );
-    assert.strictEqual(incompleteVal.isValid, false, 'Layout with unplaced slots must fail validation');
-    assert.ok(incompleteVal.errors.some((e) => e.includes('unplaced')), 'Validation error must mention unplaced slots');
+    assert.strictEqual(
+      incompleteVal.isValid,
+      false,
+      'Layout with unplaced slots must fail validation',
+    );
+    assert.ok(
+      incompleteVal.errors.some((e) => e.includes('unplaced')),
+      'Validation error must mention unplaced slots',
+    );
 
     // 11b. Add remaining slot A03
     const completeElements = [
@@ -612,9 +674,19 @@ async function runTestSuite() {
       testAdminUser._id.toString(),
       '127.0.0.1',
     );
-    assert.strictEqual(completeVal.isValid, true, 'Fully mapped layout with entrance and exit must pass validation');
-    assert.strictEqual(completeVal.layout.status, 'Validated', 'Status must transition to Validated');
-    console.log('✓ Validation workflow verified: Flags incomplete layouts and approves complete valid layouts.');
+    assert.strictEqual(
+      completeVal.isValid,
+      true,
+      'Fully mapped layout with entrance and exit must pass validation',
+    );
+    assert.strictEqual(
+      completeVal.layout.status,
+      'Validated',
+      'Status must transition to Validated',
+    );
+    console.log(
+      '✓ Validation workflow verified: Flags incomplete layouts and approves complete valid layouts.',
+    );
 
     // ------------------------------------------------------------------------
     // TEST 12: PUBLISHED LAYOUT PRESERVATION & DRAFT ISOLATION
@@ -639,7 +711,11 @@ async function runTestSuite() {
       testAdminUser._id.toString(),
       '127.0.0.1',
     );
-    assert.strictEqual(revisionDraft.layout.version, 2, 'Cloned revision draft must increment version to 2');
+    assert.strictEqual(
+      revisionDraft.layout.version,
+      2,
+      'Cloned revision draft must increment version to 2',
+    );
     assert.strictEqual(revisionDraft.layout.status, 'Draft');
     assert.strictEqual(revisionDraft.layout.isPublished, false);
 
@@ -697,13 +773,19 @@ async function runTestSuite() {
       parkingLotId: testLot._id,
     }).sort({ slotNumber: 1 });
 
-    assert.strictEqual(existingSlotsAfterLayout.length, 3, 'Must maintain exactly 3 slot documents');
+    assert.strictEqual(
+      existingSlotsAfterLayout.length,
+      3,
+      'Must maintain exactly 3 slot documents',
+    );
     assert.strictEqual(existingSlotsAfterLayout[0]._id.toString(), testSlots[0]._id.toString());
     assert.strictEqual(existingSlotsAfterLayout[1]._id.toString(), testSlots[1]._id.toString());
     assert.strictEqual(existingSlotsAfterLayout[2]._id.toString(), testSlots[2]._id.toString());
     assert.strictEqual(existingSlotsAfterLayout[0].slotNumber, 'A01');
     assert.strictEqual(existingSlotsAfterLayout[0].slotStatus, 'Available');
-    console.log('✓ Official ParkingSlot documents strictly preserved (no duplication, recreation, or deletion).');
+    console.log(
+      '✓ Official ParkingSlot documents strictly preserved (no duplication, recreation, or deletion).',
+    );
 
     // ------------------------------------------------------------------------
     // TEST 14: NO AUTOMATIC PARKING LOT ACTIVATION

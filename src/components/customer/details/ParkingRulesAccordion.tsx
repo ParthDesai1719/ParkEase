@@ -1,13 +1,5 @@
 import React from 'react';
-import {
-  FileText,
-  LogIn,
-  AlertOctagon,
-  Zap,
-  Accessibility,
-  Moon,
-  ShieldAlert,
-} from 'lucide-react';
+import { FileText, LogIn, AlertOctagon, Zap, Accessibility, Moon, ShieldAlert } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import {
   Accordion,
@@ -21,9 +13,7 @@ interface ParkingRulesAccordionProps {
   facility: CustomerParkingLotResult;
 }
 
-export const ParkingRulesAccordion: React.FC<ParkingRulesAccordionProps> = ({
-  facility,
-}) => {
+export const ParkingRulesAccordion: React.FC<ParkingRulesAccordionProps> = ({ facility }) => {
   const rules = facility.rules;
 
   const ruleItems = [

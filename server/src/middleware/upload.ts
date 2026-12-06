@@ -16,7 +16,14 @@ const avatarsDir = path.resolve(uploadsRoot, 'avatars');
 export const incidentUploadsDir = path.resolve(uploadsRoot, 'incidents');
 export const brandingDir = path.resolve(uploadsRoot, 'branding');
 
-for (const dir of [ownerUploadsDir, submissionPhotosDir, submissionPlansDir, avatarsDir, incidentUploadsDir, brandingDir]) {
+for (const dir of [
+  ownerUploadsDir,
+  submissionPhotosDir,
+  submissionPlansDir,
+  avatarsDir,
+  incidentUploadsDir,
+  brandingDir,
+]) {
   if (!fs.existsSync(dir)) {
     fs.mkdirSync(dir, { recursive: true });
   }
@@ -51,11 +58,7 @@ const storage = multer.diskStorage({
 });
 
 // File filter validation
-const fileFilter = (
-  _req: Request,
-  file: Express.Multer.File,
-  cb: FileFilterCallback,
-): void => {
+const fileFilter = (_req: Request, file: Express.Multer.File, cb: FileFilterCallback): void => {
   const mime = file.mimetype.toLowerCase();
   const rawExt = path.extname(file.originalname).toLowerCase();
 
@@ -94,7 +97,8 @@ const photoStorage = multer.diskStorage({
     const rawExt = path.extname(file.originalname).toLowerCase();
     const safeExt = ALLOWED_IMAGE_EXTENSIONS.has(rawExt) ? rawExt : '.jpg';
     const randomHex = crypto.randomBytes(8).toString('hex');
-    const userId = (req as Request & { user?: { _id?: { toString(): string } } }).user?._id?.toString() || 'anonymous';
+    const authReq = req as Request & { userId?: string; user?: { _id?: { toString(): string } } };
+    const userId = authReq.userId || authReq.user?._id?.toString() || 'anonymous';
     cb(null, `photo-${userId}-${Date.now()}-${randomHex}${safeExt}`);
   },
 });
@@ -142,16 +146,13 @@ const planPdfStorage = multer.diskStorage({
   },
   filename: (req: Request, file: Express.Multer.File, cb) => {
     const randomHex = crypto.randomBytes(8).toString('hex');
-    const userId = (req as Request & { user?: { _id?: { toString(): string } } }).user?._id?.toString() || 'anonymous';
+    const authReq = req as Request & { userId?: string; user?: { _id?: { toString(): string } } };
+    const userId = authReq.userId || authReq.user?._id?.toString() || 'anonymous';
     cb(null, `plan-${userId}-${Date.now()}-${randomHex}.pdf`);
   },
 });
 
-const pdfFileFilter = (
-  _req: Request,
-  file: Express.Multer.File,
-  cb: FileFilterCallback,
-): void => {
+const pdfFileFilter = (_req: Request, file: Express.Multer.File, cb: FileFilterCallback): void => {
   const mime = file.mimetype.toLowerCase();
   const rawExt = path.extname(file.originalname).toLowerCase();
 
@@ -189,7 +190,10 @@ const avatarStorage = multer.diskStorage({
     const rawExt = path.extname(file.originalname).toLowerCase();
     const safeExt = ALLOWED_IMAGE_EXTENSIONS.has(rawExt) ? rawExt : '.jpg';
     const randomHex = crypto.randomBytes(8).toString('hex');
-    const reqWithAuth = req as Request & { userId?: string; user?: { _id?: { toString(): string } } };
+    const reqWithAuth = req as Request & {
+      userId?: string;
+      user?: { _id?: { toString(): string } };
+    };
     const userId = reqWithAuth.userId || reqWithAuth.user?._id?.toString() || 'user';
     cb(null, `avatar-${userId}-${Date.now()}-${randomHex}${safeExt}`);
   },
@@ -216,7 +220,10 @@ const incidentStorage = multer.diskStorage({
     const rawExt = path.extname(file.originalname).toLowerCase();
     const safeExt = ALLOWED_IMAGE_EXTENSIONS.has(rawExt) ? rawExt : '.jpg';
     const randomHex = crypto.randomBytes(8).toString('hex');
-    const reqWithAuth = req as Request & { userId?: string; user?: { _id?: { toString(): string } } };
+    const reqWithAuth = req as Request & {
+      userId?: string;
+      user?: { _id?: { toString(): string } };
+    };
     const userId = reqWithAuth.userId || reqWithAuth.user?._id?.toString() || 'staff';
     cb(null, `incident-${userId}-${Date.now()}-${randomHex}${safeExt}`);
   },
@@ -241,11 +248,7 @@ const ALLOWED_LOGO_MIME_TYPES = new Set([
 ]);
 const ALLOWED_LOGO_EXTENSIONS = new Set(['.jpeg', '.jpg', '.png', '.webp', '.svg']);
 
-const logoFileFilter = (
-  _req: Request,
-  file: Express.Multer.File,
-  cb: FileFilterCallback,
-): void => {
+const logoFileFilter = (_req: Request, file: Express.Multer.File, cb: FileFilterCallback): void => {
   const mime = file.mimetype.toLowerCase();
   const rawExt = path.extname(file.originalname).toLowerCase();
   if (!ALLOWED_LOGO_MIME_TYPES.has(mime) || !ALLOWED_LOGO_EXTENSIONS.has(rawExt)) {
@@ -283,6 +286,3 @@ export const logoUpload = multer({
     files: 1,
   },
 });
-
-
-

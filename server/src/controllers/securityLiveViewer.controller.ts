@@ -27,7 +27,11 @@ export class SecurityLiveViewerController {
     const floorId = req.query.floorId as string;
 
     if (!parkingLotId || !floorId) {
-      throw new AppError('parkingLotId and floorId query parameters are required.', 400, 'PARAMS_REQUIRED');
+      throw new AppError(
+        'parkingLotId and floorId query parameters are required.',
+        400,
+        'PARAMS_REQUIRED',
+      );
     }
 
     const data = await securityLiveViewerService.getLiveFloorLayout({
@@ -52,7 +56,11 @@ export class SecurityLiveViewerController {
     const slotId = req.query.slotId as string;
 
     if (!parkingLotId || !slotId) {
-      throw new AppError('parkingLotId and slotId query parameters are required.', 400, 'PARAMS_REQUIRED');
+      throw new AppError(
+        'parkingLotId and slotId query parameters are required.',
+        400,
+        'PARAMS_REQUIRED',
+      );
     }
 
     const data = await securityLiveViewerService.getSlotDetails({
@@ -83,11 +91,16 @@ export class SecurityLiveViewerController {
     const { slotStatus, remarks } = req.body;
 
     if (!parkingLotId) {
-      throw new AppError('parkingLotId is required in request body or query.', 400, 'PARAM_REQUIRED');
+      throw new AppError(
+        'parkingLotId is required in request body or query.',
+        400,
+        'PARAM_REQUIRED',
+      );
     }
 
     const ipAddress = req.ip || req.socket.remoteAddress;
-    const userAgent = typeof req.headers['user-agent'] === 'string' ? req.headers['user-agent'] : undefined;
+    const userAgent =
+      typeof req.headers['user-agent'] === 'string' ? req.headers['user-agent'] : undefined;
 
     const data = await securityLiveViewerService.updateSlotStatus({
       staffUserId: req.userId,

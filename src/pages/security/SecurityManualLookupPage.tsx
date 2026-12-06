@@ -170,33 +170,40 @@ export const SecurityManualLookupPage: React.FC = () => {
   };
 
   // 2. Fetch Bookings Search Results
-  const fetchBookings = useCallback(async (isSilent = false) => {
-    if (!selectedLotId) return;
-    try {
-      if (!isSilent) setLoadingResults(true);
-      const res = await securityApi.searchManualBookings({
-        parkingLotId: selectedLotId,
-        query: activeQuery || undefined,
-        status: selectedStatus !== 'All' ? selectedStatus : undefined,
-        page: currentPage,
-        limit: 10,
-      });
-      setSearchData(res);
-    } catch (err: any) {
-      if (!isSilent) toast.error(err.message || 'Failed to search bookings for manual verification.');
-    } finally {
-      if (!isSilent) setLoadingResults(false);
-    }
-  }, [selectedLotId, activeQuery, selectedStatus, currentPage]);
+  const fetchBookings = useCallback(
+    async (isSilent = false) => {
+      if (!selectedLotId) return;
+      try {
+        if (!isSilent) setLoadingResults(true);
+        const res = await securityApi.searchManualBookings({
+          parkingLotId: selectedLotId,
+          query: activeQuery || undefined,
+          status: selectedStatus !== 'All' ? selectedStatus : undefined,
+          page: currentPage,
+          limit: 10,
+        });
+        setSearchData(res);
+      } catch (err: any) {
+        if (!isSilent)
+          toast.error(err.message || 'Failed to search bookings for manual verification.');
+      } finally {
+        if (!isSilent) setLoadingResults(false);
+      }
+    },
+    [selectedLotId, activeQuery, selectedStatus, currentPage],
+  );
 
   useEffect(() => {
     void fetchBookings();
   }, [fetchBookings]);
 
   // Live dynamic background sync without ghost reload
-  useLiveSync(() => {
-    void fetchBookings(true);
-  }, { enabled: Boolean(selectedLotId) });
+  useLiveSync(
+    () => {
+      void fetchBookings(true);
+    },
+    { enabled: Boolean(selectedLotId) },
+  );
 
   // Debounce search input for live asynchronous searching
   useEffect(() => {
@@ -396,15 +403,23 @@ export const SecurityManualLookupPage: React.FC = () => {
               <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-foreground">
                 Manual Vehicle Lookup
               </h1>
-              <Badge variant="outline" className="border-amber-500/40 bg-amber-500/10 text-amber-500 text-xs font-semibold">
+              <Badge
+                variant="outline"
+                className="border-amber-500/40 bg-amber-500/10 text-amber-500 text-xs font-semibold"
+              >
                 Emergency Fallback
               </Badge>
-              <Badge variant="outline" className="border-emerald-500/40 bg-emerald-500/10 text-emerald-500 text-xs font-semibold">
+              <Badge
+                variant="outline"
+                className="border-emerald-500/40 bg-emerald-500/10 text-emerald-500 text-xs font-semibold"
+              >
                 Module 4 · Phase 3
               </Badge>
             </div>
             <p className="text-sm text-muted-foreground mt-1 max-w-2xl leading-relaxed">
-              Authorized emergency fallback to verify and process vehicle entry or exit when QR pass scanning is impossible (device uncharged, screen broken, network failure, or lost receipt).
+              Authorized emergency fallback to verify and process vehicle entry or exit when QR pass
+              scanning is impossible (device uncharged, screen broken, network failure, or lost
+              receipt).
             </p>
           </div>
         </div>
@@ -432,7 +447,10 @@ export const SecurityManualLookupPage: React.FC = () => {
           </div>
 
           <Link to="/security/scan">
-            <Button size="sm" className="h-10 gap-1.5 text-xs bg-primary hover:bg-primary/90 text-primary-foreground shadow-sm">
+            <Button
+              size="sm"
+              className="h-10 gap-1.5 text-xs bg-primary hover:bg-primary/90 text-primary-foreground shadow-sm"
+            >
               <QrCode className="w-3.5 h-3.5" />
               QR Scanner
             </Button>
@@ -453,8 +471,13 @@ export const SecurityManualLookupPage: React.FC = () => {
                   Active Facility Post
                 </span>
                 {selectedFacility && (
-                  <Badge variant="outline" className="text-[10px] bg-emerald-500/10 text-emerald-500 border-emerald-500/20">
-                    {selectedFacility.isOpen24Hours ? 'Open 24/7' : `${selectedFacility.openingTime || ''} - ${selectedFacility.closingTime || ''}`}
+                  <Badge
+                    variant="outline"
+                    className="text-[10px] bg-emerald-500/10 text-emerald-500 border-emerald-500/20"
+                  >
+                    {selectedFacility.isOpen24Hours
+                      ? 'Open 24/7'
+                      : `${selectedFacility.openingTime || ''} - ${selectedFacility.closingTime || ''}`}
                   </Badge>
                 )}
               </div>
@@ -462,7 +485,8 @@ export const SecurityManualLookupPage: React.FC = () => {
                 {selectedFacility?.parkingName || 'No facility selected'}
               </h2>
               <p className="text-xs text-muted-foreground truncate">
-                {selectedFacility?.address}, {selectedFacility?.city}, {selectedFacility?.state} - {selectedFacility?.postalCode}
+                {selectedFacility?.address}, {selectedFacility?.city}, {selectedFacility?.state} -{' '}
+                {selectedFacility?.postalCode}
               </p>
             </div>
           </div>
@@ -478,7 +502,8 @@ export const SecurityManualLookupPage: React.FC = () => {
                 Fallback Policy
               </span>
               <p className="text-[11px] text-muted-foreground mt-0.5 leading-relaxed">
-                Manual lookup is an authorized emergency fallback for QR scan failures. Every verification records full audit logs and timeline events.
+                Manual lookup is an authorized emergency fallback for QR scan failures. Every
+                verification records full audit logs and timeline events.
               </p>
             </div>
           </div>
@@ -512,7 +537,10 @@ export const SecurityManualLookupPage: React.FC = () => {
               )}
             </div>
 
-            <Button type="submit" className="h-11 px-6 text-xs sm:text-sm font-semibold shrink-0 gap-2">
+            <Button
+              type="submit"
+              className="h-11 px-6 text-xs sm:text-sm font-semibold shrink-0 gap-2"
+            >
               <Search className="w-4 h-4" />
               Search Bookings
             </Button>
@@ -523,7 +551,11 @@ export const SecurityManualLookupPage: React.FC = () => {
             <div className="flex flex-wrap items-center gap-1.5">
               {[
                 { key: 'All', label: 'All Bookings', count: searchData?.summary.total },
-                { key: 'Confirmed', label: 'Confirmed (Ready)', count: searchData?.summary.confirmed },
+                {
+                  key: 'Confirmed',
+                  label: 'Confirmed (Ready)',
+                  count: searchData?.summary.confirmed,
+                },
                 { key: 'Active', label: 'Active (Inside)', count: searchData?.summary.active },
                 { key: 'Overstay', label: 'Overstay', count: searchData?.summary.overstay },
                 { key: 'Completed', label: 'Completed', count: searchData?.summary.completed },
@@ -546,10 +578,10 @@ export const SecurityManualLookupPage: React.FC = () => {
                     <span>{tab.label}</span>
                     {typeof tab.count === 'number' && (
                       <span
-                        className={`text-[10px] px-1.5 py-0.2 rounded-full ${
+                        className={`text-[10px] px-1.5 py-0.5 rounded-full font-bold backdrop-blur-md border shadow-[inset_0_1px_0_rgba(255,255,255,0.45)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.14)] ${
                           isActive
-                            ? 'bg-primary-foreground/20 text-primary-foreground'
-                            : 'bg-background text-foreground/80'
+                            ? 'bg-white/25 text-white border-white/35'
+                            : 'bg-white/45 dark:bg-white/[0.08] text-foreground/85 border-white/45 dark:border-white/15'
                         }`}
                       >
                         {tab.count}
@@ -587,10 +619,16 @@ export const SecurityManualLookupPage: React.FC = () => {
             </div>
             <h3 className="text-base font-bold text-foreground">No bookings found</h3>
             <p className="text-xs text-muted-foreground max-w-md mx-auto">
-              No matching booking records found for the selected facility post with status "{selectedStatus}". Try clearing the search query or changing filters.
+              No matching booking records found for the selected facility post with status "
+              {selectedStatus}". Try clearing the search query or changing filters.
             </p>
             {activeQuery && (
-              <Button variant="outline" size="sm" onClick={handleClearSearch} className="text-xs mt-2">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={handleClearSearch}
+                className="text-xs mt-2"
+              >
                 Clear Search Filter
               </Button>
             )}
@@ -633,7 +671,10 @@ export const SecurityManualLookupPage: React.FC = () => {
                             </span>
                           )}
                           {item.customer.email && (
-                            <span className="flex items-center gap-1 truncate max-w-[170px]" title={item.customer.email}>
+                            <span
+                              className="flex items-center gap-1 truncate max-w-[170px]"
+                              title={item.customer.email}
+                            >
                               <Mail className="w-3 h-3" /> {item.customer.email}
                             </span>
                           )}
@@ -657,13 +698,17 @@ export const SecurityManualLookupPage: React.FC = () => {
                       {/* Assigned Slot */}
                       <td className="py-4 px-4 align-top space-y-1">
                         <div className="flex items-center gap-1.5">
-                          <Badge variant="outline" className="font-bold text-xs bg-primary/10 text-primary border-primary/20">
+                          <Badge
+                            variant="outline"
+                            className="font-bold text-xs bg-primary/10 text-primary border-primary/20"
+                          >
                             Bay {item.facility.slotNumber}
                           </Badge>
                         </div>
                         <div className="text-[11px] text-muted-foreground flex items-center gap-1">
                           <Layers className="w-3 h-3" />
-                          <span>{item.facility.floorName}</span> • <span>{item.facility.zoneName}</span>
+                          <span>{item.facility.floorName}</span> •{' '}
+                          <span>{item.facility.zoneName}</span>
                         </div>
                         {item.facility.slotIdentifier && (
                           <div className="text-[10px] text-muted-foreground font-mono">
@@ -676,22 +721,42 @@ export const SecurityManualLookupPage: React.FC = () => {
                       <td className="py-4 px-4 align-top space-y-1 text-[11px]">
                         <div className="text-muted-foreground">
                           <span className="font-semibold text-foreground/80">Sched In:</span>{' '}
-                          {new Date(item.timing.scheduledEntryTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                          {' '}
-                          <span className="text-[10px]">({new Date(item.timing.scheduledEntryTime).toLocaleDateString([], { month: 'short', day: 'numeric' })})</span>
+                          {new Date(item.timing.scheduledEntryTime).toLocaleTimeString([], {
+                            hour: '2-digit',
+                            minute: '2-digit',
+                          })}{' '}
+                          <span className="text-[10px]">
+                            (
+                            {new Date(item.timing.scheduledEntryTime).toLocaleDateString([], {
+                              month: 'short',
+                              day: 'numeric',
+                            })}
+                            )
+                          </span>
                         </div>
                         <div className="text-muted-foreground">
                           <span className="font-semibold text-foreground/80">Sched Out:</span>{' '}
-                          {new Date(item.timing.scheduledExitTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                          {new Date(item.timing.scheduledExitTime).toLocaleTimeString([], {
+                            hour: '2-digit',
+                            minute: '2-digit',
+                          })}
                         </div>
                         {item.timing.actualEntryTime && (
                           <div className="text-emerald-500 font-medium">
-                            Entered: {new Date(item.timing.actualEntryTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                            Entered:{' '}
+                            {new Date(item.timing.actualEntryTime).toLocaleTimeString([], {
+                              hour: '2-digit',
+                              minute: '2-digit',
+                            })}
                           </div>
                         )}
                         {item.timing.actualExitTime && (
                           <div className="text-muted-foreground font-medium">
-                            Exited: {new Date(item.timing.actualExitTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                            Exited:{' '}
+                            {new Date(item.timing.actualExitTime).toLocaleTimeString([], {
+                              hour: '2-digit',
+                              minute: '2-digit',
+                            })}
                             {typeof item.timing.stayDurationMinutes === 'number' && (
                               <span> ({item.timing.stayDurationMinutes} min)</span>
                             )}
@@ -708,17 +773,20 @@ export const SecurityManualLookupPage: React.FC = () => {
                               isConfirmed
                                 ? 'bg-blue-500/10 text-blue-500 border-blue-500/20'
                                 : isActive
-                                ? 'bg-emerald-500/10 text-emerald-500 border-emerald-500/20'
-                                : isOverstay
-                                ? 'bg-red-500/10 text-red-500 border-red-500/20'
-                                : isCompleted
-                                ? 'bg-slate-500/10 text-slate-500 border-slate-500/20'
-                                : 'bg-muted/50 text-muted-foreground'
+                                  ? 'bg-emerald-500/10 text-emerald-500 border-emerald-500/20'
+                                  : isOverstay
+                                    ? 'bg-red-500/10 text-red-500 border-red-500/20'
+                                    : isCompleted
+                                      ? 'bg-slate-500/10 text-slate-500 border-slate-500/20'
+                                      : 'bg-muted/50 text-muted-foreground'
                             }`}
                           >
                             {item.bookingStatus}
                           </Badge>
-                          <Badge variant="outline" className="text-[10px] bg-foreground/5 text-foreground/70">
+                          <Badge
+                            variant="outline"
+                            className="text-[10px] bg-foreground/5 text-foreground/70"
+                          >
                             {item.qrStatus.qrStatus} QR
                           </Badge>
                         </div>
@@ -810,7 +878,8 @@ export const SecurityManualLookupPage: React.FC = () => {
                               ) : (
                                 <Banknote className="w-3.5 h-3.5" />
                               )}
-                              Confirm Extension Cash (₹{item.pendingCashExtension.amount.toFixed(2)})
+                              Confirm Extension Cash (₹{item.pendingCashExtension.amount.toFixed(2)}
+                              )
                             </Button>
                           )}
 
@@ -898,7 +967,9 @@ export const SecurityManualLookupPage: React.FC = () => {
               <Button
                 variant="outline"
                 size="sm"
-                onClick={() => setCurrentPage((p) => Math.min(searchData.pagination.totalPages, p + 1))}
+                onClick={() =>
+                  setCurrentPage((p) => Math.min(searchData.pagination.totalPages, p + 1))
+                }
                 disabled={currentPage >= searchData.pagination.totalPages || loadingResults}
                 className="h-8 px-2.5 text-xs"
               >
@@ -911,7 +982,10 @@ export const SecurityManualLookupPage: React.FC = () => {
       </Card>
 
       {/* ---------------- MODAL 1: MANUAL ENTRY VERIFICATION ---------------- */}
-      <Dialog open={Boolean(entryModalBooking)} onOpenChange={(open) => !open && setEntryModalBooking(null)}>
+      <Dialog
+        open={Boolean(entryModalBooking)}
+        onOpenChange={(open) => !open && setEntryModalBooking(null)}
+      >
         <DialogContent className="max-w-md">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-base font-bold text-foreground">
@@ -928,11 +1002,15 @@ export const SecurityManualLookupPage: React.FC = () => {
               <div className="p-3 rounded-xl bg-muted/40 border border-border/80 space-y-1.5 text-xs">
                 <div className="flex justify-between">
                   <span className="text-muted-foreground">Booking ID:</span>
-                  <span className="font-mono font-bold text-primary">{entryModalBooking.bookingReference}</span>
+                  <span className="font-mono font-bold text-primary">
+                    {entryModalBooking.bookingReference}
+                  </span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-muted-foreground">Customer:</span>
-                  <span className="font-semibold text-foreground">{entryModalBooking.customer.fullName}</span>
+                  <span className="font-semibold text-foreground">
+                    {entryModalBooking.customer.fullName}
+                  </span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-muted-foreground">Vehicle Plate:</span>
@@ -943,7 +1021,8 @@ export const SecurityManualLookupPage: React.FC = () => {
                 <div className="flex justify-between">
                   <span className="text-muted-foreground">Assigned Slot:</span>
                   <span className="font-bold text-emerald-500">
-                    Slot {entryModalBooking.facility.slotNumber} ({entryModalBooking.facility.floorName} · {entryModalBooking.facility.zoneName})
+                    Slot {entryModalBooking.facility.slotNumber} (
+                    {entryModalBooking.facility.floorName} · {entryModalBooking.facility.zoneName})
                   </span>
                 </div>
               </div>
@@ -969,7 +1048,9 @@ export const SecurityManualLookupPage: React.FC = () => {
 
               {/* Additional Notes */}
               <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-foreground">Operational Notes (Optional)</label>
+                <label className="text-xs font-semibold text-foreground">
+                  Operational Notes (Optional)
+                </label>
                 <Textarea
                   value={entryNotes}
                   onChange={(e) => setEntryNotes(e.target.value)}
@@ -981,7 +1062,12 @@ export const SecurityManualLookupPage: React.FC = () => {
           )}
 
           <DialogFooter className="gap-2 sm:gap-0">
-            <Button variant="outline" size="sm" onClick={() => setEntryModalBooking(null)} disabled={submittingEntry}>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setEntryModalBooking(null)}
+              disabled={submittingEntry}
+            >
               Cancel
             </Button>
             <Button
@@ -998,7 +1084,10 @@ export const SecurityManualLookupPage: React.FC = () => {
       </Dialog>
 
       {/* ---------------- MODAL 2: MANUAL EXIT VERIFICATION ---------------- */}
-      <Dialog open={Boolean(exitModalBooking)} onOpenChange={(open) => !open && setExitModalBooking(null)}>
+      <Dialog
+        open={Boolean(exitModalBooking)}
+        onOpenChange={(open) => !open && setExitModalBooking(null)}
+      >
         <DialogContent className="max-w-md">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-base font-bold text-foreground">
@@ -1015,7 +1104,9 @@ export const SecurityManualLookupPage: React.FC = () => {
               <div className="p-3 rounded-xl bg-muted/40 border border-border/80 space-y-1.5 text-xs">
                 <div className="flex justify-between">
                   <span className="text-muted-foreground">Booking ID:</span>
-                  <span className="font-mono font-bold text-primary">{exitModalBooking.bookingReference}</span>
+                  <span className="font-mono font-bold text-primary">
+                    {exitModalBooking.bookingReference}
+                  </span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-muted-foreground">Vehicle Plate:</span>
@@ -1025,7 +1116,9 @@ export const SecurityManualLookupPage: React.FC = () => {
                 </div>
                 <div className="flex justify-between">
                   <span className="text-muted-foreground">Bay Releasing:</span>
-                  <span className="font-bold text-blue-500">Slot {exitModalBooking.facility.slotNumber}</span>
+                  <span className="font-bold text-blue-500">
+                    Slot {exitModalBooking.facility.slotNumber}
+                  </span>
                 </div>
               </div>
 
@@ -1050,7 +1143,9 @@ export const SecurityManualLookupPage: React.FC = () => {
 
               {/* Additional Notes */}
               <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-foreground">Operational Notes (Optional)</label>
+                <label className="text-xs font-semibold text-foreground">
+                  Operational Notes (Optional)
+                </label>
                 <Textarea
                   value={exitNotes}
                   onChange={(e) => setExitNotes(e.target.value)}
@@ -1062,7 +1157,12 @@ export const SecurityManualLookupPage: React.FC = () => {
           )}
 
           <DialogFooter className="gap-2 sm:gap-0">
-            <Button variant="outline" size="sm" onClick={() => setExitModalBooking(null)} disabled={submittingExit}>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setExitModalBooking(null)}
+              disabled={submittingExit}
+            >
               Cancel
             </Button>
             <Button
@@ -1079,7 +1179,10 @@ export const SecurityManualLookupPage: React.FC = () => {
       </Dialog>
 
       {/* ---------------- MODAL 3: OVERSTAY CASH COLLECTION ---------------- */}
-      <Dialog open={Boolean(cashModalBooking)} onOpenChange={(open) => !open && setCashModalBooking(null)}>
+      <Dialog
+        open={Boolean(cashModalBooking)}
+        onOpenChange={(open) => !open && setCashModalBooking(null)}
+      >
         <DialogContent className="max-w-md">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-base font-bold text-amber-500">
@@ -1101,22 +1204,29 @@ export const SecurityManualLookupPage: React.FC = () => {
                   ₹{cashModalBooking.overstay.overstayCharge}
                 </div>
                 <p className="text-[11px] text-muted-foreground">
-                  Overstay duration: +{cashModalBooking.overstay.overstayDurationMinutes} minutes beyond grace period.
+                  Overstay duration: +{cashModalBooking.overstay.overstayDurationMinutes} minutes
+                  beyond grace period.
                 </p>
               </div>
 
               <div className="p-3 rounded-xl bg-muted/40 border border-border/80 space-y-1 text-xs">
                 <div className="flex justify-between">
                   <span className="text-muted-foreground">Booking ID:</span>
-                  <span className="font-mono font-bold text-foreground">{cashModalBooking.bookingReference}</span>
+                  <span className="font-mono font-bold text-foreground">
+                    {cashModalBooking.bookingReference}
+                  </span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-muted-foreground">Vehicle:</span>
-                  <span className="font-mono font-bold text-foreground">{cashModalBooking.vehicle.vehicleNumber}</span>
+                  <span className="font-mono font-bold text-foreground">
+                    {cashModalBooking.vehicle.vehicleNumber}
+                  </span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-muted-foreground">Customer:</span>
-                  <span className="font-semibold text-foreground">{cashModalBooking.customer.fullName}</span>
+                  <span className="font-semibold text-foreground">
+                    {cashModalBooking.customer.fullName}
+                  </span>
                 </div>
               </div>
 
@@ -1129,14 +1239,23 @@ export const SecurityManualLookupPage: React.FC = () => {
                   className="mt-0.5 rounded border-border text-primary focus:ring-primary"
                 />
                 <span className="text-foreground leading-relaxed">
-                  I confirm that I have collected exactly <strong className="text-amber-500">₹{cashModalBooking.overstay.overstayCharge}</strong> in cash from the driver at the gate barrier.
+                  I confirm that I have collected exactly{' '}
+                  <strong className="text-amber-500">
+                    ₹{cashModalBooking.overstay.overstayCharge}
+                  </strong>{' '}
+                  in cash from the driver at the gate barrier.
                 </span>
               </label>
             </div>
           )}
 
           <DialogFooter className="gap-2 sm:gap-0">
-            <Button variant="outline" size="sm" onClick={() => setCashModalBooking(null)} disabled={submittingCash}>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setCashModalBooking(null)}
+              disabled={submittingCash}
+            >
               Cancel
             </Button>
             <Button
@@ -1153,7 +1272,10 @@ export const SecurityManualLookupPage: React.FC = () => {
       </Dialog>
 
       {/* ---------------- MODAL 4: OPERATIONAL REJECTION ---------------- */}
-      <Dialog open={Boolean(rejectModalBooking)} onOpenChange={(open) => !open && setRejectModalBooking(null)}>
+      <Dialog
+        open={Boolean(rejectModalBooking)}
+        onOpenChange={(open) => !open && setRejectModalBooking(null)}
+      >
         <DialogContent className="max-w-md">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-base font-bold text-destructive">
@@ -1170,11 +1292,15 @@ export const SecurityManualLookupPage: React.FC = () => {
               <div className="p-3 rounded-xl bg-destructive/10 border border-destructive/20 space-y-1 text-xs">
                 <div className="flex justify-between">
                   <span className="text-muted-foreground">Vehicle:</span>
-                  <span className="font-mono font-bold text-foreground">{rejectModalBooking.vehicle.vehicleNumber}</span>
+                  <span className="font-mono font-bold text-foreground">
+                    {rejectModalBooking.vehicle.vehicleNumber}
+                  </span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-muted-foreground">Booking ID:</span>
-                  <span className="font-mono font-bold text-foreground">{rejectModalBooking.bookingReference}</span>
+                  <span className="font-mono font-bold text-foreground">
+                    {rejectModalBooking.bookingReference}
+                  </span>
                 </div>
               </div>
 
@@ -1209,7 +1335,12 @@ export const SecurityManualLookupPage: React.FC = () => {
           )}
 
           <DialogFooter className="gap-2 sm:gap-0">
-            <Button variant="outline" size="sm" onClick={() => setRejectModalBooking(null)} disabled={submittingReject}>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setRejectModalBooking(null)}
+              disabled={submittingReject}
+            >
               Cancel
             </Button>
             <Button
@@ -1227,7 +1358,10 @@ export const SecurityManualLookupPage: React.FC = () => {
       </Dialog>
 
       {/* ---------------- MODAL 5: FULL BOOKING DETAILS ---------------- */}
-      <Dialog open={Boolean(detailModalBookingId)} onOpenChange={(open) => !open && setDetailModalBookingId(null)}>
+      <Dialog
+        open={Boolean(detailModalBookingId)}
+        onOpenChange={(open) => !open && setDetailModalBookingId(null)}
+      >
         <DialogContent className="max-w-2xl max-h-[85vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-base font-bold text-foreground">
@@ -1255,10 +1389,16 @@ export const SecurityManualLookupPage: React.FC = () => {
                   </div>
                 </div>
                 <div className="flex items-center gap-1.5">
-                  <Badge variant="outline" className="font-bold text-xs bg-primary/10 text-primary border-primary/20">
+                  <Badge
+                    variant="outline"
+                    className="font-bold text-xs bg-primary/10 text-primary border-primary/20"
+                  >
                     {bookingDetailData.bookingStatus}
                   </Badge>
-                  <Badge variant="outline" className="font-bold text-xs bg-emerald-500/10 text-emerald-500 border-emerald-500/20">
+                  <Badge
+                    variant="outline"
+                    className="font-bold text-xs bg-emerald-500/10 text-emerald-500 border-emerald-500/20"
+                  >
                     {bookingDetailData.payment.paymentStatus}
                   </Badge>
                 </div>
@@ -1270,17 +1410,27 @@ export const SecurityManualLookupPage: React.FC = () => {
                   <span className="text-[10px] uppercase font-bold text-muted-foreground tracking-wider">
                     Customer Info
                   </span>
-                  <div className="font-bold text-foreground">{bookingDetailData.customer.fullName}</div>
-                  <div className="text-muted-foreground">{bookingDetailData.customer.mobileNumber}</div>
-                  <div className="text-muted-foreground truncate">{bookingDetailData.customer.email}</div>
+                  <div className="font-bold text-foreground">
+                    {bookingDetailData.customer.fullName}
+                  </div>
+                  <div className="text-muted-foreground">
+                    {bookingDetailData.customer.mobileNumber}
+                  </div>
+                  <div className="text-muted-foreground truncate">
+                    {bookingDetailData.customer.email}
+                  </div>
                 </div>
 
                 <div className="p-3 rounded-lg border border-border/60 bg-card/40 space-y-1">
                   <span className="text-[10px] uppercase font-bold text-muted-foreground tracking-wider">
                     Vehicle Details
                   </span>
-                  <div className="font-mono font-bold text-foreground">{bookingDetailData.vehicle.vehicleNumber}</div>
-                  <div className="text-muted-foreground">Type: {bookingDetailData.vehicle.vehicleType}</div>
+                  <div className="font-mono font-bold text-foreground">
+                    {bookingDetailData.vehicle.vehicleNumber}
+                  </div>
+                  <div className="text-muted-foreground">
+                    Type: {bookingDetailData.vehicle.vehicleType}
+                  </div>
                   {bookingDetailData.vehicle.make && (
                     <div className="text-muted-foreground truncate">
                       {bookingDetailData.vehicle.make} {bookingDetailData.vehicle.model || ''}
@@ -1292,8 +1442,12 @@ export const SecurityManualLookupPage: React.FC = () => {
                   <span className="text-[10px] uppercase font-bold text-muted-foreground tracking-wider">
                     Parking Bay
                   </span>
-                  <div className="font-bold text-emerald-500">Slot {bookingDetailData.facility.slotNumber}</div>
-                  <div className="text-muted-foreground">{bookingDetailData.facility.floorName}</div>
+                  <div className="font-bold text-emerald-500">
+                    Slot {bookingDetailData.facility.slotNumber}
+                  </div>
+                  <div className="text-muted-foreground">
+                    {bookingDetailData.facility.floorName}
+                  </div>
                   <div className="text-muted-foreground">{bookingDetailData.facility.zoneName}</div>
                 </div>
               </div>
@@ -1316,11 +1470,15 @@ export const SecurityManualLookupPage: React.FC = () => {
                       >
                         <div className="space-y-0.5">
                           <div className="font-semibold text-foreground">
-                            Entry: {log.entryTime ? new Date(log.entryTime).toLocaleString() : 'N/A'} ({log.entryMethod || 'QR Code'})
+                            Entry:{' '}
+                            {log.entryTime ? new Date(log.entryTime).toLocaleString() : 'N/A'} (
+                            {log.entryMethod || 'QR Code'})
                           </div>
                           {log.exitTime && (
                             <div className="text-muted-foreground">
-                              Exit: {new Date(log.exitTime).toLocaleString()} ({log.exitMethod || 'QR Code'}) • Duration: {log.stayDurationMinutes} min
+                              Exit: {new Date(log.exitTime).toLocaleString()} (
+                              {log.exitMethod || 'QR Code'}) • Duration: {log.stayDurationMinutes}{' '}
+                              min
                             </div>
                           )}
                         </div>
@@ -1347,14 +1505,19 @@ export const SecurityManualLookupPage: React.FC = () => {
                       className="p-2.5 rounded-lg border border-border/60 bg-background/50 flex items-center justify-between text-[11px]"
                     >
                       <div>
-                        <span className="font-semibold text-foreground font-mono">{pmt.paymentReference}</span>
+                        <span className="font-semibold text-foreground font-mono">
+                          {pmt.paymentReference}
+                        </span>
                         <div className="text-muted-foreground text-[10px]">
-                          {pmt.paymentType} · {pmt.paymentMethod} · {new Date(pmt.createdAt).toLocaleString()}
+                          {pmt.paymentType} · {pmt.paymentMethod} ·{' '}
+                          {new Date(pmt.createdAt).toLocaleString()}
                         </div>
                       </div>
                       <div className="text-right">
                         <span className="font-bold text-foreground">₹{pmt.amount}</span>
-                        <div className="text-[10px] text-emerald-500 font-semibold">{pmt.paymentStatus}</div>
+                        <div className="text-[10px] text-emerald-500 font-semibold">
+                          {pmt.paymentStatus}
+                        </div>
                       </div>
                     </div>
                   ))}
@@ -1372,7 +1535,10 @@ export const SecurityManualLookupPage: React.FC = () => {
       </Dialog>
 
       {/* ---------------- MODAL 6: CHRONOLOGICAL TIMELINE ---------------- */}
-      <Dialog open={Boolean(timelineModalBookingId)} onOpenChange={(open) => !open && setTimelineModalBookingId(null)}>
+      <Dialog
+        open={Boolean(timelineModalBookingId)}
+        onOpenChange={(open) => !open && setTimelineModalBookingId(null)}
+      >
         <DialogContent className="max-w-lg max-h-[85vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-base font-bold text-foreground">
@@ -1402,10 +1568,15 @@ export const SecurityManualLookupPage: React.FC = () => {
                   <div className="flex items-center justify-between">
                     <span className="font-bold text-foreground">{evt.eventTitle}</span>
                     <span className="text-[10px] text-muted-foreground">
-                      {new Date(evt.eventTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                      {new Date(evt.eventTime).toLocaleTimeString([], {
+                        hour: '2-digit',
+                        minute: '2-digit',
+                      })}
                     </span>
                   </div>
-                  <p className="text-[11px] text-muted-foreground leading-relaxed">{evt.eventDescription}</p>
+                  <p className="text-[11px] text-muted-foreground leading-relaxed">
+                    {evt.eventDescription}
+                  </p>
                   <div className="text-[10px] text-muted-foreground/80 flex items-center gap-1">
                     <span>Source: {evt.eventSource}</span>
                     {evt.performedByName && <span>• By: {evt.performedByName}</span>}

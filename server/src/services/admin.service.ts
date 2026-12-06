@@ -222,7 +222,10 @@ class AdminService {
         .skip(skip)
         .limit(limit)
         .populate('paymentId', 'paymentReference amount paymentStatus paymentMethod createdAt')
-        .populate('applicantId', 'fullName email mobileNumber accountStatus emailVerified mobileVerified createdAt')
+        .populate(
+          'applicantId',
+          'fullName email mobileNumber accountStatus emailVerified mobileVerified createdAt',
+        )
         .populate('reviewedBy', 'fullName email')
         .lean()
         .exec(),
@@ -242,7 +245,10 @@ class AdminService {
    * Retrieve single application detail with populated applicant and payment records.
    * Optionally logs OWNER_APPLICATION_REVIEW_STARTED audit log if admin opens a Pending Review application.
    */
-  public async getOwnerApplicationById(id: string, adminUserId?: string): Promise<OwnerApplication> {
+  public async getOwnerApplicationById(
+    id: string,
+    adminUserId?: string,
+  ): Promise<OwnerApplication> {
     const isObjectId = mongoose.Types.ObjectId.isValid(id);
     const query: Record<string, unknown> = isObjectId
       ? { $or: [{ _id: id }, { applicationReference: id }] }
@@ -253,8 +259,14 @@ class AdminService {
 
     const application = await (OwnerApplicationModel as mongoose.Model<OwnerApplication>)
       .findOne(query)
-      .populate('applicantId', 'fullName email mobileNumber accountStatus emailVerified mobileVerified createdAt')
-      .populate('paymentId', 'paymentReference amount paymentStatus paymentMethod createdAt currency')
+      .populate(
+        'applicantId',
+        'fullName email mobileNumber accountStatus emailVerified mobileVerified createdAt',
+      )
+      .populate(
+        'paymentId',
+        'paymentReference amount paymentStatus paymentMethod createdAt currency',
+      )
       .populate('reviewedBy', 'fullName email')
       .lean()
       .exec();
@@ -337,7 +349,9 @@ class AdminService {
    * Promotes applicant to canonical Parking Owner role and activates account.
    * Does NOT create a Parking Lot or facility.
    */
-  public async approveOwnerApplication(params: ApproveApplicationParams): Promise<OwnerApplication> {
+  public async approveOwnerApplication(
+    params: ApproveApplicationParams,
+  ): Promise<OwnerApplication> {
     const isObjectId = mongoose.Types.ObjectId.isValid(params.id);
     const query: Record<string, unknown> = isObjectId
       ? { $or: [{ _id: params.id }, { applicationReference: params.id }] }
@@ -353,14 +367,25 @@ class AdminService {
 
     // Duplicate action and state eligibility check
     if (application.applicationStatus === 'Approved') {
-      throw new AppError('Application is already approved and cannot be approved again.', 400, 'E040');
+      throw new AppError(
+        'Application is already approved and cannot be approved again.',
+        400,
+        'E040',
+      );
     }
 
     if (application.applicationStatus === 'Rejected') {
-      throw new AppError('Application has already been rejected and cannot subsequently be approved.', 400, 'E040');
+      throw new AppError(
+        'Application has already been rejected and cannot subsequently be approved.',
+        400,
+        'E040',
+      );
     }
 
-    if (application.applicationStatus !== 'Pending Review' && application.applicationStatus !== 'Submitted') {
+    if (
+      application.applicationStatus !== 'Pending Review' &&
+      application.applicationStatus !== 'Submitted'
+    ) {
       throw new AppError(
         `Application is in '${application.applicationStatus}' status and is not eligible for approval.`,
         400,
@@ -391,7 +416,9 @@ class AdminService {
     await application.save();
 
     // 3. Promote Applicant User to canonical Parking Owner role and activate account
-    const applicant = await (UserModel as mongoose.Model<User>).findById(application.applicantId).exec();
+    const applicant = await (UserModel as mongoose.Model<User>)
+      .findById(application.applicantId)
+      .exec();
     if (applicant) {
       applicant.roleId = ownerRole._id as mongoose.Types.ObjectId;
       applicant.accountStatus = 'Active';
@@ -493,14 +520,25 @@ class AdminService {
 
     // Duplicate action and state eligibility check
     if (application.applicationStatus === 'Rejected') {
-      throw new AppError('Application is already rejected and cannot be rejected again.', 400, 'E040');
+      throw new AppError(
+        'Application is already rejected and cannot be rejected again.',
+        400,
+        'E040',
+      );
     }
 
     if (application.applicationStatus === 'Approved') {
-      throw new AppError('Application has already been approved and cannot subsequently be rejected.', 400, 'E040');
+      throw new AppError(
+        'Application has already been approved and cannot subsequently be rejected.',
+        400,
+        'E040',
+      );
     }
 
-    if (application.applicationStatus !== 'Pending Review' && application.applicationStatus !== 'Submitted') {
+    if (
+      application.applicationStatus !== 'Pending Review' &&
+      application.applicationStatus !== 'Submitted'
+    ) {
       throw new AppError(
         `Application is in '${application.applicationStatus}' status and is not eligible for rejection.`,
         400,
@@ -567,7 +605,11 @@ class AdminService {
       targetCollection: 'ownerApplications',
       targetDocumentId: application._id as mongoose.Types.ObjectId,
       beforeData: { applicationStatus: previousStatus },
-      afterData: { applicationStatus: 'Rejected', rejectionReason: trimmedReason, reviewedAt: application.reviewedAt },
+      afterData: {
+        applicationStatus: 'Rejected',
+        rejectionReason: trimmedReason,
+        reviewedAt: application.reviewedAt,
+      },
       metadata: {
         applicationReference: application.applicationReference,
         applicantId: application.applicantId.toString(),
@@ -731,7 +773,11 @@ class AdminService {
     }
 
     if (!targetUrlOrPath || !targetUrlOrPath.trim()) {
-      throw new AppError('Requested document has not been uploaded for this application.', 404, 'DOCUMENT_NOT_FOUND');
+      throw new AppError(
+        'Requested document has not been uploaded for this application.',
+        404,
+        'DOCUMENT_NOT_FOUND',
+      );
     }
 
     const trimmed = targetUrlOrPath.trim();
@@ -806,7 +852,11 @@ class AdminService {
   public async getPublicRegistrationStatus(query: string): Promise<PublicRegistrationStatusResult> {
     const trimmed = (query || '').trim();
     if (!trimmed) {
-      throw new AppError('Please provide an application reference ID or registered mobile number.', 400, 'E001');
+      throw new AppError(
+        'Please provide an application reference ID or registered mobile number.',
+        400,
+        'E001',
+      );
     }
 
     // Ensure Payment model is loaded for populate
@@ -815,8 +865,8 @@ class AdminService {
     const normalizedPhone = trimmed.startsWith('+91')
       ? trimmed
       : trimmed.length === 10 && /^\d+$/.test(trimmed)
-      ? `+91${trimmed}`
-      : trimmed;
+        ? `+91${trimmed}`
+        : trimmed;
 
     const filter: Record<string, unknown> = {
       $or: [
@@ -827,16 +877,26 @@ class AdminService {
 
     const application = await (OwnerApplicationModel as mongoose.Model<OwnerApplication>)
       .findOne(filter)
-      .populate('paymentId', 'paymentReference amount paymentStatus paymentMethod createdAt currency')
+      .populate(
+        'paymentId',
+        'paymentReference amount paymentStatus paymentMethod createdAt currency',
+      )
       .sort({ createdAt: -1 })
       .lean()
       .exec();
 
     if (!application) {
-      throw new AppError('No application found for the provided reference number or mobile number.', 404, 'APPLICATION_NOT_FOUND');
+      throw new AppError(
+        'No application found for the provided reference number or mobile number.',
+        404,
+        'APPLICATION_NOT_FOUND',
+      );
     }
 
-    const payment = application.paymentId as unknown as { paymentStatus?: string; paymentReference?: string } | null;
+    const payment = application.paymentId as unknown as {
+      paymentStatus?: string;
+      paymentReference?: string;
+    } | null;
 
     return {
       applicationReference: application.applicationReference,
@@ -852,11 +912,14 @@ class AdminService {
       submittedAt: application.submittedAt || application.createdAt,
       updatedAt: application.updatedAt,
       adminRemarks: application.adminRemarks ?? null,
-      rejectionReason: application.applicationStatus === 'Rejected' ? (application.rejectionReason ?? null) : null,
+      rejectionReason:
+        application.applicationStatus === 'Rejected' ? (application.rejectionReason ?? null) : null,
       hasIdentityProof: !!application.identityProofUrl,
       hasBusinessLicense: !!application.businessLicenseUrl,
       hasPropertyProof: !!application.propertyProofUrl,
-      parkingImagesCount: Array.isArray(application.parkingImageUrls) ? application.parkingImageUrls.length : 0,
+      parkingImagesCount: Array.isArray(application.parkingImageUrls)
+        ? application.parkingImageUrls.length
+        : 0,
     };
   }
 
@@ -1239,7 +1302,10 @@ class AdminService {
     };
 
     const rows = appsResult.applications.map((app) => {
-      const payment = app.paymentId as unknown as { paymentReference?: string; paymentStatus?: string } | null;
+      const payment = app.paymentId as unknown as {
+        paymentReference?: string;
+        paymentStatus?: string;
+      } | null;
       const applicant = app.applicantId as unknown as { accountStatus?: string } | null;
 
       return [
@@ -1267,5 +1333,3 @@ class AdminService {
 }
 
 export const adminService = new AdminService();
-
-

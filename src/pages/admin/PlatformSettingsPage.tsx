@@ -34,7 +34,11 @@ import { Skeleton } from '@/components/ui/skeleton';
 export const PlatformSettingsPage: React.FC = () => {
   const queryClient = useQueryClient();
 
-  const { data: settingsData, isLoading, error } = useQuery({
+  const {
+    data: settingsData,
+    isLoading,
+    error,
+  } = useQuery({
     queryKey: ['adminSettings'],
     queryFn: settingsApi.getSettings,
   });
@@ -96,7 +100,8 @@ export const PlatformSettingsPage: React.FC = () => {
       toast.success('Platform settings updated successfully.');
     },
     onError: (err: any) => {
-      const msg = err.response?.data?.message || err.message || 'Failed to update platform settings.';
+      const msg =
+        err.response?.data?.message || err.message || 'Failed to update platform settings.';
       toast.error(msg);
     },
   });
@@ -131,7 +136,10 @@ export const PlatformSettingsPage: React.FC = () => {
     );
   }
 
-  const handleChange = <K extends keyof SystemSettingsData>(key: K, value: SystemSettingsData[K]) => {
+  const handleChange = <K extends keyof SystemSettingsData>(
+    key: K,
+    value: SystemSettingsData[K],
+  ) => {
     setFormData((prev) => (prev ? { ...prev, [key]: value } : prev));
   };
 
@@ -173,7 +181,10 @@ export const PlatformSettingsPage: React.FC = () => {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-border/80 pb-6">
         <div>
           <div className="flex items-center gap-2 mb-2">
-            <Badge variant="outline" className="border-primary/30 bg-primary/5 text-primary text-xs font-semibold">
+            <Badge
+              variant="outline"
+              className="border-primary/30 bg-primary/5 text-primary text-xs font-semibold"
+            >
               <Settings className="mr-1.5 h-3.5 w-3.5" />
               Platform Configuration
             </Badge>
@@ -188,7 +199,8 @@ export const PlatformSettingsPage: React.FC = () => {
             Platform Settings &amp; Governance
           </h1>
           <p className="text-xs text-muted-foreground sm:text-sm mt-0.5">
-            Configure system rules, booking constraints, owner onboarding requirements, and platform booking fees.
+            Configure system rules, booking constraints, owner onboarding requirements, and platform
+            booking fees.
           </p>
         </div>
 
@@ -234,7 +246,8 @@ export const PlatformSettingsPage: React.FC = () => {
           <div className="text-xs sm:text-sm">
             <span className="font-bold">Maintenance Mode is currently enabled.</span>
             <p className="text-xs text-muted-foreground mt-0.5">
-              Customer registrations and public booking traffic are suspended. Only verified administrators can access platform governance.
+              Customer registrations and public booking traffic are suspended. Only verified
+              administrators can access platform governance.
             </p>
           </div>
         </div>
@@ -368,7 +381,9 @@ export const PlatformSettingsPage: React.FC = () => {
                       </div>
 
                       <p className="text-[11px] text-muted-foreground leading-relaxed">
-                        PNG, JPG, WebP, or SVG format (maximum 5MB). The selected logo is stored in platform branding assets and rendered across platform navigation headers and reports.
+                        PNG, JPG, WebP, or SVG format (maximum 5MB). The selected logo is stored in
+                        platform branding assets and rendered across platform navigation headers and
+                        reports.
                       </p>
                     </div>
                   </div>
@@ -441,7 +456,12 @@ export const PlatformSettingsPage: React.FC = () => {
                     type="number"
                     min={0}
                     value={formData.bookingGracePeriodMinutes ?? 15}
-                    onChange={(e) => handleChange('bookingGracePeriodMinutes', Math.max(0, parseInt(e.target.value, 10) || 0))}
+                    onChange={(e) =>
+                      handleChange(
+                        'bookingGracePeriodMinutes',
+                        Math.max(0, parseInt(e.target.value, 10) || 0),
+                      )
+                    }
                     className="h-9 text-xs"
                   />
                   <p className="text-[11px] text-muted-foreground">
@@ -458,7 +478,12 @@ export const PlatformSettingsPage: React.FC = () => {
                     type="number"
                     min={1}
                     value={formData.minimumBookingDurationHours ?? 1}
-                    onChange={(e) => handleChange('minimumBookingDurationHours', Math.max(1, parseInt(e.target.value, 10) || 1))}
+                    onChange={(e) =>
+                      handleChange(
+                        'minimumBookingDurationHours',
+                        Math.max(1, parseInt(e.target.value, 10) || 1),
+                      )
+                    }
                     className="h-9 text-xs"
                   />
                   <p className="text-[11px] text-muted-foreground">
@@ -475,7 +500,12 @@ export const PlatformSettingsPage: React.FC = () => {
                     type="number"
                     min={1}
                     value={formData.maximumBookingDurationHours ?? 24}
-                    onChange={(e) => handleChange('maximumBookingDurationHours', Math.max(1, parseInt(e.target.value, 10) || 1))}
+                    onChange={(e) =>
+                      handleChange(
+                        'maximumBookingDurationHours',
+                        Math.max(1, parseInt(e.target.value, 10) || 1),
+                      )
+                    }
                     className="h-9 text-xs"
                   />
                   <p className="text-[11px] text-muted-foreground">
@@ -492,7 +522,12 @@ export const PlatformSettingsPage: React.FC = () => {
                     type="number"
                     min={1}
                     value={formData.bookingAdvanceLimitDays ?? 30}
-                    onChange={(e) => handleChange('bookingAdvanceLimitDays', Math.max(1, parseInt(e.target.value, 10) || 1))}
+                    onChange={(e) =>
+                      handleChange(
+                        'bookingAdvanceLimitDays',
+                        Math.max(1, parseInt(e.target.value, 10) || 1),
+                      )
+                    }
                     className="h-9 text-xs"
                   />
                   <p className="text-[11px] text-muted-foreground">
@@ -504,7 +539,10 @@ export const PlatformSettingsPage: React.FC = () => {
               <div className="pt-4 border-t border-border/80 grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div className="p-4 rounded-xl border border-border/80 bg-muted/20 space-y-2">
                   <div className="flex items-center justify-between">
-                    <Label htmlFor="allowOnlineBookings" className="text-xs font-bold cursor-pointer">
+                    <Label
+                      htmlFor="allowOnlineBookings"
+                      className="text-xs font-bold cursor-pointer"
+                    >
                       Online Booking Channel
                     </Label>
                     <input
@@ -522,7 +560,10 @@ export const PlatformSettingsPage: React.FC = () => {
 
                 <div className="p-4 rounded-xl border border-border/80 bg-muted/20 space-y-2">
                   <div className="flex items-center justify-between">
-                    <Label htmlFor="allowWalkInBookings" className="text-xs font-bold cursor-pointer">
+                    <Label
+                      htmlFor="allowWalkInBookings"
+                      className="text-xs font-bold cursor-pointer"
+                    >
                       Security Walk-in Channel
                     </Label>
                     <input
@@ -534,13 +575,17 @@ export const PlatformSettingsPage: React.FC = () => {
                     />
                   </div>
                   <p className="text-[11px] text-muted-foreground leading-relaxed">
-                    Permits security staff to issue direct cash-first walk-in tickets at the barrier gate.
+                    Permits security staff to issue direct cash-first walk-in tickets at the barrier
+                    gate.
                   </p>
                 </div>
 
                 <div className="p-4 rounded-xl border border-border/80 bg-muted/20 space-y-2">
                   <div className="flex items-center justify-between">
-                    <Label htmlFor="allowBookingExtensions" className="text-xs font-bold cursor-pointer">
+                    <Label
+                      htmlFor="allowBookingExtensions"
+                      className="text-xs font-bold cursor-pointer"
+                    >
                       Booking Extensions
                     </Label>
                     <input
@@ -587,12 +632,18 @@ export const PlatformSettingsPage: React.FC = () => {
                       type="number"
                       min={0}
                       value={formData.ownerRegistrationFee ?? 999}
-                      onChange={(e) => handleChange('ownerRegistrationFee', Math.max(0, parseInt(e.target.value, 10) || 0))}
+                      onChange={(e) =>
+                        handleChange(
+                          'ownerRegistrationFee',
+                          Math.max(0, parseInt(e.target.value, 10) || 0),
+                        )
+                      }
                       className="pl-9 h-9 text-xs font-mono font-bold"
                     />
                   </div>
                   <p className="text-[11px] text-muted-foreground">
-                    Non-refundable administrative fee collected during parking owner registration (default ₹999).
+                    Non-refundable administrative fee collected during parking owner registration
+                    (default ₹999).
                   </p>
                 </div>
 
@@ -607,7 +658,12 @@ export const PlatformSettingsPage: React.FC = () => {
                       type="number"
                       min={1}
                       value={formData.ownerReviewSlaDays ?? 3}
-                      onChange={(e) => handleChange('ownerReviewSlaDays', Math.max(1, parseInt(e.target.value, 10) || 1))}
+                      onChange={(e) =>
+                        handleChange(
+                          'ownerReviewSlaDays',
+                          Math.max(1, parseInt(e.target.value, 10) || 1),
+                        )
+                      }
                       className="pl-9 h-9 text-xs"
                     />
                   </div>
@@ -618,7 +674,10 @@ export const PlatformSettingsPage: React.FC = () => {
 
                 <div className="p-3.5 rounded-xl border border-border/80 bg-muted/20 space-y-2 flex flex-col justify-center">
                   <div className="flex items-center justify-between">
-                    <Label htmlFor="ownerRegistrationEnabled" className="text-xs font-bold cursor-pointer">
+                    <Label
+                      htmlFor="ownerRegistrationEnabled"
+                      className="text-xs font-bold cursor-pointer"
+                    >
                       Registration Open
                     </Label>
                     <input
@@ -630,7 +689,8 @@ export const PlatformSettingsPage: React.FC = () => {
                     />
                   </div>
                   <p className="text-[11px] text-muted-foreground leading-relaxed">
-                    When disabled, prospective parking owners cannot submit new onboarding registrations.
+                    When disabled, prospective parking owners cannot submit new onboarding
+                    registrations.
                   </p>
                 </div>
               </div>
@@ -669,7 +729,8 @@ export const PlatformSettingsPage: React.FC = () => {
                     Platform Booking Fee &amp; Taxation
                   </CardTitle>
                   <CardDescription className="text-xs">
-                    Configure the fixed fee applied to parking reservations and platform tax parameters.
+                    Configure the fixed fee applied to parking reservations and platform tax
+                    parameters.
                   </CardDescription>
                 </CardHeader>
                 <CardContent className="p-6 space-y-6">
@@ -696,13 +757,17 @@ export const PlatformSettingsPage: React.FC = () => {
                           min={0}
                           value={formData.platformBookingFee ?? 0}
                           onChange={(e) =>
-                            handleChange('platformBookingFee', Math.max(0, parseInt(e.target.value, 10) || 0))
+                            handleChange(
+                              'platformBookingFee',
+                              Math.max(0, parseInt(e.target.value, 10) || 0),
+                            )
                           }
                           className="pl-9 h-10 text-sm font-mono font-bold"
                         />
                       </div>
                       <p className="text-[11px] text-muted-foreground">
-                        Added as a separate line item to all new online bookings and walk-in tickets. Default ₹0.
+                        Added as a separate line item to all new online bookings and walk-in
+                        tickets. Default ₹0.
                       </p>
                     </div>
 
@@ -712,7 +777,9 @@ export const PlatformSettingsPage: React.FC = () => {
                         <span>Snapshot Guarantee:</span>
                       </div>
                       <p>
-                        Existing confirmed bookings and historical receipts are permanently preserved. Changing this fee only affects new booking computations going forward.
+                        Existing confirmed bookings and historical receipts are permanently
+                        preserved. Changing this fee only affects new booking computations going
+                        forward.
                       </p>
                     </div>
                   </div>
@@ -731,11 +798,16 @@ export const PlatformSettingsPage: React.FC = () => {
                           max={100}
                           value={formData.taxRatePercentage ?? 18}
                           onChange={(e) =>
-                            handleChange('taxRatePercentage', Math.min(100, Math.max(0, parseFloat(e.target.value) || 0)))
+                            handleChange(
+                              'taxRatePercentage',
+                              Math.min(100, Math.max(0, parseFloat(e.target.value) || 0)),
+                            )
                           }
                           className="h-9 text-xs font-mono"
                         />
-                        <span className="absolute right-3 top-2.5 text-xs text-muted-foreground font-mono">%</span>
+                        <span className="absolute right-3 top-2.5 text-xs text-muted-foreground font-mono">
+                          %
+                        </span>
                       </div>
                       <p className="text-[11px] text-muted-foreground">
                         Applicable GST / VAT rate displayed on financial summaries and invoices.
@@ -775,7 +847,10 @@ export const PlatformSettingsPage: React.FC = () => {
                 </CardHeader>
                 <CardContent className="p-5 space-y-4">
                   <div className="space-y-1.5">
-                    <Label htmlFor="sampleBase" className="text-xs font-semibold text-muted-foreground">
+                    <Label
+                      htmlFor="sampleBase"
+                      className="text-xs font-semibold text-muted-foreground"
+                    >
                       Sample Parking Base Fare (₹)
                     </Label>
                     <Input
@@ -783,7 +858,9 @@ export const PlatformSettingsPage: React.FC = () => {
                       type="number"
                       min={0}
                       value={previewBaseAmount}
-                      onChange={(e) => setPreviewBaseAmount(Math.max(0, parseInt(e.target.value, 10) || 0))}
+                      onChange={(e) =>
+                        setPreviewBaseAmount(Math.max(0, parseInt(e.target.value, 10) || 0))
+                      }
                       className="h-8 text-xs font-mono"
                     />
                   </div>
@@ -791,13 +868,17 @@ export const PlatformSettingsPage: React.FC = () => {
                   <div className="rounded-xl border border-border/80 bg-muted/20 p-4 space-y-2.5 text-xs font-medium">
                     <div className="flex items-center justify-between text-muted-foreground">
                       <span>Base Parking Fare:</span>
-                      <span className="font-mono text-foreground font-bold">₹{previewBaseAmount}</span>
+                      <span className="font-mono text-foreground font-bold">
+                        ₹{previewBaseAmount}
+                      </span>
                     </div>
 
                     <div className="flex items-center justify-between text-primary">
                       <span>Platform Booking Fee:</span>
                       <span className="font-mono font-bold">
-                        {formData.platformBookingFee > 0 ? `+ ₹${formData.platformBookingFee}` : '₹0 (Free)'}
+                        {formData.platformBookingFee > 0
+                          ? `+ ₹${formData.platformBookingFee}`
+                          : '₹0 (Free)'}
                       </span>
                     </div>
 
@@ -815,7 +896,8 @@ export const PlatformSettingsPage: React.FC = () => {
                   </div>
 
                   <div className="text-[11px] text-muted-foreground leading-relaxed">
-                    The platform booking fee is computed strictly on the backend and stored as an immutable snapshot on both the Booking and Payment records.
+                    The platform booking fee is computed strictly on the backend and stored as an
+                    immutable snapshot on both the Booking and Payment records.
                   </div>
                 </CardContent>
               </Card>
@@ -834,16 +916,18 @@ export const PlatformSettingsPage: React.FC = () => {
                 Maintenance Mode &amp; System Safeguards
               </CardTitle>
               <CardDescription className="text-xs">
-                Emergency platform lockouts, session lifetimes, and audit log data retention windows.
+                Emergency platform lockouts, session lifetimes, and audit log data retention
+                windows.
               </CardDescription>
             </CardHeader>
             <CardContent className="p-6 space-y-6">
               {/* Maintenance Toggle */}
               <div
-                className={`p-4 rounded-xl border transition-all ${formData.maintenanceMode
-                  ? 'border-amber-500/50 bg-amber-500/10'
-                  : 'border-border/80 bg-muted/20'
-                  }`}
+                className={`p-4 rounded-xl border transition-all ${
+                  formData.maintenanceMode
+                    ? 'border-amber-500/50 bg-amber-500/10'
+                    : 'border-border/80 bg-muted/20'
+                }`}
               >
                 <div className="flex items-center justify-between">
                   <div className="space-y-1">
@@ -883,7 +967,12 @@ export const PlatformSettingsPage: React.FC = () => {
                     type="number"
                     min={5}
                     value={formData.sessionTimeoutMinutes ?? 60}
-                    onChange={(e) => handleChange('sessionTimeoutMinutes', Math.max(5, parseInt(e.target.value, 10) || 5))}
+                    onChange={(e) =>
+                      handleChange(
+                        'sessionTimeoutMinutes',
+                        Math.max(5, parseInt(e.target.value, 10) || 5),
+                      )
+                    }
                     className="h-9 text-xs"
                   />
                   <p className="text-[11px] text-muted-foreground">
@@ -902,7 +991,10 @@ export const PlatformSettingsPage: React.FC = () => {
                     max={100}
                     value={formData.noShowThresholdPercentage ?? 50}
                     onChange={(e) =>
-                      handleChange('noShowThresholdPercentage', Math.min(100, Math.max(1, parseInt(e.target.value, 10) || 1)))
+                      handleChange(
+                        'noShowThresholdPercentage',
+                        Math.min(100, Math.max(1, parseInt(e.target.value, 10) || 1)),
+                      )
                     }
                     className="h-9 text-xs"
                   />
@@ -922,7 +1014,10 @@ export const PlatformSettingsPage: React.FC = () => {
                     max={100}
                     value={formData.noShowRefundPercentage ?? 40}
                     onChange={(e) =>
-                      handleChange('noShowRefundPercentage', Math.min(100, Math.max(0, parseInt(e.target.value, 10) || 0)))
+                      handleChange(
+                        'noShowRefundPercentage',
+                        Math.min(100, Math.max(0, parseInt(e.target.value, 10) || 0)),
+                      )
                     }
                     className="h-9 text-xs"
                   />

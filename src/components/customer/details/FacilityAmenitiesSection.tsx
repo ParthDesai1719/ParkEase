@@ -125,9 +125,9 @@ export const FacilityAmenitiesSection: React.FC<FacilityAmenitiesSectionProps> =
 
           <Badge
             variant="outline"
-            className="bg-emerald-50 text-emerald-700 border-emerald-200 text-xs font-semibold px-2.5 py-0.5 rounded-full gap-1"
+            className="bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-500/15 dark:text-emerald-300 dark:border-emerald-500/30 text-xs font-semibold px-2.5 py-0.5 rounded-full gap-1"
           >
-            <CheckCircle2 className="h-3 w-3 text-emerald-600" />
+            <CheckCircle2 className="h-3 w-3 text-emerald-600 dark:text-emerald-400" />
             <span>{amenities.length} Verified Features</span>
           </Badge>
         </div>

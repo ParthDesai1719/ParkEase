@@ -330,7 +330,9 @@ async function run() {
       paymentDate: new Date(),
     });
 
-    console.log('✓ Successfully created Online, Walk-in, Completed, and No-Show bookings with payments.\n');
+    console.log(
+      '✓ Successfully created Online, Walk-in, Completed, and No-Show bookings with payments.\n',
+    );
 
     // ------------------------------------------------------------------------
     // TEST 2: Retrieve Bookings Scoped to Owner A Facility
@@ -347,16 +349,34 @@ async function run() {
     assert.strictEqual(ownerABookings.summary.active, 1, 'Summary active count must be 1');
     assert.strictEqual(ownerABookings.summary.completed, 1, 'Summary completed count must be 1');
     assert.strictEqual(ownerABookings.summary.noShow, 1, 'Summary noShow count must be 1');
-    assert.strictEqual(ownerABookings.summary.totalRevenue, 560, 'Total revenue must include non-refundable No Show (560)');
+    assert.strictEqual(
+      ownerABookings.summary.totalRevenue,
+      560,
+      'Total revenue must include non-refundable No Show (560)',
+    );
 
     // Check online vs walk-in creator distinction
-    const onlineItem = ownerABookings.bookings.find((b) => b.bookingReference === booking1.bookingReference);
-    const walkInItem = ownerABookings.bookings.find((b) => b.bookingReference === booking2.bookingReference);
+    const onlineItem = ownerABookings.bookings.find(
+      (b) => b.bookingReference === booking1.bookingReference,
+    );
+    const walkInItem = ownerABookings.bookings.find(
+      (b) => b.bookingReference === booking2.bookingReference,
+    );
     assert(onlineItem, 'Online booking must exist in response');
-    assert.strictEqual(onlineItem.createdBy, 'Customer', 'Online booking must state Created By: Customer');
+    assert.strictEqual(
+      onlineItem.createdBy,
+      'Customer',
+      'Online booking must state Created By: Customer',
+    );
     assert(walkInItem, 'Walk-in booking must exist in response');
-    assert.strictEqual(walkInItem.createdBy, 'Security Staff', 'Walk-in booking must state Created By: Security Staff');
-    console.log('✓ Owner A bookings retrieved with accurate summary stats, creator tags, and revenue.\n');
+    assert.strictEqual(
+      walkInItem.createdBy,
+      'Security Staff',
+      'Walk-in booking must state Created By: Security Staff',
+    );
+    console.log(
+      '✓ Owner A bookings retrieved with accurate summary stats, creator tags, and revenue.\n',
+    );
 
     // ------------------------------------------------------------------------
     // TEST 3: Cross-Owner Isolation (Owner B cannot access Owner A facility or bookings)
@@ -372,7 +392,10 @@ async function run() {
       isolationErrorCaught = true;
       assert.strictEqual(err.statusCode, 403, 'Cross-owner facility access must return 403');
     }
-    assert(isolationErrorCaught, 'Owner B must be forbidden from querying Owner A facility bookings');
+    assert(
+      isolationErrorCaught,
+      'Owner B must be forbidden from querying Owner A facility bookings',
+    );
 
     // Owner B querying booking1 by ID must throw 403 Forbidden
     let detailIsolationCaught = false;
@@ -382,8 +405,13 @@ async function run() {
       detailIsolationCaught = true;
       assert.strictEqual(err.statusCode, 403, 'Cross-owner booking detail must return 403');
     }
-    assert(detailIsolationCaught, 'Owner B must be forbidden from retrieving Owner A booking detail');
-    console.log('✓ Cross-owner isolation verified: 403 Forbidden returned on unauthorized facility & booking access.\n');
+    assert(
+      detailIsolationCaught,
+      'Owner B must be forbidden from retrieving Owner A booking detail',
+    );
+    console.log(
+      '✓ Cross-owner isolation verified: 403 Forbidden returned on unauthorized facility & booking access.\n',
+    );
 
     // ------------------------------------------------------------------------
     // TEST 4: Search & Filtering Capabilities
@@ -393,28 +421,44 @@ async function run() {
     const activeFiltered = await ownerService.getOwnerBookings(ownerA._id.toString(), {
       status: 'Active',
     });
-    assert.strictEqual(activeFiltered.bookings.length, 1, 'Status filter Active should return 1 booking');
+    assert.strictEqual(
+      activeFiltered.bookings.length,
+      1,
+      'Status filter Active should return 1 booking',
+    );
     assert.strictEqual(activeFiltered.bookings[0]._id, booking2._id.toString());
 
     // Filter by bookingType = 'WALK_IN'
     const walkInFiltered = await ownerService.getOwnerBookings(ownerA._id.toString(), {
       bookingType: 'WALK_IN',
     });
-    assert.strictEqual(walkInFiltered.bookings.length, 1, 'Type filter WALK_IN should return 1 booking');
+    assert.strictEqual(
+      walkInFiltered.bookings.length,
+      1,
+      'Type filter WALK_IN should return 1 booking',
+    );
     assert.strictEqual(walkInFiltered.bookings[0].bookingReference, booking2.bookingReference);
 
     // Search by bookingReference
     const refSearch = await ownerService.getOwnerBookings(ownerA._id.toString(), {
       search: booking1.bookingReference,
     });
-    assert.strictEqual(refSearch.bookings.length, 1, 'Search by reference should find exact booking');
+    assert.strictEqual(
+      refSearch.bookings.length,
+      1,
+      'Search by reference should find exact booking',
+    );
     assert.strictEqual(refSearch.bookings[0].bookingReference, booking1.bookingReference);
 
     // Search by vehicle plate
     const plateSearch = await ownerService.getOwnerBookings(ownerA._id.toString(), {
       search: vehicleB.vehicleNumber,
     });
-    assert.strictEqual(plateSearch.bookings.length, 1, 'Search by plate should find matching booking');
+    assert.strictEqual(
+      plateSearch.bookings.length,
+      1,
+      'Search by plate should find matching booking',
+    );
     assert.strictEqual(plateSearch.bookings[0].bookingReference, booking2.bookingReference);
 
     console.log('✓ Status, booking type, reference, and vehicle plate filters verified.\n');
@@ -423,7 +467,10 @@ async function run() {
     // TEST 5: Booking Details Retrieval with Timeline and Payment
     // ------------------------------------------------------------------------
     console.log('--- TEST 5: Booking Detail Retrieval ---');
-    const detail = await ownerService.getOwnerBookingById(ownerA._id.toString(), booking1._id.toString());
+    const detail = await ownerService.getOwnerBookingById(
+      ownerA._id.toString(),
+      booking1._id.toString(),
+    );
     assert.strictEqual(detail._id, booking1._id.toString());
     assert.strictEqual(detail.customer?.fullName, customer.fullName);
     assert.strictEqual(detail.vehicle?.vehicleNumber, vehicleA.vehicleNumber);
@@ -433,8 +480,14 @@ async function run() {
     assert.strictEqual(detail.payments.length, 1, 'Payment records must be populated');
     assert.strictEqual(detail.canCancel, true, 'Confirmed booking should be cancellable');
     assert.strictEqual(detail.canExtend, true, 'Confirmed booking should be extendable');
-    assert.strictEqual(detail.canDownloadReceipt, true, 'Paid booking should allow receipt download');
-    console.log('✓ Booking details retrieved with complete customer, vehicle, hierarchy, timeline, and payment data.\n');
+    assert.strictEqual(
+      detail.canDownloadReceipt,
+      true,
+      'Paid booking should allow receipt download',
+    );
+    console.log(
+      '✓ Booking details retrieved with complete customer, vehicle, hierarchy, timeline, and payment data.\n',
+    );
 
     // ------------------------------------------------------------------------
     // TEST 6: Operational Cancellation with Mandatory Reason & Online Refund
@@ -443,7 +496,9 @@ async function run() {
     // Rejection on missing reason
     let missingReasonCaught = false;
     try {
-      await ownerService.cancelOwnerBooking(ownerA._id.toString(), booking1._id.toString(), { reason: '' });
+      await ownerService.cancelOwnerBooking(ownerA._id.toString(), booking1._id.toString(), {
+        reason: '',
+      });
     } catch (err: any) {
       missingReasonCaught = true;
       assert.strictEqual(err.statusCode, 400, 'Empty reason must be rejected with 400');
@@ -451,14 +506,30 @@ async function run() {
     assert(missingReasonCaught, 'Silent cancellation without reason must be rejected');
 
     // Successful operational cancellation
-    const cancelRes = await ownerService.cancelOwnerBooking(ownerA._id.toString(), booking1._id.toString(), {
-      reason: 'Maintenance Work: Emergency repairs required in Zone A',
-    });
+    const cancelRes = await ownerService.cancelOwnerBooking(
+      ownerA._id.toString(),
+      booking1._id.toString(),
+      {
+        reason: 'Maintenance Work: Emergency repairs required in Zone A',
+      },
+    );
 
-    assert.strictEqual(cancelRes.bookingStatus, 'Cancelled', 'Booking status must become Cancelled');
-    assert.strictEqual(cancelRes.cancellationBy, 'Parking Owner', 'cancellationBy must be Parking Owner');
+    assert.strictEqual(
+      cancelRes.bookingStatus,
+      'Cancelled',
+      'Booking status must become Cancelled',
+    );
+    assert.strictEqual(
+      cancelRes.cancellationBy,
+      'Parking Owner',
+      'cancellationBy must be Parking Owner',
+    );
     assert(cancelRes.refundAmount > 0, 'Refund amount must be credited for online booking');
-    assert.strictEqual(cancelRes.payment?.paymentStatus, 'REFUNDED', 'Online payment must be marked REFUNDED');
+    assert.strictEqual(
+      cancelRes.payment?.paymentStatus,
+      'REFUNDED',
+      'Online payment must be marked REFUNDED',
+    );
 
     // Verify timeline entry
     const cancelTimeline = cancelRes.timeline.find((t) => t.eventCode === 'BOOKING_CANCELLED');
@@ -474,26 +545,45 @@ async function run() {
 
     // Verify slot was released to Available
     const slot1After = await ParkingSlotModel.findById(slot1._id);
-    assert.strictEqual(slot1After?.slotStatus, 'Available', 'Slot must be released to Available upon cancellation');
-    console.log('✓ Online cancellation verified: status updated, REFUNDED payment, slot released, timeline & audit persisted.\n');
+    assert.strictEqual(
+      slot1After?.slotStatus,
+      'Available',
+      'Slot must be released to Available upon cancellation',
+    );
+    console.log(
+      '✓ Online cancellation verified: status updated, REFUNDED payment, slot released, timeline & audit persisted.\n',
+    );
 
     // ------------------------------------------------------------------------
     // TEST 7: Operational Cancellation of Walk-in / Cash Booking (Cash Reversal)
     // ------------------------------------------------------------------------
     console.log('--- TEST 7: Operational Cancellation (Walk-in / Cash Reversal) ---');
-    const cancelCashRes = await ownerService.cancelOwnerBooking(ownerA._id.toString(), booking2._id.toString(), {
-      reason: 'Parking Closure: Severe weather evacuation',
-    });
+    const cancelCashRes = await ownerService.cancelOwnerBooking(
+      ownerA._id.toString(),
+      booking2._id.toString(),
+      {
+        reason: 'Parking Closure: Severe weather evacuation',
+      },
+    );
 
     assert.strictEqual(cancelCashRes.bookingStatus, 'Cancelled');
-    assert.strictEqual(cancelCashRes.payment?.paymentStatus, 'CASH_REVERSAL_PENDING', 'Cash booking must enter CASH_REVERSAL_PENDING');
-    assert(cancelCashRes.payment?.refundStatus, 'Refund record should exist for cash reversal tracking');
+    assert.strictEqual(
+      cancelCashRes.payment?.paymentStatus,
+      'CASH_REVERSAL_PENDING',
+      'Cash booking must enter CASH_REVERSAL_PENDING',
+    );
+    assert(
+      cancelCashRes.payment?.refundStatus,
+      'Refund record should exist for cash reversal tracking',
+    );
 
     // Ensure NO Razorpay refund ID was set
     const cashPaymentAfter = await PaymentModel.findOne({ bookingId: booking2._id });
     assert(cashPaymentAfter?.paymentMethod === 'CASH', 'Payment method must remain CASH');
     assert(!cashPaymentAfter?.gatewayRefundId, 'No Razorpay gateway refund ID for cash booking');
-    console.log('✓ Cash walk-in cancellation verified: status updated, CASH_REVERSAL_PENDING marked, no gateway refund.\n');
+    console.log(
+      '✓ Cash walk-in cancellation verified: status updated, CASH_REVERSAL_PENDING marked, no gateway refund.\n',
+    );
 
     // ------------------------------------------------------------------------
     // TEST 8: Rejection of Cancellation on Completed Booking (409 Conflict)
@@ -578,23 +668,47 @@ async function run() {
       overlapConflictCaught = true;
       assert.strictEqual(err.statusCode, 409, 'Conflicting extension must return 409');
     }
-    assert(overlapConflictCaught, 'Extension overlapping with another booking must be rejected with 409');
-    console.log('✓ Overlap conflict detection verified: 409 Conflict returned when requested slot interval is booked.');
+    assert(
+      overlapConflictCaught,
+      'Extension overlapping with another booking must be rejected with 409',
+    );
+    console.log(
+      '✓ Overlap conflict detection verified: 409 Conflict returned when requested slot interval is booked.',
+    );
 
     // Remove conflicting booking5 and perform successful extension
     await BookingModel.deleteOne({ _id: booking5._id });
 
     // Extend booking 4 by 2 hours (120 minutes)
     const validExtendedExit = new Date(exit4.getTime() + 120 * 60 * 1000);
-    const extendRes = await ownerService.extendOwnerBooking(ownerA._id.toString(), booking4._id.toString(), {
-      newScheduledExitTime: validExtendedExit.toISOString(),
-    });
+    const extendRes = await ownerService.extendOwnerBooking(
+      ownerA._id.toString(),
+      booking4._id.toString(),
+      {
+        newScheduledExitTime: validExtendedExit.toISOString(),
+      },
+    );
 
-    assert.strictEqual(new Date(extendRes.scheduledExitTime).getTime(), validExtendedExit.getTime());
+    assert.strictEqual(
+      new Date(extendRes.scheduledExitTime).getTime(),
+      validExtendedExit.getTime(),
+    );
     // 2 hours * ₹80/hr = ₹160 additional charge
-    assert.strictEqual(extendRes.additionalCharges, 160, 'Additional charges must equal 2 * hourlyRate');
-    assert.strictEqual(extendRes.totalAmount, 240, 'Total amount must equal base (80) + additional (160) = 240');
-    assert.strictEqual(extendRes.bookingDurationMinutes, 180, 'Duration must be 60 + 120 = 180 min');
+    assert.strictEqual(
+      extendRes.additionalCharges,
+      160,
+      'Additional charges must equal 2 * hourlyRate',
+    );
+    assert.strictEqual(
+      extendRes.totalAmount,
+      240,
+      'Total amount must equal base (80) + additional (160) = 240',
+    );
+    assert.strictEqual(
+      extendRes.bookingDurationMinutes,
+      180,
+      'Duration must be 60 + 120 = 180 min',
+    );
 
     // Verify timeline record
     const extTimeline = extendRes.timeline.find((t) => t.eventCode === 'BOOKING_EXTENDED');
@@ -607,7 +721,9 @@ async function run() {
       targetDocumentId: booking4._id,
     });
     assert(extAudit, 'OWNER_BOOKING_EXTENDED audit log must be persisted');
-    console.log('✓ Booking extension verified: backend price calculation, timeline & audit log persisted.\n');
+    console.log(
+      '✓ Booking extension verified: backend price calculation, timeline & audit log persisted.\n',
+    );
 
     console.log('========================================================================');
     console.log('  ALL PHASE 3 OWNER BOOKING MANAGEMENT TESTS PASSED SUCCESSFULLY! (9/9)');

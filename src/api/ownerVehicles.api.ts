@@ -39,7 +39,8 @@ export interface OwnerVehicleListItem {
   slotId: string;
   entryTime: string | null;
   exitTime: string | null;
-  movementStatus: 'Entry Pending' | 'Vehicle Inside' | 'Vehicle Exited' | 'Overstayed' | 'Cancelled';
+  movementStatus:
+    'Entry Pending' | 'Vehicle Inside' | 'Vehicle Exited' | 'Overstayed' | 'Cancelled';
   entryMethod: string;
   exitMethod: string | null;
   stayDurationMinutes: number;

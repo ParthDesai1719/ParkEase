@@ -9,10 +9,7 @@ import {
   type ParkingFacilitySubmission,
 } from '../models/ParkingFacilitySubmission.js';
 import { ReviewModel, type Review } from '../models/Review.js';
-import {
-  FavouriteLocationModel,
-  type FavouriteLocation,
-} from '../models/FavouriteLocation.js';
+import { FavouriteLocationModel, type FavouriteLocation } from '../models/FavouriteLocation.js';
 import { AppError } from '../utils/AppError.js';
 
 export interface CustomerParkingSearchQuery {
@@ -29,7 +26,13 @@ export interface CustomerParkingSearchQuery {
   is24x7?: boolean | undefined;
   availability?: 'All' | 'Available' | undefined;
   openNow?: boolean | undefined;
-  sortBy?: 'distance' | 'lowestPrice' | 'highestRated' | 'availableSlots' | 'occupancyPercentage' | undefined;
+  sortBy?:
+    | 'distance'
+    | 'lowestPrice'
+    | 'highestRated'
+    | 'availableSlots'
+    | 'occupancyPercentage'
+    | undefined;
   sortOrder?: 'asc' | 'desc' | undefined;
   page?: number | undefined;
   limit?: number | undefined;
@@ -316,7 +319,10 @@ export class CustomerParkingService {
 
     // Amenities: EV Charging
     if (query.evCharging === true) {
-      if (mongoFilter.amenities && Array.isArray((mongoFilter.amenities as Record<string, unknown>).$in)) {
+      if (
+        mongoFilter.amenities &&
+        Array.isArray((mongoFilter.amenities as Record<string, unknown>).$in)
+      ) {
         ((mongoFilter.amenities as Record<string, unknown>).$in as string[]).push('EV Charging');
       } else {
         mongoFilter.amenities = { $in: ['EV Charging'] };
@@ -361,16 +367,10 @@ export class CustomerParkingService {
     // 4. Validate official structural hierarchy (ParkingLot -> ParkingFloor -> ParkingZone -> ParkingSlot)
     const [officialFloors, officialZones] = await Promise.all([
       (ParkingFloorModel as mongoose.Model<ParkingFloor>)
-        .find(
-          { parkingLotId: { $in: candidateLotIds } },
-          '_id parkingLotId floorStatus',
-        )
+        .find({ parkingLotId: { $in: candidateLotIds } }, '_id parkingLotId floorStatus')
         .lean(),
       (ParkingZoneModel as mongoose.Model<ParkingZone>)
-        .find(
-          { parkingLotId: { $in: candidateLotIds } },
-          '_id parkingLotId floorId zoneStatus',
-        )
+        .find({ parkingLotId: { $in: candidateLotIds } }, '_id parkingLotId floorId zoneStatus')
         .lean(),
     ]);
 
@@ -486,10 +486,38 @@ export class CustomerParkingService {
           reserved: 0,
           underMaintenance: 0,
           byType: {
-            Car: { totalPhysical: 0, operationalTotal: 0, available: 0, occupied: 0, reserved: 0, underMaintenance: 0 },
-            Bike: { totalPhysical: 0, operationalTotal: 0, available: 0, occupied: 0, reserved: 0, underMaintenance: 0 },
-            SUV: { totalPhysical: 0, operationalTotal: 0, available: 0, occupied: 0, reserved: 0, underMaintenance: 0 },
-            EV: { totalPhysical: 0, operationalTotal: 0, available: 0, occupied: 0, reserved: 0, underMaintenance: 0 },
+            Car: {
+              totalPhysical: 0,
+              operationalTotal: 0,
+              available: 0,
+              occupied: 0,
+              reserved: 0,
+              underMaintenance: 0,
+            },
+            Bike: {
+              totalPhysical: 0,
+              operationalTotal: 0,
+              available: 0,
+              occupied: 0,
+              reserved: 0,
+              underMaintenance: 0,
+            },
+            SUV: {
+              totalPhysical: 0,
+              operationalTotal: 0,
+              available: 0,
+              occupied: 0,
+              reserved: 0,
+              underMaintenance: 0,
+            },
+            EV: {
+              totalPhysical: 0,
+              operationalTotal: 0,
+              available: 0,
+              occupied: 0,
+              reserved: 0,
+              underMaintenance: 0,
+            },
           },
         });
       }
@@ -673,7 +701,11 @@ export class CustomerParkingService {
 
     // 6. Sorting Logic
     const sortBy = query.sortBy || (hasUserLocation ? 'distance' : 'lowestPrice');
-    const sortOrder = query.sortOrder || (sortBy === 'distance' || sortBy === 'lowestPrice' || sortBy === 'occupancyPercentage' ? 'asc' : 'desc');
+    const sortOrder =
+      query.sortOrder ||
+      (sortBy === 'distance' || sortBy === 'lowestPrice' || sortBy === 'occupancyPercentage'
+        ? 'asc'
+        : 'desc');
 
     processedLots.sort((a, b) => {
       let comparison: number;
@@ -759,12 +791,13 @@ export class CustomerParkingService {
 
     const lot = await (ParkingLotModel as mongoose.Model<ParkingLot>).findById(parkingLotId).lean();
 
-    if (!lot || lot.parkingStatus !== 'Active' || !lot.isVerified || lot.layoutReviewStatus !== 'Owner Confirmed') {
-      throw new AppError(
-        'Parking facility is not active or verified.',
-        404,
-        'FACILITY_NOT_ACTIVE',
-      );
+    if (
+      !lot ||
+      lot.parkingStatus !== 'Active' ||
+      !lot.isVerified ||
+      lot.layoutReviewStatus !== 'Owner Confirmed'
+    ) {
+      throw new AppError('Parking facility is not active or verified.', 404, 'FACILITY_NOT_ACTIVE');
     }
 
     const lotObjectId = new mongoose.Types.ObjectId(parkingLotId);
@@ -819,10 +852,38 @@ export class CustomerParkingService {
       reserved: 0,
       underMaintenance: 0,
       byType: {
-        Car: { totalPhysical: 0, operationalTotal: 0, available: 0, occupied: 0, reserved: 0, underMaintenance: 0 },
-        Bike: { totalPhysical: 0, operationalTotal: 0, available: 0, occupied: 0, reserved: 0, underMaintenance: 0 },
-        SUV: { totalPhysical: 0, operationalTotal: 0, available: 0, occupied: 0, reserved: 0, underMaintenance: 0 },
-        EV: { totalPhysical: 0, operationalTotal: 0, available: 0, occupied: 0, reserved: 0, underMaintenance: 0 },
+        Car: {
+          totalPhysical: 0,
+          operationalTotal: 0,
+          available: 0,
+          occupied: 0,
+          reserved: 0,
+          underMaintenance: 0,
+        },
+        Bike: {
+          totalPhysical: 0,
+          operationalTotal: 0,
+          available: 0,
+          occupied: 0,
+          reserved: 0,
+          underMaintenance: 0,
+        },
+        SUV: {
+          totalPhysical: 0,
+          operationalTotal: 0,
+          available: 0,
+          occupied: 0,
+          reserved: 0,
+          underMaintenance: 0,
+        },
+        EV: {
+          totalPhysical: 0,
+          operationalTotal: 0,
+          available: 0,
+          occupied: 0,
+          reserved: 0,
+          underMaintenance: 0,
+        },
       },
     };
 
@@ -830,7 +891,11 @@ export class CustomerParkingService {
       // Confirm slot floor reference belongs to this facility's floors
       const flIdStr = agg._id.floorId ? agg._id.floorId.toString() : '';
       if (!floorIdsSet.has(flIdStr)) {
-        throw new AppError('Parking facility has corrupt structural floor references.', 500, 'CORRUPT_STRUCTURE');
+        throw new AppError(
+          'Parking facility has corrupt structural floor references.',
+          500,
+          'CORRUPT_STRUCTURE',
+        );
       }
 
       const vType = agg._id.vehicleType as 'Car' | 'Bike' | 'SUV' | 'EV';
@@ -914,19 +979,24 @@ export class CustomerParkingService {
       gracePeriodMinutes: lot.gracePeriodMinutes,
       minParkingDurationHours: 1,
       maxParkingDurationHours: 24,
-      additionalPricingNotes: 'Rates include applicable taxes. Digital receipt provided upon entry.',
+      additionalPricingNotes:
+        'Rates include applicable taxes. Digital receipt provided upon entry.',
     };
 
     let rulesDetails: FacilityRulesDetails = {
-      rules: 'Park within marked bay boundaries. Follow on-site attendant instructions. Turn off engine when parked.',
-      entryExitInstructions: 'Present digital QR code at entry and exit gates. Attendant will scan your pass.',
+      rules:
+        'Park within marked bay boundaries. Follow on-site attendant instructions. Turn off engine when parked.',
+      entryExitInstructions:
+        'Present digital QR code at entry and exit gates. Attendant will scan your pass.',
       vehicleRestrictions: 'Commercial heavy vehicles prohibited unless authorized.',
       heightWeightRestrictions: 'Standard clearance 2.4m applies across all floors.',
       evRules: 'EV charging points reserved strictly for active charging sessions.',
-      accessibleParkingRules: 'Accessible bays reserved exclusively for persons with reduced mobility.',
+      accessibleParkingRules:
+        'Accessible bays reserved exclusively for persons with reduced mobility.',
       vipParkingRules: 'VIP reserved slots require authorized pass verification.',
       overnightRules: 'Overnight parking permitted. Inform security attendant upon entry.',
-      otherInstructions: 'ParkEase accepts no liability for valuables left inside unattended vehicles.',
+      otherInstructions:
+        'ParkEase accepts no liability for valuables left inside unattended vehicles.',
     };
 
     let operatingDetails: FacilityOperatingDetails = {
@@ -974,14 +1044,22 @@ export class CustomerParkingService {
           if (submission.parkingRules) {
             rulesDetails = {
               rules: submission.parkingRules.rules || rulesDetails.rules,
-              entryExitInstructions: submission.parkingRules.entryExitInstructions || rulesDetails.entryExitInstructions,
-              vehicleRestrictions: submission.parkingRules.vehicleRestrictions || rulesDetails.vehicleRestrictions,
-              heightWeightRestrictions: submission.parkingRules.heightWeightRestrictions || rulesDetails.heightWeightRestrictions,
+              entryExitInstructions:
+                submission.parkingRules.entryExitInstructions || rulesDetails.entryExitInstructions,
+              vehicleRestrictions:
+                submission.parkingRules.vehicleRestrictions || rulesDetails.vehicleRestrictions,
+              heightWeightRestrictions:
+                submission.parkingRules.heightWeightRestrictions ||
+                rulesDetails.heightWeightRestrictions,
               evRules: submission.parkingRules.evRules || rulesDetails.evRules,
-              accessibleParkingRules: submission.parkingRules.accessibleParkingRules || rulesDetails.accessibleParkingRules,
-              vipParkingRules: submission.parkingRules.vipParkingRules || rulesDetails.vipParkingRules,
+              accessibleParkingRules:
+                submission.parkingRules.accessibleParkingRules ||
+                rulesDetails.accessibleParkingRules,
+              vipParkingRules:
+                submission.parkingRules.vipParkingRules || rulesDetails.vipParkingRules,
               overnightRules: submission.parkingRules.overnightRules || rulesDetails.overnightRules,
-              otherInstructions: submission.parkingRules.otherInstructions || rulesDetails.otherInstructions,
+              otherInstructions:
+                submission.parkingRules.otherInstructions || rulesDetails.otherInstructions,
             };
           }
           if (submission.operatingInfo) {
@@ -989,7 +1067,8 @@ export class CustomerParkingService {
               isOpen24x7: submission.operatingInfo.isOpen24x7 ?? Boolean(lot.isOpen24Hours),
               openingTime: submission.operatingInfo.openingTime || lot.openingTime || '08:00',
               closingTime: submission.operatingInfo.closingTime || lot.closingTime || '22:00',
-              scheduleType: submission.operatingInfo.scheduleType || (lot.isOpen24Hours ? '24x7' : 'Standard'),
+              scheduleType:
+                submission.operatingInfo.scheduleType || (lot.isOpen24Hours ? '24x7' : 'Standard'),
               dailySchedules: (submission.operatingInfo.dailySchedules || []).map((ds) => ({
                 day: ds.day,
                 isOpen: Boolean(ds.isOpen),
@@ -1006,7 +1085,9 @@ export class CustomerParkingService {
 
     const floorSummaries: FacilityFloorSummary[] = floors.map((f) => ({
       _id: f._id.toString(),
-      floorName: (f as { floorName?: string }).floorName || `Floor ${(f as { floorNumber?: number }).floorNumber || 1}`,
+      floorName:
+        (f as { floorName?: string }).floorName ||
+        `Floor ${(f as { floorNumber?: number }).floorNumber || 1}`,
       floorNumber: (f as { floorNumber?: number }).floorNumber || 1,
       floorStatus: f.floorStatus,
       totalSlots: (f as { totalSlots?: number }).totalSlots || 0,
@@ -1105,7 +1186,10 @@ export class CustomerParkingService {
       distribution[r as 1 | 2 | 3 | 4 | 5] = (distribution[r as 1 | 2 | 3 | 4 | 5] || 0) + 1;
       ratingSum += rev.overallRating;
 
-      const customer = rev.customerId as unknown as { fullName?: string; profileImage?: string | null } | null;
+      const customer = rev.customerId as unknown as {
+        fullName?: string;
+        profileImage?: string | null;
+      } | null;
       let customerName = 'Verified Customer';
       if (customer?.fullName) {
         const parts = customer.fullName.trim().split(/\s+/);
@@ -1142,8 +1226,14 @@ export class CustomerParkingService {
   /**
    * Retrieves user's favourite status for a parking facility
    */
-  async getFavouriteStatus(userId: string, parkingLotId: string): Promise<{ isFavourite: boolean }> {
-    if (!mongoose.Types.ObjectId.isValid(parkingLotId) || !mongoose.Types.ObjectId.isValid(userId)) {
+  async getFavouriteStatus(
+    userId: string,
+    parkingLotId: string,
+  ): Promise<{ isFavourite: boolean }> {
+    if (
+      !mongoose.Types.ObjectId.isValid(parkingLotId) ||
+      !mongoose.Types.ObjectId.isValid(userId)
+    ) {
       return { isFavourite: false };
     }
     const fav = await (FavouriteLocationModel as mongoose.Model<FavouriteLocation>)

@@ -109,7 +109,9 @@ async function run() {
     isActive: true,
   });
 
-  console.log(`✓ Test Setup complete: Owner A (${ownerA._id}), Owner B (${ownerB._id}), Lots A1, A2, B1 created.\n`);
+  console.log(
+    `✓ Test Setup complete: Owner A (${ownerA._id}), Owner B (${ownerB._id}), Lots A1, A2, B1 created.\n`,
+  );
 
   try {
     // -------------------------------------------------------------------------
@@ -156,7 +158,9 @@ async function run() {
       userId: ownerA._id,
     });
     assert(auditLog1, 'STAFF_INVITED audit log must be recorded');
-    console.log('✓ TEST 1 PASSED: New security staff created with Pending Verification and active lot assignment.\n');
+    console.log(
+      '✓ TEST 1 PASSED: New security staff created with Pending Verification and active lot assignment.\n',
+    );
 
     // -------------------------------------------------------------------------
     // TEST 2: Assign Staff to Additional Facility (Multi-Facility Assignment)
@@ -172,11 +176,17 @@ async function run() {
       },
     );
 
-    assert.strictEqual(assignResult.staff.activeAssignments.length, 2, 'Staff must now have 2 active assignments');
+    assert.strictEqual(
+      assignResult.staff.activeAssignments.length,
+      2,
+      'Staff must now have 2 active assignments',
+    );
     const assignedLotIds = assignResult.staff.activeAssignments.map((a) => a.parkingLotId);
     assert(assignedLotIds.includes(lotA1._id.toString()), 'Must be assigned to lot A1');
     assert(assignedLotIds.includes(lotA2._id.toString()), 'Must be assigned to lot A2');
-    console.log('✓ TEST 2 PASSED: Security staff actively assigned to multiple facilities under same owner.\n');
+    console.log(
+      '✓ TEST 2 PASSED: Security staff actively assigned to multiple facilities under same owner.\n',
+    );
 
     // -------------------------------------------------------------------------
     // TEST 3: Duplicate Active Assignment Prevention
@@ -184,20 +194,21 @@ async function run() {
     console.log('--- TEST 3: Duplicate Active Assignment Prevention ---');
     let duplicateErrorThrown = false;
     try {
-      await ownerService.assignOwnerStaff(
-        ownerA._id.toString(),
-        invitedStaff1._id,
-        {
-          parkingLotId: lotA1._id.toString(),
-        },
-      );
+      await ownerService.assignOwnerStaff(ownerA._id.toString(), invitedStaff1._id, {
+        parkingLotId: lotA1._id.toString(),
+      });
     } catch (err: any) {
       duplicateErrorThrown = true;
       assert.strictEqual(err.statusCode, 409);
-      assert(err.message.includes('already actively assigned'), 'Must reject duplicate active assignment');
+      assert(
+        err.message.includes('already actively assigned'),
+        'Must reject duplicate active assignment',
+      );
     }
     assert(duplicateErrorThrown, 'Assigning staff to the same facility twice must throw 409');
-    console.log('✓ TEST 3 PASSED: Duplicate active facility assignment strictly prevented with 409 Conflict.\n');
+    console.log(
+      '✓ TEST 3 PASSED: Duplicate active facility assignment strictly prevented with 409 Conflict.\n',
+    );
 
     // -------------------------------------------------------------------------
     // TEST 4: Cross-Owner Isolation & Unauthorized Facility Assignment
@@ -216,13 +227,9 @@ async function run() {
     // Owner A cannot assign staff to Owner B's facility
     let ownerACannotAssignLotB = false;
     try {
-      await ownerService.assignOwnerStaff(
-        ownerA._id.toString(),
-        invitedStaff1._id,
-        {
-          parkingLotId: lotB1._id.toString(),
-        },
-      );
+      await ownerService.assignOwnerStaff(ownerA._id.toString(), invitedStaff1._id, {
+        parkingLotId: lotB1._id.toString(),
+      });
     } catch (err: any) {
       ownerACannotAssignLotB = true;
       assert.strictEqual(err.statusCode, 403);
@@ -232,19 +239,17 @@ async function run() {
     // Owner B cannot suspend Owner A's staff
     let ownerBCannotSuspend = false;
     try {
-      await ownerService.updateOwnerStaffStatus(
-        ownerB._id.toString(),
-        invitedStaff1._id,
-        {
-          accountStatus: 'Suspended',
-        },
-      );
+      await ownerService.updateOwnerStaffStatus(ownerB._id.toString(), invitedStaff1._id, {
+        accountStatus: 'Suspended',
+      });
     } catch (err: any) {
       ownerBCannotSuspend = true;
       assert.strictEqual(err.statusCode, 403);
     }
     assert(ownerBCannotSuspend, 'Owner B cannot suspend Owner A staff');
-    console.log('✓ TEST 4 PASSED: Cross-owner boundaries strictly enforced across view, assign, and status.\n');
+    console.log(
+      '✓ TEST 4 PASSED: Cross-owner boundaries strictly enforced across view, assign, and status.\n',
+    );
 
     // -------------------------------------------------------------------------
     // TEST 5: Platform Role Protection
@@ -271,7 +276,10 @@ async function run() {
     } catch (err: any) {
       customerConversionBlocked = true;
       assert.strictEqual(err.statusCode, 409);
-      assert(err.message.includes('different platform role'), 'Must block converting customer to security');
+      assert(
+        err.message.includes('different platform role'),
+        'Must block converting customer to security',
+      );
     }
     assert(customerConversionBlocked, 'Cannot convert non-security platform role users');
     console.log('✓ TEST 5 PASSED: Platform role immutability strictly enforced.\n');
@@ -317,7 +325,9 @@ async function run() {
     });
     assert.strictEqual(searchByEmpId.total, 1);
     assert.strictEqual(searchByEmpId.staff[0]._id, invitedStaff2._id);
-    console.log('✓ TEST 6 PASSED: Directory listing, KPIs, facility filtering, and multi-field search verified.\n');
+    console.log(
+      '✓ TEST 6 PASSED: Directory listing, KPIs, facility filtering, and multi-field search verified.\n',
+    );
 
     // -------------------------------------------------------------------------
     // TEST 7: Permitted Staff Info Updates
@@ -405,8 +415,13 @@ async function run() {
       method: 'email',
       email: staffInput2.email,
     });
-    assert(otpResult.message.includes('Verification code sent'), 'OTP request must succeed after reactivation');
-    console.log('✓ TEST 9 PASSED: Account suspension revokes authentication gate access; reactivation restores it.\n');
+    assert(
+      otpResult.message.includes('Verification code sent'),
+      'OTP request must succeed after reactivation',
+    );
+    console.log(
+      '✓ TEST 9 PASSED: Account suspension revokes authentication gate access; reactivation restores it.\n',
+    );
 
     // -------------------------------------------------------------------------
     // TEST 10: Facility Assignment Deactivation
@@ -423,8 +438,15 @@ async function run() {
       },
     );
 
-    assert.strictEqual(unassignResult.staff.activeAssignments.length, 1, 'Only Lot A1 should remain active');
-    assert.strictEqual(unassignResult.staff.activeAssignments[0].parkingLotId, lotA1._id.toString());
+    assert.strictEqual(
+      unassignResult.staff.activeAssignments.length,
+      1,
+      'Only Lot A1 should remain active',
+    );
+    assert.strictEqual(
+      unassignResult.staff.activeAssignments[0].parkingLotId,
+      lotA1._id.toString(),
+    );
 
     // Verify assignment history has unassigned record
     const inactiveHistory = unassignResult.assignmentHistory.find(
@@ -432,7 +454,9 @@ async function run() {
     );
     assert(inactiveHistory, 'Inactive assignment record must exist in history');
     assert(inactiveHistory?.unassignedAt, 'Unassigned timestamp must be preserved');
-    console.log('✓ TEST 10 PASSED: Specific facility assignment deactivated while preserving history.\n');
+    console.log(
+      '✓ TEST 10 PASSED: Specific facility assignment deactivated while preserving history.\n',
+    );
 
     // -------------------------------------------------------------------------
     // TEST 11: Security Staff Passwordless Login & Activation
@@ -476,9 +500,15 @@ async function run() {
 
     // Verify Rajesh accountStatus automatically transitioned to 'Active' upon first OTP login
     const rajeshAfter = await UserModel.findById(invitedStaff1._id);
-    assert.strictEqual(rajeshAfter?.accountStatus, 'Active', 'Must automatically activate on first login');
+    assert.strictEqual(
+      rajeshAfter?.accountStatus,
+      'Active',
+      'Must automatically activate on first login',
+    );
     assert.strictEqual(rajeshAfter?.emailVerified, true, 'Email must be marked verified');
-    console.log('✓ TEST 11 PASSED: Security staff passwordless OTP login and activation workflow verified.\n');
+    console.log(
+      '✓ TEST 11 PASSED: Security staff passwordless OTP login and activation workflow verified.\n',
+    );
 
     console.log('========================================================================');
     console.log('  ALL 11 OWNER STAFF MANAGEMENT TESTS PASSED WITH 100% SUCCESS!');

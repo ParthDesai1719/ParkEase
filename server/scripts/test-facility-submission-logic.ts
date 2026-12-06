@@ -43,7 +43,9 @@ assert.strictEqual(canSubmit('Draft'), true);
 assert.strictEqual(canSubmit('Changes Requested'), true);
 assert.strictEqual(canSubmit('Submitted'), false);
 assert.strictEqual(canSubmit('Approved'), false);
-console.log('✓ Status transition rules verified: Only Draft and Changes Requested can be modified or submitted.');
+console.log(
+  '✓ Status transition rules verified: Only Draft and Changes Requested can be modified or submitted.',
+);
 
 // Test 3: Submission Validation Engine
 console.log('\n[TEST 3] Validation Engine Rules');
@@ -82,10 +84,15 @@ function validateSubmission(input: ValidationInput): { isValid: boolean; errors:
   }
 
   if (!input.location?.confirmed) {
-    errors.push('Physical facility location must be confirmed on the interactive map before submission.');
+    errors.push(
+      'Physical facility location must be confirmed on the interactive map before submission.',
+    );
   }
 
-  if (typeof input.location?.latitude !== 'number' || typeof input.location?.longitude !== 'number') {
+  if (
+    typeof input.location?.latitude !== 'number' ||
+    typeof input.location?.longitude !== 'number'
+  ) {
     errors.push('Valid latitude and longitude coordinates must be set.');
   }
 
@@ -96,7 +103,9 @@ function validateSubmission(input: ValidationInput): { isValid: boolean; errors:
   if (input.floors && input.floors.length > 0) {
     const sumFloorSlots = input.floors.reduce((acc, f) => acc + (f.slotCount || 0), 0);
     if (sumFloorSlots !== (input.capacity?.totalSlots || 0)) {
-      errors.push(`Sum of floor slot counts (${sumFloorSlots}) does not match the submitted total parking capacity (${input.capacity?.totalSlots}).`);
+      errors.push(
+        `Sum of floor slot counts (${sumFloorSlots}) does not match the submitted total parking capacity (${input.capacity?.totalSlots}).`,
+      );
     }
   }
 
@@ -132,7 +141,11 @@ const floorMismatchResult = validateSubmission({
   photos: [{ url: 'uploads/submissions/photos/sample.jpg' }],
 });
 assert.strictEqual(floorMismatchResult.isValid, false);
-assert.ok(floorMismatchResult.errors.some((e) => e.includes('Sum of floor slot counts (70) does not match')));
+assert.ok(
+  floorMismatchResult.errors.some((e) =>
+    e.includes('Sum of floor slot counts (70) does not match'),
+  ),
+);
 console.log('✓ Floor slot count mismatch rejected correctly');
 
 // Case C: Valid submission payload
@@ -160,14 +173,20 @@ console.log('\n[TEST 4] Path Traversal Security Checks');
 const uploadsRoot = path.resolve(process.cwd(), 'uploads');
 const testFilename = '../../../../etc/passwd';
 const resolvedUnsafePath = path.resolve(uploadsRoot, 'submissions', path.basename(testFilename));
-assert.ok(resolvedUnsafePath.startsWith(uploadsRoot), 'Path basename must neutralize directory traversal attacks');
+assert.ok(
+  resolvedUnsafePath.startsWith(uploadsRoot),
+  'Path basename must neutralize directory traversal attacks',
+);
 
 function checkTraversal(targetPath: string): boolean {
   const normalized = path.normalize(targetPath);
   return normalized.startsWith(uploadsRoot);
 }
 
-assert.strictEqual(checkTraversal(path.resolve(uploadsRoot, 'submissions', 'photos', 'test.jpg')), true);
+assert.strictEqual(
+  checkTraversal(path.resolve(uploadsRoot, 'submissions', 'photos', 'test.jpg')),
+  true,
+);
 assert.strictEqual(checkTraversal(path.resolve(uploadsRoot, '..', 'server.ts')), false);
 console.log('✓ Strict path traversal prevention verified');
 
@@ -179,7 +198,11 @@ const submissionMock = {
   facilityName: 'City Center Lot',
   officialParkingLotId: null, // Null during submission!
 };
-assert.strictEqual(submissionMock.officialParkingLotId, null, 'Submission must not create or link ParkingLot before administrator approval & layout design.');
+assert.strictEqual(
+  submissionMock.officialParkingLotId,
+  null,
+  'Submission must not create or link ParkingLot before administrator approval & layout design.',
+);
 console.log('✓ Structural isolation confirmed: officialParkingLotId remains null upon submission');
 
 console.log('\n======================================================');

@@ -126,7 +126,7 @@ async function runTests() {
         allowWalkInBookings: true,
       },
       dummyAdmin._id.toString(),
-      adminRole?._id.toString()
+      adminRole?._id.toString(),
     );
 
     if (updated.platformBookingFee !== 25) {
@@ -153,11 +153,15 @@ async function runTests() {
     // -------------------------------------------------------------
     // Test 4: Walk-in Booking Fee Calculation & Snapshot
     // -------------------------------------------------------------
-    console.log('\n[Test 4] Testing Walk-in booking calculation & snapshot with ₹25 Platform Fee...');
+    console.log(
+      '\n[Test 4] Testing Walk-in booking calculation & snapshot with ₹25 Platform Fee...',
+    );
 
     // Setup Test Facility & Staff
     const ownerRole = await RoleModel.findOne({ roleCode: { $in: ['OWNER', 'PARKING_OWNER'] } });
-    const securityRole = await RoleModel.findOne({ roleCode: { $in: ['SECURITY', 'SECURITY_STAFF'] } });
+    const securityRole = await RoleModel.findOne({
+      roleCode: { $in: ['SECURITY', 'SECURITY_STAFF'] },
+    });
     const customerRole = await RoleModel.findOne({ roleCode: 'CUSTOMER' });
 
     const owner = await UserModel.create({
@@ -309,16 +313,26 @@ async function runTests() {
     createdIds.payments.push(savedPayment._id);
 
     if (savedBooking.platformBookingFee !== 25) {
-      throw new Error(`Expected Booking.platformBookingFee snapshot = 25, got ${savedBooking.platformBookingFee}`);
+      throw new Error(
+        `Expected Booking.platformBookingFee snapshot = 25, got ${savedBooking.platformBookingFee}`,
+      );
     }
     if (savedPayment.platformBookingFee !== 25) {
-      throw new Error(`Expected Payment.platformBookingFee snapshot = 25, got ${savedPayment.platformBookingFee}`);
+      throw new Error(
+        `Expected Payment.platformBookingFee snapshot = 25, got ${savedPayment.platformBookingFee}`,
+      );
     }
     if (savedBooking.totalAmount !== 125) {
       throw new Error(`Expected Booking.totalAmount = 125, got ${savedBooking.totalAmount}`);
     }
-    console.log('  -> Booking snapshot verified: platformBookingFee =', savedBooking.platformBookingFee);
-    console.log('  -> Payment snapshot verified: platformBookingFee =', savedPayment.platformBookingFee);
+    console.log(
+      '  -> Booking snapshot verified: platformBookingFee =',
+      savedBooking.platformBookingFee,
+    );
+    console.log(
+      '  -> Payment snapshot verified: platformBookingFee =',
+      savedPayment.platformBookingFee,
+    );
     console.log('  [PASS] Test 4: Walk-in booking tariff calculated and snapshot saved.');
 
     // -------------------------------------------------------------
@@ -357,24 +371,32 @@ async function runTests() {
     console.log('  -> Online totalAmount:', pricingBreakdown.breakdown.totalAmount);
 
     if (pricingBreakdown.breakdown.baseAmount !== 150) {
-      throw new Error(`Expected online baseAmount 150, got ${pricingBreakdown.breakdown.baseAmount}`);
+      throw new Error(
+        `Expected online baseAmount 150, got ${pricingBreakdown.breakdown.baseAmount}`,
+      );
     }
     if (pricingBreakdown.breakdown.platformBookingFee !== 25) {
-      throw new Error(`Expected online platformBookingFee 25, got ${pricingBreakdown.breakdown.platformBookingFee}`);
+      throw new Error(
+        `Expected online platformBookingFee 25, got ${pricingBreakdown.breakdown.platformBookingFee}`,
+      );
     }
     if (pricingBreakdown.breakdown.totalAmount !== 175) {
-      throw new Error(`Expected online totalAmount 175 (150 + 25), got ${pricingBreakdown.breakdown.totalAmount}`);
+      throw new Error(
+        `Expected online totalAmount 175 (150 + 25), got ${pricingBreakdown.breakdown.totalAmount}`,
+      );
     }
     console.log('  [PASS] Test 5: Online booking breakdown calculated with platformBookingFee.');
 
     // -------------------------------------------------------------
     // Test 6: Snapshot Preservation on Later Fee Modification
     // -------------------------------------------------------------
-    console.log('\n[Test 6] Modifying platform fee to ₹50 and verifying existing snapshot preservation...');
+    console.log(
+      '\n[Test 6] Modifying platform fee to ₹50 and verifying existing snapshot preservation...',
+    );
 
     await adminSettingsService.updateSettings(
       { platformBookingFee: 50 },
-      dummyAdmin._id.toString()
+      dummyAdmin._id.toString(),
     );
 
     // Verify existing booking still has its original ₹25 snapshot
@@ -382,12 +404,19 @@ async function runTests() {
     const reloadedPayment = await PaymentModel.findOne({ bookingId: savedBookingId }).lean().exec();
 
     if (reloadedBooking?.platformBookingFee !== 25) {
-      throw new Error(`Snapshot violation! Expected existing booking fee to remain 25, but was modified to ${reloadedBooking?.platformBookingFee}`);
+      throw new Error(
+        `Snapshot violation! Expected existing booking fee to remain 25, but was modified to ${reloadedBooking?.platformBookingFee}`,
+      );
     }
     if (reloadedPayment?.platformBookingFee !== 25) {
-      throw new Error(`Snapshot violation! Expected existing payment fee to remain 25, but was modified to ${reloadedPayment?.platformBookingFee}`);
+      throw new Error(
+        `Snapshot violation! Expected existing payment fee to remain 25, but was modified to ${reloadedPayment?.platformBookingFee}`,
+      );
     }
-    console.log('  -> Immutable snapshot preserved on existing booking: ₹', reloadedBooking.platformBookingFee);
+    console.log(
+      '  -> Immutable snapshot preserved on existing booking: ₹',
+      reloadedBooking.platformBookingFee,
+    );
 
     // Verify new calculation now reflects ₹50
     const newTariff = await securityService.calculateWalkInTariff({
@@ -397,9 +426,17 @@ async function runTests() {
       durationHours: 2,
     });
     if (newTariff.platformBookingFee !== 50 || newTariff.totalAmount !== 150) {
-      throw new Error(`Expected new tariff fee 50 and total 150, got fee=${newTariff.platformBookingFee}, total=${newTariff.totalAmount}`);
+      throw new Error(
+        `Expected new tariff fee 50 and total 150, got fee=${newTariff.platformBookingFee}, total=${newTariff.totalAmount}`,
+      );
     }
-    console.log('  -> New tariff correctly reflects updated fee: ₹', newTariff.platformBookingFee, '(Total: ₹', newTariff.totalAmount, ')');
+    console.log(
+      '  -> New tariff correctly reflects updated fee: ₹',
+      newTariff.platformBookingFee,
+      '(Total: ₹',
+      newTariff.totalAmount,
+      ')',
+    );
     console.log('  [PASS] Test 6: Historical snapshot immutability strictly preserved.');
 
     // -------------------------------------------------------------
@@ -408,7 +445,7 @@ async function runTests() {
     console.log('\n[Cleanup] Resetting platform fee back to ₹0 default...');
     await adminSettingsService.updateSettings(
       { platformBookingFee: 0, bookingGracePeriodMinutes: 15 },
-      dummyAdmin._id.toString()
+      dummyAdmin._id.toString(),
     );
     console.log('  -> Platform fee reset to ₹0.');
 
@@ -418,13 +455,20 @@ async function runTests() {
   } finally {
     // Clean up created records
     try {
-      if (createdIds.bookings.length) await BookingModel.deleteMany({ _id: { $in: createdIds.bookings } });
-      if (createdIds.payments.length) await PaymentModel.deleteMany({ _id: { $in: createdIds.payments } });
-      if (createdIds.slots.length) await ParkingSlotModel.deleteMany({ _id: { $in: createdIds.slots } });
-      if (createdIds.zones.length) await ParkingZoneModel.deleteMany({ _id: { $in: createdIds.zones } });
-      if (createdIds.floors.length) await ParkingFloorModel.deleteMany({ _id: { $in: createdIds.floors } });
-      if (createdIds.assignments.length) await SecurityStaffAssignmentModel.deleteMany({ _id: { $in: createdIds.assignments } });
-      if (createdIds.lots.length) await ParkingLotModel.deleteMany({ _id: { $in: createdIds.lots } });
+      if (createdIds.bookings.length)
+        await BookingModel.deleteMany({ _id: { $in: createdIds.bookings } });
+      if (createdIds.payments.length)
+        await PaymentModel.deleteMany({ _id: { $in: createdIds.payments } });
+      if (createdIds.slots.length)
+        await ParkingSlotModel.deleteMany({ _id: { $in: createdIds.slots } });
+      if (createdIds.zones.length)
+        await ParkingZoneModel.deleteMany({ _id: { $in: createdIds.zones } });
+      if (createdIds.floors.length)
+        await ParkingFloorModel.deleteMany({ _id: { $in: createdIds.floors } });
+      if (createdIds.assignments.length)
+        await SecurityStaffAssignmentModel.deleteMany({ _id: { $in: createdIds.assignments } });
+      if (createdIds.lots.length)
+        await ParkingLotModel.deleteMany({ _id: { $in: createdIds.lots } });
       if (createdIds.users.length) await UserModel.deleteMany({ _id: { $in: createdIds.users } });
     } catch (cleanErr) {
       console.warn('Error during test cleanup:', cleanErr);

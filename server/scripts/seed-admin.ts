@@ -35,7 +35,9 @@ export async function seedAdminUser(): Promise<SeedAdminResult> {
   // 1. Locate the existing Administrator role
   const adminRole = await roleModel.findOne({ roleCode: 'ADMIN' }).exec();
   if (!adminRole) {
-    throw new Error('Administrator role (roleCode: "ADMIN") was not found in the database. Please run master data seed first.');
+    throw new Error(
+      'Administrator role (roleCode: "ADMIN") was not found in the database. Please run master data seed first.',
+    );
   }
 
   const ADMIN_EMAIL = 'admin-parkease@gmail.com';
@@ -43,9 +45,11 @@ export async function seedAdminUser(): Promise<SeedAdminResult> {
   const ADMIN_NAME = 'System Administrator';
 
   // 2. Check for existing user by email or mobileNumber
-  const existingUser = await userModel.findOne({
-    $or: [{ email: ADMIN_EMAIL }, { mobileNumber: ADMIN_MOBILE }],
-  }).exec();
+  const existingUser = await userModel
+    .findOne({
+      $or: [{ email: ADMIN_EMAIL }, { mobileNumber: ADMIN_MOBILE }],
+    })
+    .exec();
 
   let adminUserDoc: mongoose.HydratedDocument<User>;
   let isNewlyCreated: boolean;
@@ -120,7 +124,9 @@ async function run() {
   const result = await seedAdminUser();
 
   console.log('1. SEED EXECUTION:');
-  console.log(`   - Status: ${result.isNewlyCreated ? 'Newly Created' : 'Already Existed (Verified/Updated)'}`);
+  console.log(
+    `   - Status: ${result.isNewlyCreated ? 'Newly Created' : 'Already Existed (Verified/Updated)'}`,
+  );
   console.log(`   - User ID: ${result.user.id}`);
   console.log(`   - Full Name: ${result.user.fullName}`);
   console.log(`   - Email: ${result.user.email}`);

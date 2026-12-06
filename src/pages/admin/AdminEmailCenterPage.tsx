@@ -328,7 +328,10 @@ export const AdminEmailCenterPage: React.FC = () => {
       toast.error('Please enter sufficient email message body content.');
       return;
     }
-    if ((category === 'SPECIFIC_CUSTOMER' || category === 'SPECIFIC_OWNER') && selectedRecipients.length === 0) {
+    if (
+      (category === 'SPECIFIC_CUSTOMER' || category === 'SPECIFIC_OWNER') &&
+      selectedRecipients.length === 0
+    ) {
       toast.error('Please select at least one specific recipient.');
       return;
     }
@@ -378,7 +381,8 @@ export const AdminEmailCenterPage: React.FC = () => {
       void fetchOverview();
       void fetchHistory();
     } catch (err: any) {
-      const msg = err?.response?.data?.message || err?.message || 'Failed to dispatch email broadcast.';
+      const msg =
+        err?.response?.data?.message || err?.message || 'Failed to dispatch email broadcast.';
       toast.error(msg);
     } finally {
       setSendingEmail(false);
@@ -404,9 +408,12 @@ export const AdminEmailCenterPage: React.FC = () => {
               <Mail className="h-6 w-6" />
             </div>
             <div>
-              <h1 className="text-2xl font-bold tracking-tight text-foreground">Communication Center</h1>
+              <h1 className="text-2xl font-bold tracking-tight text-foreground">
+                Communication Center
+              </h1>
               <p className="text-sm text-muted-foreground">
-                Authoritative platform messaging, broadcast announcements, and delivery audit ledger.
+                Authoritative platform messaging, broadcast announcements, and delivery audit
+                ledger.
               </p>
             </div>
           </div>
@@ -424,7 +431,9 @@ export const AdminEmailCenterPage: React.FC = () => {
             disabled={overviewLoading || historyLoading}
             className="gap-1.5 text-xs h-9"
           >
-            <RefreshCw className={cn('h-3.5 w-3.5', (overviewLoading || historyLoading) && 'animate-spin')} />
+            <RefreshCw
+              className={cn('h-3.5 w-3.5', (overviewLoading || historyLoading) && 'animate-spin')}
+            />
             Sync Deliveries
           </Button>
 
@@ -506,18 +515,27 @@ export const AdminEmailCenterPage: React.FC = () => {
           <CardContent className="p-4 space-y-1">
             <p className="text-xs font-medium text-muted-foreground flex items-center justify-between">
               Delivery Failures
-              <AlertTriangle className={cn('h-4 w-4', overview.failedDeliveries > 0 ? 'text-amber-500' : 'text-muted-foreground')} />
+              <AlertTriangle
+                className={cn(
+                  'h-4 w-4',
+                  overview.failedDeliveries > 0 ? 'text-amber-500' : 'text-muted-foreground',
+                )}
+              />
             </p>
             <p
               className={cn(
                 'text-2xl font-bold tracking-tight font-mono',
-                overview.failedDeliveries > 0 ? 'text-amber-600 dark:text-amber-400' : 'text-foreground',
+                overview.failedDeliveries > 0
+                  ? 'text-amber-600 dark:text-amber-400'
+                  : 'text-foreground',
               )}
             >
               {overview.failedDeliveries}
             </p>
             <p className="text-[11px] text-muted-foreground">
-              {overview.failedDeliveries === 0 ? 'Optimal transport health' : 'Needs review in history'}
+              {overview.failedDeliveries === 0
+                ? 'Optimal transport health'
+                : 'Needs review in history'}
             </p>
           </CardContent>
         </Card>
@@ -594,7 +612,8 @@ export const AdminEmailCenterPage: React.FC = () => {
                       1. Select Recipient Category
                     </label>
                     <Badge variant="outline" className="text-[11px] font-mono">
-                      Target Pool: {estimatedCount.toLocaleString()} {category.includes('OWNER') ? 'Owners' : 'Customers'}
+                      Target Pool: {estimatedCount.toLocaleString()}{' '}
+                      {category.includes('OWNER') ? 'Owners' : 'Customers'}
                     </Badge>
                   </div>
 
@@ -785,9 +804,7 @@ export const AdminEmailCenterPage: React.FC = () => {
                     <label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
                       3. Message Content Body
                     </label>
-                    <span className="text-[10px] text-muted-foreground">
-                      Sanitized HTML output
-                    </span>
+                    <span className="text-[10px] text-muted-foreground">Sanitized HTML output</span>
                   </div>
 
                   {/* Refined Toolbar */}
@@ -929,7 +946,8 @@ export const AdminEmailCenterPage: React.FC = () => {
                       onClick={() => {
                         setSubject('');
                         setContentHtml('<p>Hello,</p><p>...</p>');
-                        if (editorRef.current) editorRef.current.innerHTML = '<p>Hello,</p><p>...</p>';
+                        if (editorRef.current)
+                          editorRef.current.innerHTML = '<p>Hello,</p><p>...</p>';
                         setSelectedRecipients([]);
                       }}
                       className="text-xs h-9"
@@ -1017,7 +1035,9 @@ export const AdminEmailCenterPage: React.FC = () => {
               {/* Email Envelope Metadata */}
               <div className="p-3.5 bg-muted/30 border-b border-border/60 text-xs space-y-1">
                 <div className="flex items-baseline gap-2">
-                  <span className="text-[11px] font-semibold text-muted-foreground w-12">From:</span>
+                  <span className="text-[11px] font-semibold text-muted-foreground w-12">
+                    From:
+                  </span>
                   <span className="text-foreground font-medium">
                     ParkEase Platform Operations &lt;noreply@parkease.com&gt;
                   </span>
@@ -1028,15 +1048,19 @@ export const AdminEmailCenterPage: React.FC = () => {
                     {category === 'ALL_CUSTOMERS'
                       ? `All Active Customers (${estimatedCount})`
                       : category === 'ALL_OWNERS'
-                      ? `All Parking Partners (${estimatedCount})`
-                      : selectedRecipients.length > 0
-                      ? selectedRecipients.map((r) => r.email).join(', ')
-                      : 'None selected'}
+                        ? `All Parking Partners (${estimatedCount})`
+                        : selectedRecipients.length > 0
+                          ? selectedRecipients.map((r) => r.email).join(', ')
+                          : 'None selected'}
                   </span>
                 </div>
                 <div className="flex items-baseline gap-2">
-                  <span className="text-[11px] font-semibold text-muted-foreground w-12">Subject:</span>
-                  <span className="text-foreground font-bold">{subject || '(No subject provided)'}</span>
+                  <span className="text-[11px] font-semibold text-muted-foreground w-12">
+                    Subject:
+                  </span>
+                  <span className="text-foreground font-bold">
+                    {subject || '(No subject provided)'}
+                  </span>
                 </div>
               </div>
 
@@ -1123,7 +1147,10 @@ export const AdminEmailCenterPage: React.FC = () => {
               </div>
 
               {/* Status Filter */}
-              <Select value={historyStatus} onValueChange={(val) => updateHistoryParam('status', val)}>
+              <Select
+                value={historyStatus}
+                onValueChange={(val) => updateHistoryParam('status', val)}
+              >
                 <SelectTrigger className="h-9 text-xs">
                   <SelectValue placeholder="Delivery Status" />
                 </SelectTrigger>
@@ -1136,7 +1163,10 @@ export const AdminEmailCenterPage: React.FC = () => {
               </Select>
 
               {/* Category Filter */}
-              <Select value={historyCategory} onValueChange={(val) => updateHistoryParam('cat', val)}>
+              <Select
+                value={historyCategory}
+                onValueChange={(val) => updateHistoryParam('cat', val)}
+              >
                 <SelectTrigger className="h-9 text-xs">
                   <SelectValue placeholder="Recipient Audience" />
                 </SelectTrigger>
@@ -1201,7 +1231,10 @@ export const AdminEmailCenterPage: React.FC = () => {
                         <tr key={item._id} className="hover:bg-muted/30 transition-colors">
                           {/* Subject / Ref */}
                           <td className="px-4 py-3 max-w-[240px]">
-                            <div className="font-semibold text-foreground truncate" title={item.subject}>
+                            <div
+                              className="font-semibold text-foreground truncate"
+                              title={item.subject}
+                            >
                               {item.subject}
                             </div>
                             <div className="text-[10px] font-mono text-muted-foreground truncate">
@@ -1215,16 +1248,20 @@ export const AdminEmailCenterPage: React.FC = () => {
                               {item.recipientCategory === 'ALL_CUSTOMERS'
                                 ? 'All Customers'
                                 : item.recipientCategory === 'ALL_OWNERS'
-                                ? 'All Owners'
-                                : item.recipientCategory === 'SPECIFIC_CUSTOMER'
-                                ? 'Specific Customer'
-                                : item.recipientCategory === 'SPECIFIC_OWNER'
-                                ? 'Specific Owner'
-                                : item.emailType}
+                                  ? 'All Owners'
+                                  : item.recipientCategory === 'SPECIFIC_CUSTOMER'
+                                    ? 'Specific Customer'
+                                    : item.recipientCategory === 'SPECIFIC_OWNER'
+                                      ? 'Specific Owner'
+                                      : item.emailType}
                             </Badge>
-                            <div className="text-[11px] text-muted-foreground truncate" title={item.recipientEmails.join(', ')}>
+                            <div
+                              className="text-[11px] text-muted-foreground truncate"
+                              title={item.recipientEmails.join(', ')}
+                            >
                               {item.recipientEmails.slice(0, 2).join(', ')}
-                              {item.recipientEmails.length > 2 && ` +${item.recipientEmails.length - 2} more`}
+                              {item.recipientEmails.length > 2 &&
+                                ` +${item.recipientEmails.length - 2} more`}
                             </div>
                           </td>
 
@@ -1296,7 +1333,8 @@ export const AdminEmailCenterPage: React.FC = () => {
             <div className="flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-muted-foreground pt-2">
               <div>
                 Showing page <strong className="text-foreground">{historyPage}</strong> of{' '}
-                <strong className="text-foreground">{historyTotalPages}</strong> ({historyTotal} total records)
+                <strong className="text-foreground">{historyTotalPages}</strong> ({historyTotal}{' '}
+                total records)
               </div>
 
               <div className="flex items-center gap-2">
@@ -1339,7 +1377,8 @@ export const AdminEmailCenterPage: React.FC = () => {
                     Recent Platform Email Activity
                   </h3>
                   <p className="text-xs text-muted-foreground">
-                    Chronological audit log of latest 10 administrative broadcasts and automated delivery events.
+                    Chronological audit log of latest 10 administrative broadcasts and automated
+                    delivery events.
                   </p>
                 </div>
 
@@ -1358,13 +1397,14 @@ export const AdminEmailCenterPage: React.FC = () => {
                               {log.recipientCategory === 'ALL_CUSTOMERS'
                                 ? 'All Customers'
                                 : log.recipientCategory === 'ALL_OWNERS'
-                                ? 'All Owners'
-                                : log.recipientCategory}
+                                  ? 'All Owners'
+                                  : log.recipientCategory}
                             </Badge>
                           </div>
                           <div className="text-[11px] text-muted-foreground font-mono">
                             To: {log.recipientEmails.slice(0, 3).join(', ')}
-                            {log.recipientEmails.length > 3 && ` +${log.recipientEmails.length - 3} more`}
+                            {log.recipientEmails.length > 3 &&
+                              ` +${log.recipientEmails.length - 3} more`}
                           </div>
                           <div className="text-[10px] text-muted-foreground">
                             Sender: {log.sender?.fullName || log.source} &bull;{' '}
@@ -1418,7 +1458,11 @@ export const AdminEmailCenterPage: React.FC = () => {
                       1
                     </div>
                     <p>
-                      <strong className="text-foreground">Authoritative Recipient Filtering:</strong> Recipient pools are computed strictly on the backend from verified accounts, preventing cross-tenant leakage.
+                      <strong className="text-foreground">
+                        Authoritative Recipient Filtering:
+                      </strong>{' '}
+                      Recipient pools are computed strictly on the backend from verified accounts,
+                      preventing cross-tenant leakage.
                     </p>
                   </div>
 
@@ -1427,7 +1471,9 @@ export const AdminEmailCenterPage: React.FC = () => {
                       2
                     </div>
                     <p>
-                      <strong className="text-foreground">Automated HTML Sanitization:</strong> All rich-text inputs are sanitized on the server before dispatch, neutralizing scripts, iframes, and malicious scheme links.
+                      <strong className="text-foreground">Automated HTML Sanitization:</strong> All
+                      rich-text inputs are sanitized on the server before dispatch, neutralizing
+                      scripts, iframes, and malicious scheme links.
                     </p>
                   </div>
 
@@ -1436,7 +1482,9 @@ export const AdminEmailCenterPage: React.FC = () => {
                       3
                     </div>
                     <p>
-                      <strong className="text-foreground">Mandatory Mass Confirmation:</strong> Broadcasts exceeding one recipient require explicit administrative acknowledgment, logged permanently in the compliance audit trail.
+                      <strong className="text-foreground">Mandatory Mass Confirmation:</strong>{' '}
+                      Broadcasts exceeding one recipient require explicit administrative
+                      acknowledgment, logged permanently in the compliance audit trail.
                     </p>
                   </div>
 
@@ -1445,7 +1493,9 @@ export const AdminEmailCenterPage: React.FC = () => {
                       4
                     </div>
                     <p>
-                      <strong className="text-foreground">Branded Consistency:</strong> All messages are automatically rendered within the official ParkEase corporate layout with official logos and verification badges.
+                      <strong className="text-foreground">Branded Consistency:</strong> All messages
+                      are automatically rendered within the official ParkEase corporate layout with
+                      official logos and verification badges.
                     </p>
                   </div>
                 </div>
@@ -1479,10 +1529,10 @@ export const AdminEmailCenterPage: React.FC = () => {
                   {category === 'ALL_CUSTOMERS'
                     ? 'All Active Customers'
                     : category === 'ALL_OWNERS'
-                    ? 'All Parking Owners'
-                    : category === 'SPECIFIC_CUSTOMER'
-                    ? 'Specific Customers'
-                    : 'Specific Parking Owners'}
+                      ? 'All Parking Owners'
+                      : category === 'SPECIFIC_CUSTOMER'
+                        ? 'Specific Customers'
+                        : 'Specific Parking Owners'}
                 </Badge>
               </div>
 
@@ -1495,7 +1545,10 @@ export const AdminEmailCenterPage: React.FC = () => {
 
               <div className="flex items-center justify-between">
                 <span className="font-semibold text-muted-foreground">Subject:</span>
-                <span className="font-medium text-foreground truncate max-w-[220px]" title={subject}>
+                <span
+                  className="font-medium text-foreground truncate max-w-[220px]"
+                  title={subject}
+                >
                   {subject}
                 </span>
               </div>
@@ -1509,7 +1562,8 @@ export const AdminEmailCenterPage: React.FC = () => {
                   Mass Broadcast Confirmation Required
                 </div>
                 <p className="text-[11px] leading-relaxed">
-                  This action will immediately send this email to all {targetCount.toLocaleString()} recipient(s). Once dispatched, this operation cannot be undone.
+                  This action will immediately send this email to all {targetCount.toLocaleString()}{' '}
+                  recipient(s). Once dispatched, this operation cannot be undone.
                 </p>
 
                 <label className="flex items-start gap-2 pt-1.5 cursor-pointer font-medium text-xs">
@@ -1519,7 +1573,9 @@ export const AdminEmailCenterPage: React.FC = () => {
                     onChange={(e) => setMassConfirmedCheck(e.target.checked)}
                     className="mt-0.5 rounded border-border"
                   />
-                  <span>I confirm that I have reviewed the content and authorize this mass broadcast.</span>
+                  <span>
+                    I confirm that I have reviewed the content and authorize this mass broadcast.
+                  </span>
                 </label>
               </div>
             )}
@@ -1562,7 +1618,10 @@ export const AdminEmailCenterPage: React.FC = () => {
       {/* ===================================================================== */}
       {/* DIALOG: SINGLE EMAIL DOSSIER INSPECTOR */}
       {/* ===================================================================== */}
-      <Dialog open={Boolean(selectedEmailDetail)} onOpenChange={(open) => !open && setSelectedEmailDetail(null)}>
+      <Dialog
+        open={Boolean(selectedEmailDetail)}
+        onOpenChange={(open) => !open && setSelectedEmailDetail(null)}
+      >
         <DialogContent className="max-w-2xl max-h-[85vh] overflow-y-auto">
           {selectedEmailDetail && (
             <>
@@ -1578,8 +1637,8 @@ export const AdminEmailCenterPage: React.FC = () => {
                       selectedEmailDetail.deliveryStatus === 'Sent'
                         ? 'bg-emerald-500/10 text-emerald-600 border-emerald-500/20'
                         : selectedEmailDetail.deliveryStatus === 'Failed'
-                        ? 'bg-destructive/10 text-destructive border-destructive/20'
-                        : 'bg-amber-500/10 text-amber-600 border-amber-500/20',
+                          ? 'bg-destructive/10 text-destructive border-destructive/20'
+                          : 'bg-amber-500/10 text-amber-600 border-amber-500/20',
                     )}
                   >
                     {selectedEmailDetail.deliveryStatus}
@@ -1602,7 +1661,8 @@ export const AdminEmailCenterPage: React.FC = () => {
                   <div>
                     <span className="text-[11px] text-muted-foreground block">Target Category</span>
                     <strong className="text-foreground">
-                      {selectedEmailDetail.recipientCategory} ({selectedEmailDetail.recipientCount} recipients)
+                      {selectedEmailDetail.recipientCategory} ({selectedEmailDetail.recipientCount}{' '}
+                      recipients)
                     </strong>
                   </div>
                   <div>
@@ -1626,7 +1686,9 @@ export const AdminEmailCenterPage: React.FC = () => {
                   </div>
                   {selectedEmailDetail.providerMessageId && (
                     <div className="col-span-2">
-                      <span className="text-[11px] text-muted-foreground block">Provider Message-ID</span>
+                      <span className="text-[11px] text-muted-foreground block">
+                        Provider Message-ID
+                      </span>
                       <span className="font-mono text-[11px] text-foreground">
                         {selectedEmailDetail.providerMessageId}
                       </span>
@@ -1641,7 +1703,9 @@ export const AdminEmailCenterPage: React.FC = () => {
 
                 {/* Recipient Emails */}
                 <div className="space-y-1">
-                  <span className="font-semibold text-muted-foreground block">Recipients List:</span>
+                  <span className="font-semibold text-muted-foreground block">
+                    Recipients List:
+                  </span>
                   <div className="max-h-24 overflow-y-auto p-2 rounded-lg border border-border/70 bg-card font-mono text-[11px] text-foreground">
                     {selectedEmailDetail.recipientEmails.join(', ')}
                   </div>
@@ -1649,7 +1713,9 @@ export const AdminEmailCenterPage: React.FC = () => {
 
                 {/* Rendered Body Preview */}
                 <div className="space-y-1">
-                  <span className="font-semibold text-muted-foreground block">Message Content:</span>
+                  <span className="font-semibold text-muted-foreground block">
+                    Message Content:
+                  </span>
                   <div className="p-4 rounded-xl border border-border/80 bg-card max-h-[280px] overflow-y-auto prose prose-sm dark:prose-invert">
                     <div
                       dangerouslySetInnerHTML={{

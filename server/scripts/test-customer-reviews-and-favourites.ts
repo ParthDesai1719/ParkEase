@@ -226,7 +226,13 @@ async function run() {
       publishedAt: new Date(),
       createdBy: owner._id,
       lastModifiedBy: owner._id,
-      canvasConfig: { width: 800, height: 600, gridSize: 20, snapToGrid: true, backgroundColor: '#f8fafc' },
+      canvasConfig: {
+        width: 800,
+        height: 600,
+        gridSize: 20,
+        snapToGrid: true,
+        backgroundColor: '#f8fafc',
+      },
       elements: [
         {
           elementId: `slot-${slot._id}`,
@@ -441,7 +447,9 @@ async function run() {
     }
     assert(threwLongComment, 'Comment > 1000 characters rejected with COMMENT_TOO_LONG error');
 
-    console.log('\n[TEST 3] Verifying Security Boundaries: Cross-Customer & Ineligible Bookings...');
+    console.log(
+      '\n[TEST 3] Verifying Security Boundaries: Cross-Customer & Ineligible Bookings...',
+    );
     // Customer A attempts to review Customer B's booking
     let threwCrossCustomer = false;
     try {
@@ -514,10 +522,7 @@ async function run() {
       overallRating: 3,
       comment: 'Decent experience, but slightly tight turning radius in Zone A.',
     });
-    assert(
-      submittedReview2.overallRating === 3,
-      'Review 2 submitted successfully with 3 stars',
-    );
+    assert(submittedReview2.overallRating === 3, 'Review 2 submitted successfully with 3 stars');
 
     // Average of 5 and 3 should be 4.0
     const updatedLotAfterRev2 = await ParkingLotModel.findById(parkingLot._id);
@@ -551,11 +556,10 @@ async function run() {
     // Customer B attempts to edit Customer A's review
     let threwCrossEdit = false;
     try {
-      await customerReviewService.updateReview(
-        customerB._id.toString(),
-        submittedReview1._id,
-        { overallRating: 1, comment: 'Hacked review' },
-      );
+      await customerReviewService.updateReview(customerB._id.toString(), submittedReview1._id, {
+        overallRating: 1,
+        comment: 'Hacked review',
+      });
     } catch (err: any) {
       threwCrossEdit = err.errorCode === 'FORBIDDEN_REVIEW_ACCESS';
     }
@@ -589,10 +593,7 @@ async function run() {
     // Customer B attempts to delete Customer A's review
     let threwCrossDelete = false;
     try {
-      await customerReviewService.deleteReview(
-        customerB._id.toString(),
-        submittedReview1._id,
-      );
+      await customerReviewService.deleteReview(customerB._id.toString(), submittedReview1._id);
     } catch (err: any) {
       threwCrossDelete = err.errorCode === 'FORBIDDEN_REVIEW_ACCESS';
     }
@@ -648,10 +649,7 @@ async function run() {
     const initialFavsA = await customerParkingService.getCustomerFavourites(
       customerA._id.toString(),
     );
-    assert(
-      initialFavsA.length === 0,
-      'Customer A starts with 0 favourite locations',
-    );
+    assert(initialFavsA.length === 0, 'Customer A starts with 0 favourite locations');
 
     // Add favourite for Customer A
     const addFavResult = await customerParkingService.toggleFavourite(
@@ -669,10 +667,7 @@ async function run() {
       18.5204,
       73.8567,
     );
-    assert(
-      favsAAfterAdd.length === 1,
-      'Customer A getCustomerFavourites returns 1 saved facility',
-    );
+    assert(favsAAfterAdd.length === 1, 'Customer A getCustomerFavourites returns 1 saved facility');
     assert(
       favsAAfterAdd[0].parkingName === parkingLot.parkingName &&
         favsAAfterAdd[0].hourlyRate === 50 &&
@@ -681,9 +676,7 @@ async function run() {
     );
 
     // Cross-customer isolation check: Customer B must see 0 favourites
-    const favsB = await customerParkingService.getCustomerFavourites(
-      customerB._id.toString(),
-    );
+    const favsB = await customerParkingService.getCustomerFavourites(customerB._id.toString());
     assert(
       favsB.length === 0,
       'Cross-customer isolation verified: Customer B cannot see Customer A favourites',
@@ -732,7 +725,6 @@ async function run() {
       favDocCount === 1,
       'Duplicate prevention verified: exactly 1 database record exists for (customer, parkingLot)',
     );
-
   } catch (error: any) {
     console.error('Test execution encountered unexpected error:', error);
     failed++;
@@ -740,7 +732,9 @@ async function run() {
     console.log('\n[CLEANUP] Removing test fixtures...');
     await ReviewModel.deleteMany({ comment: { $regex: testEmailPrefix } });
     await BookingModel.deleteMany({ bookingReference: { $regex: runId } });
-    await FavouriteLocationModel.deleteMany({ customerId: { $in: [customerA?._id, customerB?._id] } });
+    await FavouriteLocationModel.deleteMany({
+      customerId: { $in: [customerA?._id, customerB?._id] },
+    });
     await ParkingSlotModel.deleteMany({ parkingLotId: parkingLot?._id });
     await ParkingZoneModel.deleteMany({ parkingLotId: parkingLot?._id });
     await ParkingFloorModel.deleteMany({ parkingLotId: parkingLot?._id });

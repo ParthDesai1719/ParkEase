@@ -168,26 +168,29 @@ export const SecurityIncidentsPage: React.FC = () => {
   }, []);
 
   // 2. Fetch Incidents
-  const fetchIncidents = useCallback(async (isSilent = false) => {
-    if (!selectedLotId) return;
-    try {
-      if (!isSilent) setIsLoadingIncidents(true);
-      const data = await securityApi.getIncidents({
-        parkingLotId: selectedLotId,
-        status: selectedStatus,
-        severity: selectedPriority,
-        incidentType: selectedType,
-        search: debouncedSearch,
-        page,
-        limit,
-      });
-      setIncidentsData(data);
-    } catch (err: unknown) {
-      console.warn('Failed to load incidents:', err);
-    } finally {
-      if (!isSilent) setIsLoadingIncidents(false);
-    }
-  }, [selectedLotId, selectedStatus, selectedPriority, selectedType, debouncedSearch, page, limit]);
+  const fetchIncidents = useCallback(
+    async (isSilent = false) => {
+      if (!selectedLotId) return;
+      try {
+        if (!isSilent) setIsLoadingIncidents(true);
+        const data = await securityApi.getIncidents({
+          parkingLotId: selectedLotId,
+          status: selectedStatus,
+          severity: selectedPriority,
+          incidentType: selectedType,
+          search: debouncedSearch,
+          page,
+          limit,
+        });
+        setIncidentsData(data);
+      } catch (err: unknown) {
+        console.warn('Failed to load incidents:', err);
+      } finally {
+        if (!isSilent) setIsLoadingIncidents(false);
+      }
+    },
+    [selectedLotId, selectedStatus, selectedPriority, selectedType, debouncedSearch, page, limit],
+  );
 
   useEffect(() => {
     if (selectedLotId && !isLoadingFacilities) {
@@ -196,9 +199,12 @@ export const SecurityIncidentsPage: React.FC = () => {
   }, [selectedLotId, isLoadingFacilities, fetchIncidents]);
 
   // Live dynamic background sync without ghost reload
-  useLiveSync(() => {
-    if (selectedLotId) void fetchIncidents(true);
-  }, { enabled: Boolean(selectedLotId) });
+  useLiveSync(
+    () => {
+      if (selectedLotId) void fetchIncidents(true);
+    },
+    { enabled: Boolean(selectedLotId) },
+  );
 
   // 3. Socket.IO Real-time Synchronization
   useEffect(() => {
@@ -319,7 +325,8 @@ export const SecurityIncidentsPage: React.FC = () => {
   // Status Update Handler
   const handleStatusChange = async (
     incidentId: string,
-    newStatus: 'Open' | 'Under Investigation' | 'Resolved' | 'Closed' | 'Pending' | 'Resolving' | string,
+    newStatus:
+      'Open' | 'Under Investigation' | 'Resolved' | 'Closed' | 'Pending' | 'Resolving' | string,
     notes?: string,
   ) => {
     if (!selectedLotId) return;
@@ -428,11 +435,9 @@ export const SecurityIncidentsPage: React.FC = () => {
 
     try {
       setIsSubmittingReply(true);
-      const updated = await securityApi.addIncidentResponse(
-        viewedIncident._id,
-        selectedLotId,
-        { message: securityReplyText.trim() },
-      );
+      const updated = await securityApi.addIncidentResponse(viewedIncident._id, selectedLotId, {
+        message: securityReplyText.trim(),
+      });
       toast.success('Reply dispatched to facility owner.');
       setViewedIncident(updated);
       setSecurityReplyText('');
@@ -449,14 +454,30 @@ export const SecurityIncidentsPage: React.FC = () => {
   const getPriorityBadge = (priority: string) => {
     switch (priority) {
       case 'Critical':
-        return <Badge className="bg-rose-500/15 text-rose-600 dark:text-rose-400 border-rose-500/30">Critical</Badge>;
+        return (
+          <Badge className="bg-rose-500/15 text-rose-600 dark:text-rose-400 border-rose-500/30">
+            Critical
+          </Badge>
+        );
       case 'High':
-        return <Badge className="bg-orange-500/15 text-orange-600 dark:text-orange-400 border-orange-500/30">High</Badge>;
+        return (
+          <Badge className="bg-orange-500/15 text-orange-600 dark:text-orange-400 border-orange-500/30">
+            High
+          </Badge>
+        );
       case 'Medium':
-        return <Badge className="bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/30">Medium</Badge>;
+        return (
+          <Badge className="bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/30">
+            Medium
+          </Badge>
+        );
       case 'Low':
       default:
-        return <Badge className="bg-blue-500/15 text-blue-600 dark:text-blue-400 border-blue-500/30">Low</Badge>;
+        return (
+          <Badge className="bg-blue-500/15 text-blue-600 dark:text-blue-400 border-blue-500/30">
+            Low
+          </Badge>
+        );
     }
   };
 
@@ -465,26 +486,39 @@ export const SecurityIncidentsPage: React.FC = () => {
     const s = (status || '').toLowerCase();
     if (s === 'open' || s === 'pending') {
       return (
-        <Badge variant="outline" className="border-amber-500/40 bg-amber-500/15 text-amber-600 dark:text-amber-400 font-bold">
+        <Badge
+          variant="outline"
+          className="border-amber-500/40 bg-amber-500/15 text-amber-600 dark:text-amber-400 font-bold"
+        >
           Pending
         </Badge>
       );
     }
     if (s === 'under investigation' || s === 'resolving') {
       return (
-        <Badge variant="outline" className="border-blue-500/40 bg-blue-500/15 text-blue-600 dark:text-blue-400 font-bold animate-pulse">
+        <Badge
+          variant="outline"
+          className="border-blue-500/40 bg-blue-500/15 text-blue-600 dark:text-blue-400 font-bold animate-pulse"
+        >
           Resolving
         </Badge>
       );
     }
     if (s === 'resolved') {
       return (
-        <Badge variant="outline" className="border-emerald-500/40 bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 font-bold">
+        <Badge
+          variant="outline"
+          className="border-emerald-500/40 bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 font-bold"
+        >
           Resolved ✓
         </Badge>
       );
     }
-    return <Badge variant="outline" className="border-slate-500/30 bg-slate-500/10 text-slate-500">Closed</Badge>;
+    return (
+      <Badge variant="outline" className="border-slate-500/30 bg-slate-500/10 text-slate-500">
+        Closed
+      </Badge>
+    );
   };
 
   const displayedIncidents = React.useMemo(() => {
@@ -508,12 +542,16 @@ export const SecurityIncidentsPage: React.FC = () => {
               <h1 className="text-2xl font-bold tracking-tight text-foreground">
                 Gate Incident Reports
               </h1>
-              <Badge variant="outline" className="border-rose-500/30 bg-rose-500/10 text-rose-500 text-xs font-semibold">
+              <Badge
+                variant="outline"
+                className="border-rose-500/30 bg-rose-500/10 text-rose-500 text-xs font-semibold"
+              >
                 Security Command
               </Badge>
             </div>
             <p className="text-xs text-muted-foreground mt-0.5">
-              Record gate infractions, damage, disputes, and physical security occurrences for your assigned post.
+              Record gate infractions, damage, disputes, and physical security occurrences for your
+              assigned post.
             </p>
           </div>
         </div>
@@ -583,7 +621,9 @@ export const SecurityIncidentsPage: React.FC = () => {
 
         <Card className="border-border/80 bg-indigo-500/5 shadow-xs p-4 border-l-4 border-l-indigo-500">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-indigo-600 dark:text-indigo-400">Investigating</span>
+            <span className="text-xs font-medium text-indigo-600 dark:text-indigo-400">
+              Investigating
+            </span>
             <Clock className="w-4 h-4 text-indigo-500" />
           </div>
           <div className="text-2xl font-bold text-indigo-600 dark:text-indigo-400 mt-1">
@@ -593,7 +633,9 @@ export const SecurityIncidentsPage: React.FC = () => {
 
         <Card className="border-border/80 bg-emerald-500/5 shadow-xs p-4 border-l-4 border-l-emerald-500">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-emerald-600 dark:text-emerald-400">Resolved</span>
+            <span className="text-xs font-medium text-emerald-600 dark:text-emerald-400">
+              Resolved
+            </span>
             <CheckCircle2 className="w-4 h-4 text-emerald-500" />
           </div>
           <div className="text-2xl font-bold text-emerald-600 dark:text-emerald-400 mt-1">
@@ -603,7 +645,9 @@ export const SecurityIncidentsPage: React.FC = () => {
 
         <Card className="border-border/80 bg-rose-500/5 shadow-xs p-4 border-l-4 border-l-rose-500">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-rose-600 dark:text-rose-400">Critical Priority</span>
+            <span className="text-xs font-medium text-rose-600 dark:text-rose-400">
+              Critical Priority
+            </span>
             <ShieldAlert className="w-4 h-4 text-rose-500" />
           </div>
           <div className="text-2xl font-bold text-rose-600 dark:text-rose-400 mt-1">
@@ -621,7 +665,10 @@ export const SecurityIncidentsPage: React.FC = () => {
           className="text-xs h-8 gap-1.5 font-semibold cursor-pointer"
         >
           <span>All Incidents &amp; Reports</span>
-          <Badge variant={sourceFilter === 'ALL' ? 'secondary' : 'outline'} className="text-[10px] ml-1">
+          <Badge
+            variant={sourceFilter === 'ALL' ? 'secondary' : 'outline'}
+            className="text-[10px] ml-1"
+          >
             {incidentsData?.pagination.totalCount ?? 0}
           </Badge>
         </Button>
@@ -633,8 +680,12 @@ export const SecurityIncidentsPage: React.FC = () => {
         >
           <LifeBuoy className="w-3.5 h-3.5 text-primary" />
           <span>Customer Submitted Inquiries</span>
-          <Badge variant={sourceFilter === 'CUSTOMER_INQUIRIES' ? 'secondary' : 'outline'} className="text-[10px] ml-1 bg-amber-500/20 text-amber-600 dark:text-amber-400 border border-amber-500/30">
-            {incidentsData?.incidents.filter((i) => i.incidentSource === 'Customer Report').length ?? 0}
+          <Badge
+            variant={sourceFilter === 'CUSTOMER_INQUIRIES' ? 'secondary' : 'outline'}
+            className="text-[10px] ml-1 bg-amber-500/20 text-amber-600 dark:text-amber-400 border border-amber-500/30"
+          >
+            {incidentsData?.incidents.filter((i) => i.incidentSource === 'Customer Report')
+              .length ?? 0}
           </Badge>
         </Button>
       </div>
@@ -666,7 +717,13 @@ export const SecurityIncidentsPage: React.FC = () => {
             <div className="flex flex-wrap items-center gap-2.5 w-full md:w-auto">
               {/* Status */}
               <div className="w-36">
-                <Select value={selectedStatus} onValueChange={(val) => { setSelectedStatus(val); setPage(1); }}>
+                <Select
+                  value={selectedStatus}
+                  onValueChange={(val) => {
+                    setSelectedStatus(val);
+                    setPage(1);
+                  }}
+                >
                   <SelectTrigger className="h-9 text-xs bg-background">
                     <SelectValue placeholder="Status" />
                   </SelectTrigger>
@@ -682,14 +739,24 @@ export const SecurityIncidentsPage: React.FC = () => {
 
               {/* Priority */}
               <div className="w-32">
-                <Select value={selectedPriority} onValueChange={(val) => { setSelectedPriority(val); setPage(1); }}>
+                <Select
+                  value={selectedPriority}
+                  onValueChange={(val) => {
+                    setSelectedPriority(val);
+                    setPage(1);
+                  }}
+                >
                   <SelectTrigger className="h-9 text-xs bg-background">
                     <SelectValue placeholder="Priority" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="ALL" className="text-xs">All Priorities</SelectItem>
+                    <SelectItem value="ALL" className="text-xs">
+                      All Priorities
+                    </SelectItem>
                     {PRIORITY_LEVELS.map((p) => (
-                      <SelectItem key={p} value={p} className="text-xs">{p}</SelectItem>
+                      <SelectItem key={p} value={p} className="text-xs">
+                        {p}
+                      </SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
@@ -697,14 +764,24 @@ export const SecurityIncidentsPage: React.FC = () => {
 
               {/* Type */}
               <div className="w-36">
-                <Select value={selectedType} onValueChange={(val) => { setSelectedType(val); setPage(1); }}>
+                <Select
+                  value={selectedType}
+                  onValueChange={(val) => {
+                    setSelectedType(val);
+                    setPage(1);
+                  }}
+                >
                   <SelectTrigger className="h-9 text-xs bg-background">
                     <SelectValue placeholder="Incident Type" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="ALL" className="text-xs">All Types</SelectItem>
+                    <SelectItem value="ALL" className="text-xs">
+                      All Types
+                    </SelectItem>
                     {INCIDENT_TYPES.map((t) => (
-                      <SelectItem key={t} value={t} className="text-xs">{t}</SelectItem>
+                      <SelectItem key={t} value={t} className="text-xs">
+                        {t}
+                      </SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
@@ -724,7 +801,10 @@ export const SecurityIncidentsPage: React.FC = () => {
             </Badge>
           </CardTitle>
           <span className="text-[11px] text-muted-foreground">
-            Facility: <strong className="text-foreground">{activeFacility?.parkingName || 'Active Post'}</strong>
+            Facility:{' '}
+            <strong className="text-foreground">
+              {activeFacility?.parkingName || 'Active Post'}
+            </strong>
           </span>
         </CardHeader>
         <CardContent className="p-0">
@@ -741,14 +821,19 @@ export const SecurityIncidentsPage: React.FC = () => {
               </div>
               <div className="space-y-1">
                 <h4 className="text-sm font-bold text-foreground">
-                  {sourceFilter === 'CUSTOMER_INQUIRIES' ? 'No Customer Inquiries Found' : 'No Incidents Reported'}
+                  {sourceFilter === 'CUSTOMER_INQUIRIES'
+                    ? 'No Customer Inquiries Found'
+                    : 'No Incidents Reported'}
                 </h4>
                 <p className="text-xs text-muted-foreground max-w-sm mx-auto">
-                  {debouncedSearch || selectedStatus !== 'ALL' || selectedPriority !== 'ALL' || selectedType !== 'ALL'
+                  {debouncedSearch ||
+                  selectedStatus !== 'ALL' ||
+                  selectedPriority !== 'ALL' ||
+                  selectedType !== 'ALL'
                     ? 'No records match your current filter settings. Try adjusting your search query.'
                     : sourceFilter === 'CUSTOMER_INQUIRIES'
-                    ? 'There are currently no customer inquiries submitted for this parking facility.'
-                    : 'The selected facility currently has no recorded gate infractions or security incidents.'}
+                      ? 'There are currently no customer inquiries submitted for this parking facility.'
+                      : 'The selected facility currently has no recorded gate infractions or security incidents.'}
                 </p>
               </div>
             </div>
@@ -776,9 +861,15 @@ export const SecurityIncidentsPage: React.FC = () => {
                         </Badge>
                       )}
                       {inc.attachments.length > 0 && (
-                        <Badge variant="outline" className="text-[10px] gap-1 text-muted-foreground">
+                        <Badge
+                          variant="outline"
+                          className="text-[10px] gap-1 text-muted-foreground"
+                        >
                           <Camera className="w-2.5 h-2.5" />
-                          <span>{inc.attachments.length} {inc.attachments.length === 1 ? 'photo' : 'photos'}</span>
+                          <span>
+                            {inc.attachments.length}{' '}
+                            {inc.attachments.length === 1 ? 'photo' : 'photos'}
+                          </span>
                         </Badge>
                       )}
                     </div>
@@ -794,7 +885,12 @@ export const SecurityIncidentsPage: React.FC = () => {
                     <div className="flex flex-wrap items-center gap-3 text-[11px] text-muted-foreground pt-0.5">
                       <span className="flex items-center gap-1">
                         <Clock className="w-3 h-3 text-muted-foreground" />
-                        <span>{new Date(inc.createdAt).toLocaleString([], { dateStyle: 'short', timeStyle: 'short' })}</span>
+                        <span>
+                          {new Date(inc.createdAt).toLocaleString([], {
+                            dateStyle: 'short',
+                            timeStyle: 'short',
+                          })}
+                        </span>
                       </span>
                       {inc.vehicleNumber && (
                         <span className="flex items-center gap-1 font-mono text-foreground">
@@ -803,9 +899,15 @@ export const SecurityIncidentsPage: React.FC = () => {
                         </span>
                       )}
                       {inc.location && (
-                        <span>&bull; Location: <strong className="text-foreground">{inc.location}</strong></span>
+                        <span>
+                          &bull; Location:{' '}
+                          <strong className="text-foreground">{inc.location}</strong>
+                        </span>
                       )}
-                      <span>&bull; Reported by: <strong className="text-foreground">{inc.reportedBy.fullName}</strong></span>
+                      <span>
+                        &bull; Reported by:{' '}
+                        <strong className="text-foreground">{inc.reportedBy.fullName}</strong>
+                      </span>
                     </div>
                   </div>
 
@@ -838,7 +940,8 @@ export const SecurityIncidentsPage: React.FC = () => {
           <div className="p-3.5 border-t border-border/80 flex items-center justify-between text-xs text-muted-foreground">
             <span>
               Showing Page <strong>{incidentsData.pagination.currentPage}</strong> of{' '}
-              <strong>{incidentsData.pagination.totalPages}</strong> (Total {incidentsData.pagination.totalCount})
+              <strong>{incidentsData.pagination.totalPages}</strong> (Total{' '}
+              {incidentsData.pagination.totalCount})
             </span>
             <div className="flex items-center gap-2">
               <Button
@@ -880,7 +983,9 @@ export const SecurityIncidentsPage: React.FC = () => {
             {/* Facility Notice */}
             <div className="p-3 rounded-lg bg-muted/30 border border-border/80 text-xs text-muted-foreground flex items-center justify-between">
               <span>Facility Post:</span>
-              <strong className="text-foreground">{activeFacility?.parkingName || 'Current Post'}</strong>
+              <strong className="text-foreground">
+                {activeFacility?.parkingName || 'Current Post'}
+              </strong>
             </div>
 
             {/* Type & Priority Row */}
@@ -895,7 +1000,9 @@ export const SecurityIncidentsPage: React.FC = () => {
                   </SelectTrigger>
                   <SelectContent>
                     {INCIDENT_TYPES.map((t) => (
-                      <SelectItem key={t} value={t} className="text-xs">{t}</SelectItem>
+                      <SelectItem key={t} value={t} className="text-xs">
+                        {t}
+                      </SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
@@ -905,16 +1012,15 @@ export const SecurityIncidentsPage: React.FC = () => {
                 <Label htmlFor="incident-priority" className="text-xs font-semibold">
                   Priority / Severity <span className="text-rose-500">*</span>
                 </Label>
-                <Select
-                  value={newPriority}
-                  onValueChange={(val: any) => setNewPriority(val)}
-                >
+                <Select value={newPriority} onValueChange={(val: any) => setNewPriority(val)}>
                   <SelectTrigger id="incident-priority" className="h-9 text-xs">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
                     {PRIORITY_LEVELS.map((p) => (
-                      <SelectItem key={p} value={p} className="text-xs">{p}</SelectItem>
+                      <SelectItem key={p} value={p} className="text-xs">
+                        {p}
+                      </SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
@@ -958,7 +1064,8 @@ export const SecurityIncidentsPage: React.FC = () => {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="space-y-1.5">
                 <Label htmlFor="vehicle-num" className="text-xs font-semibold">
-                  Vehicle Registration <span className="text-muted-foreground text-[10px]">(Optional)</span>
+                  Vehicle Registration{' '}
+                  <span className="text-muted-foreground text-[10px]">(Optional)</span>
                 </Label>
                 <Input
                   id="vehicle-num"
@@ -971,7 +1078,8 @@ export const SecurityIncidentsPage: React.FC = () => {
 
               <div className="space-y-1.5">
                 <Label htmlFor="booking-ref" className="text-xs font-semibold">
-                  Booking Reference <span className="text-muted-foreground text-[10px]">(Optional)</span>
+                  Booking Reference{' '}
+                  <span className="text-muted-foreground text-[10px]">(Optional)</span>
                 </Label>
                 <Input
                   id="booking-ref"
@@ -986,7 +1094,8 @@ export const SecurityIncidentsPage: React.FC = () => {
             {/* Location in Facility */}
             <div className="space-y-1.5">
               <Label htmlFor="incident-loc" className="text-xs font-semibold">
-                Location / Zone in Facility <span className="text-muted-foreground text-[10px]">(Optional)</span>
+                Location / Zone in Facility{' '}
+                <span className="text-muted-foreground text-[10px]">(Optional)</span>
               </Label>
               <Input
                 id="incident-loc"
@@ -1013,8 +1122,12 @@ export const SecurityIncidentsPage: React.FC = () => {
               {selectedFiles.length < 5 && (
                 <label className="border-2 border-dashed border-border/80 hover:border-primary/50 rounded-xl p-4 flex flex-col items-center justify-center gap-1.5 cursor-pointer bg-muted/10 hover:bg-muted/20 transition-colors">
                   <Upload className="w-5 h-5 text-muted-foreground" />
-                  <span className="text-xs font-medium text-foreground">Click or drag photos here</span>
-                  <span className="text-[10px] text-muted-foreground">JPG, PNG, WebP up to 10MB each</span>
+                  <span className="text-xs font-medium text-foreground">
+                    Click or drag photos here
+                  </span>
+                  <span className="text-[10px] text-muted-foreground">
+                    JPG, PNG, WebP up to 10MB each
+                  </span>
                   <input
                     type="file"
                     multiple
@@ -1029,8 +1142,15 @@ export const SecurityIncidentsPage: React.FC = () => {
               {filePreviews.length > 0 && (
                 <div className="grid grid-cols-5 gap-2 pt-1">
                   {filePreviews.map((preview, idx) => (
-                    <div key={idx} className="relative group rounded-lg overflow-hidden border border-border/80 aspect-square bg-black/5">
-                      <img src={preview} alt={`Upload ${idx + 1}`} className="w-full h-full object-cover" />
+                    <div
+                      key={idx}
+                      className="relative group rounded-lg overflow-hidden border border-border/80 aspect-square bg-black/5"
+                    >
+                      <img
+                        src={preview}
+                        alt={`Upload ${idx + 1}`}
+                        className="w-full h-full object-cover"
+                      />
                       <button
                         type="button"
                         onClick={() => handleRemoveFile(idx)}
@@ -1045,7 +1165,13 @@ export const SecurityIncidentsPage: React.FC = () => {
             </div>
 
             <DialogFooter className="pt-3 gap-2">
-              <Button type="button" variant="outline" size="sm" onClick={resetCreateForm} disabled={isSubmitting}>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={resetCreateForm}
+                disabled={isSubmitting}
+              >
                 Cancel
               </Button>
               <Button
@@ -1054,7 +1180,11 @@ export const SecurityIncidentsPage: React.FC = () => {
                 disabled={isSubmitting}
                 className="bg-rose-600 hover:bg-rose-700 text-white font-bold gap-1.5"
               >
-                {isSubmitting ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <ShieldAlert className="w-3.5 h-3.5" />}
+                {isSubmitting ? (
+                  <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                ) : (
+                  <ShieldAlert className="w-3.5 h-3.5" />
+                )}
                 <span>{isSubmitting ? 'Reporting...' : 'Submit Incident Report'}</span>
               </Button>
             </DialogFooter>
@@ -1078,7 +1208,8 @@ export const SecurityIncidentsPage: React.FC = () => {
                       {getStatusBadge(viewedIncident.incidentStatus)}
                     </div>
                     <p className="text-[11px] text-muted-foreground mt-0.5">
-                      Reported on {new Date(viewedIncident.createdAt).toLocaleString()} &bull; Source: {viewedIncident.incidentSource}
+                      Reported on {new Date(viewedIncident.createdAt).toLocaleString()} &bull;
+                      Source: {viewedIncident.incidentSource}
                     </p>
                   </div>
                 </div>
@@ -1086,9 +1217,7 @@ export const SecurityIncidentsPage: React.FC = () => {
 
               {/* Title & Description */}
               <div className="space-y-2">
-                <h3 className="text-base font-bold text-foreground">
-                  {viewedIncident.title}
-                </h3>
+                <h3 className="text-base font-bold text-foreground">{viewedIncident.title}</h3>
                 <div className="p-3.5 rounded-xl bg-muted/20 border border-border/70 text-xs text-foreground whitespace-pre-wrap leading-relaxed">
                   {viewedIncident.description}
                 </div>
@@ -1102,9 +1231,20 @@ export const SecurityIncidentsPage: React.FC = () => {
                     <span>Facility & Location</span>
                   </div>
                   <div className="text-muted-foreground space-y-1">
-                    <div>Facility: <strong className="text-foreground">{viewedIncident.parkingName}</strong></div>
-                    <div>Location: <strong className="text-foreground">{viewedIncident.location || 'Not Specified'}</strong></div>
-                    <div>Type: <strong className="text-foreground">{viewedIncident.incidentType}</strong></div>
+                    <div>
+                      Facility:{' '}
+                      <strong className="text-foreground">{viewedIncident.parkingName}</strong>
+                    </div>
+                    <div>
+                      Location:{' '}
+                      <strong className="text-foreground">
+                        {viewedIncident.location || 'Not Specified'}
+                      </strong>
+                    </div>
+                    <div>
+                      Type:{' '}
+                      <strong className="text-foreground">{viewedIncident.incidentType}</strong>
+                    </div>
                   </div>
                 </div>
 
@@ -1114,9 +1254,24 @@ export const SecurityIncidentsPage: React.FC = () => {
                     <span>Reporter & Involved</span>
                   </div>
                   <div className="text-muted-foreground space-y-1">
-                    <div>Reported By: <strong className="text-foreground">{viewedIncident.reportedBy.fullName}</strong></div>
-                    <div>Vehicle: <strong className="text-foreground font-mono">{viewedIncident.vehicleNumber || 'None'}</strong></div>
-                    <div>Booking Ref: <strong className="text-foreground font-mono">{viewedIncident.bookingReference || 'None'}</strong></div>
+                    <div>
+                      Reported By:{' '}
+                      <strong className="text-foreground">
+                        {viewedIncident.reportedBy.fullName}
+                      </strong>
+                    </div>
+                    <div>
+                      Vehicle:{' '}
+                      <strong className="text-foreground font-mono">
+                        {viewedIncident.vehicleNumber || 'None'}
+                      </strong>
+                    </div>
+                    <div>
+                      Booking Ref:{' '}
+                      <strong className="text-foreground font-mono">
+                        {viewedIncident.bookingReference || 'None'}
+                      </strong>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -1128,9 +1283,7 @@ export const SecurityIncidentsPage: React.FC = () => {
                     <ShieldCheck className="w-4 h-4" />
                     <span>Resolution Summary</span>
                   </div>
-                  <p className="text-muted-foreground">
-                    {viewedIncident.resolutionNotes}
-                  </p>
+                  <p className="text-muted-foreground">{viewedIncident.resolutionNotes}</p>
                   {viewedIncident.resolvedAt && (
                     <div className="text-[10px] text-muted-foreground pt-1">
                       Resolved on: {new Date(viewedIncident.resolvedAt).toLocaleString()}
@@ -1155,7 +1308,11 @@ export const SecurityIncidentsPage: React.FC = () => {
                         rel="noreferrer"
                         className="group relative rounded-xl overflow-hidden border border-border/80 aspect-video bg-muted/20 hover:opacity-90 transition-opacity"
                       >
-                        <img src={imgUrl} alt={`Evidence ${idx + 1}`} className="w-full h-full object-cover" />
+                        <img
+                          src={imgUrl}
+                          alt={`Evidence ${idx + 1}`}
+                          className="w-full h-full object-cover"
+                        />
                         <span className="absolute bottom-1 right-1 text-[10px] px-1.5 py-0.5 rounded bg-black/70 text-white font-mono">
                           Photo {idx + 1}
                         </span>
@@ -1170,18 +1327,23 @@ export const SecurityIncidentsPage: React.FC = () => {
                 <div className="flex items-center justify-between">
                   <Label className="text-xs font-bold flex items-center gap-1.5 text-foreground">
                     <MessageSquare className="w-3.5 h-3.5 text-primary" />
-                    <span>Incident Communication & Owner Responses ({viewedIncident.responses?.length || 0})</span>
+                    <span>
+                      Incident Communication & Owner Responses (
+                      {viewedIncident.responses?.length || 0})
+                    </span>
                   </Label>
                 </div>
 
-                {(!viewedIncident.responses || viewedIncident.responses.length === 0) ? (
+                {!viewedIncident.responses || viewedIncident.responses.length === 0 ? (
                   <div className="p-4 rounded-xl bg-muted/20 border border-border/60 text-xs text-muted-foreground text-center">
-                    No operational replies recorded yet. Once the facility owner responds, their messages will appear here.
+                    No operational replies recorded yet. Once the facility owner responds, their
+                    messages will appear here.
                   </div>
                 ) : (
                   <div className="space-y-2.5 max-h-60 overflow-y-auto pr-1">
                     {viewedIncident.responses.map((resp) => {
-                      const isOwner = resp.authorRole === 'PARKING_OWNER' || resp.authorRole === 'OWNER';
+                      const isOwner =
+                        resp.authorRole === 'PARKING_OWNER' || resp.authorRole === 'OWNER';
                       return (
                         <div
                           key={resp.responseId}
@@ -1194,7 +1356,9 @@ export const SecurityIncidentsPage: React.FC = () => {
                         >
                           <div className="flex items-center justify-between text-[11px]">
                             <div className="flex items-center gap-2">
-                              <span className="font-extrabold text-foreground">{resp.authorName}</span>
+                              <span className="font-extrabold text-foreground">
+                                {resp.authorName}
+                              </span>
                               <Badge
                                 variant={isOwner ? 'default' : 'secondary'}
                                 className="text-[10px] px-1.5 py-0 h-4 font-semibold"
@@ -1209,7 +1373,9 @@ export const SecurityIncidentsPage: React.FC = () => {
                               })}
                             </span>
                           </div>
-                          <p className="text-foreground whitespace-pre-wrap leading-relaxed">{resp.message}</p>
+                          <p className="text-foreground whitespace-pre-wrap leading-relaxed">
+                            {resp.message}
+                          </p>
                         </div>
                       );
                     })}
@@ -1268,7 +1434,10 @@ export const SecurityIncidentsPage: React.FC = () => {
                   )}
 
                   {viewedIncident.incidentStatus === 'Closed' && (
-                    <Badge variant="outline" className="text-xs text-muted-foreground border-border">
+                    <Badge
+                      variant="outline"
+                      className="text-xs text-muted-foreground border-border"
+                    >
                       Historically Finalized
                     </Badge>
                   )}
@@ -1280,7 +1449,10 @@ export const SecurityIncidentsPage: React.FC = () => {
       </Dialog>
 
       {/* 7. QUICK RESOLVE INCIDENT MODAL */}
-      <Dialog open={Boolean(resolveIncidentId)} onOpenChange={(open) => !open && setResolveIncidentId(null)}>
+      <Dialog
+        open={Boolean(resolveIncidentId)}
+        onOpenChange={(open) => !open && setResolveIncidentId(null)}
+      >
         <DialogContent className="max-w-md">
           <DialogHeader>
             <DialogTitle className="text-sm font-bold flex items-center gap-2 text-foreground">
@@ -1291,7 +1463,8 @@ export const SecurityIncidentsPage: React.FC = () => {
 
           <div className="space-y-3 pt-2">
             <p className="text-xs text-muted-foreground">
-              Please provide resolution notes detailing how this incident was settled, who approved it, or actions performed.
+              Please provide resolution notes detailing how this incident was settled, who approved
+              it, or actions performed.
             </p>
 
             <div className="space-y-1.5">
@@ -1330,7 +1503,11 @@ export const SecurityIncidentsPage: React.FC = () => {
               disabled={isResolving || !resolutionNotes.trim()}
               className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold"
             >
-              {isResolving ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Check className="w-3.5 h-3.5" />}
+              {isResolving ? (
+                <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+              ) : (
+                <Check className="w-3.5 h-3.5" />
+              )}
               <span>{isResolving ? 'Resolving...' : 'Confirm Resolution'}</span>
             </Button>
           </DialogFooter>

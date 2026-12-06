@@ -172,28 +172,37 @@ export const SecurityStaffManagementPage: React.FC = () => {
   }, []);
 
   // 3. Fetch Directory List
-  const fetchStaffList = useCallback(async () => {
-    setListLoading(true);
-    setListError(null);
-    try {
-      const res = await adminStaffApi.getStaffList({
-        page: currentPage,
-        limit: currentLimit,
-        search: currentSearch,
-        ownerId: currentOwner,
-        parkingLotId: currentLot,
-        status: currentStatus,
-      });
-      setStaffList(res.staff);
-      setTotalRecords(res.total);
-      setTotalPages(res.totalPages);
-    } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Failed to retrieve staff directory.';
-      setListError(msg);
-    } finally {
-      setListLoading(false);
-    }
-  }, [currentPage, currentLimit, currentSearch, currentOwner, currentLot, currentStatus]);
+  const fetchStaffList = useCallback(
+    async (isSilent = false) => {
+      if (!isSilent) {
+        setListLoading(true);
+        setListError(null);
+      }
+      try {
+        const res = await adminStaffApi.getStaffList({
+          page: currentPage,
+          limit: currentLimit,
+          search: currentSearch,
+          ownerId: currentOwner,
+          parkingLotId: currentLot,
+          status: currentStatus,
+        });
+        setStaffList(res.staff);
+        setTotalRecords(res.total);
+        setTotalPages(res.totalPages);
+      } catch (err: unknown) {
+        if (!isSilent) {
+          const msg = err instanceof Error ? err.message : 'Failed to retrieve staff directory.';
+          setListError(msg);
+        }
+      } finally {
+        if (!isSilent) {
+          setListLoading(false);
+        }
+      }
+    },
+    [currentPage, currentLimit, currentSearch, currentOwner, currentLot, currentStatus],
+  );
 
   // Initial load
   useEffect(() => {
@@ -208,7 +217,7 @@ export const SecurityStaffManagementPage: React.FC = () => {
 
   useLiveSync(() => {
     void fetchOverview();
-    void fetchStaffList();
+    void fetchStaffList(true);
   });
 
   // 350ms Debounced search synchronization
@@ -242,7 +251,9 @@ export const SecurityStaffManagementPage: React.FC = () => {
 
     // Refresh lots dropdown for this owner
     try {
-      const lots = await adminStaffApi.getParkingLotOptions(ownerId !== 'All' ? ownerId : undefined);
+      const lots = await adminStaffApi.getParkingLotOptions(
+        ownerId !== 'All' ? ownerId : undefined,
+      );
       setLotOptions(lots);
     } catch (e) {
       console.warn('Failed to load lots for owner filter:', e);
@@ -553,19 +564,31 @@ export const SecurityStaffManagementPage: React.FC = () => {
         item.accountStatus === 'Active'
           ? 'background:#dcfce7;color:#166534;border:1px solid #86efac;'
           : item.accountStatus === 'Suspended'
-          ? 'background:#fee2e2;color:#991b1b;border:1px solid #fca5a5;'
-          : 'background:#fef3c7;color:#92400e;border:1px solid #fde68a;'
+            ? 'background:#fee2e2;color:#991b1b;border:1px solid #fca5a5;'
+            : 'background:#fef3c7;color:#92400e;border:1px solid #fde68a;'
       }">${item.accountStatus}</span>`;
 
       return [
         { content: item.employeeId, isMono: true },
-        { content: `<strong>${item.fullName}</strong><br/><span style="color:#64748b;font-size:10px;">${item.email}</span>` },
+        {
+          content: `<strong>${item.fullName}</strong><br/><span style="color:#64748b;font-size:10px;">${item.email}</span>`,
+        },
         { content: item.owner?.businessName || item.owner?.fullName || '—' },
-        { content: item.parkingLot?.parkingName ? `<strong>${item.parkingLot.parkingName}</strong><br/><span style="color:#64748b;font-size:10px;">${item.parkingLot.city || ''}</span>` : 'Unassigned' },
+        {
+          content: item.parkingLot?.parkingName
+            ? `<strong>${item.parkingLot.parkingName}</strong><br/><span style="color:#64748b;font-size:10px;">${item.parkingLot.city || ''}</span>`
+            : 'Unassigned',
+        },
         { content: item.mobileNumber },
         { content: statusPillHtml, align: 'center' as const },
-        { content: item.lastLogin ? new Date(item.lastLogin).toLocaleDateString() : 'Never', align: 'center' as const },
-        { content: item.createdAt ? new Date(item.createdAt).toLocaleDateString() : '—', align: 'right' as const },
+        {
+          content: item.lastLogin ? new Date(item.lastLogin).toLocaleDateString() : 'Never',
+          align: 'center' as const,
+        },
+        {
+          content: item.createdAt ? new Date(item.createdAt).toLocaleDateString() : '—',
+          align: 'right' as const,
+        },
       ];
     });
 
@@ -588,13 +611,30 @@ export const SecurityStaffManagementPage: React.FC = () => {
       documentId: `STAFF-MANIFEST-${new Date().toISOString().slice(0, 10)}`,
       statusPill: {
         text: `${currentStatus} Records (${staffList.length})`,
-        variant: currentStatus === 'Active' ? 'green' : currentStatus === 'Suspended' ? 'red' : 'blue',
+        variant:
+          currentStatus === 'Active' ? 'green' : currentStatus === 'Suspended' ? 'red' : 'blue',
       },
       metaCards: [
-        { label: 'Total Security Staff', value: String(overview.totalSecurityStaff), subtext: 'Enrolled platform-wide' },
-        { label: 'Active on Duty', value: String(overview.activeSecurityStaff), subtext: 'Barrier gate authorized' },
-        { label: 'Suspended Accounts', value: String(overview.suspendedSecurityStaff), subtext: 'Access locked' },
-        { label: 'Recent Additions', value: String(overview.recentlyAddedStaff), subtext: 'Last 30 days' },
+        {
+          label: 'Total Security Staff',
+          value: String(overview.totalSecurityStaff),
+          subtext: 'Enrolled platform-wide',
+        },
+        {
+          label: 'Active on Duty',
+          value: String(overview.activeSecurityStaff),
+          subtext: 'Barrier gate authorized',
+        },
+        {
+          label: 'Suspended Accounts',
+          value: String(overview.suspendedSecurityStaff),
+          subtext: 'Access locked',
+        },
+        {
+          label: 'Recent Additions',
+          value: String(overview.recentlyAddedStaff),
+          subtext: 'Last 30 days',
+        },
       ],
       bodyHtml: `
         <div style="margin-bottom:14px;font-size:12px;color:#475569;display:flex;justify-content:space-between;align-items:center;">
@@ -626,17 +666,38 @@ export const SecurityStaffManagementPage: React.FC = () => {
       { label: 'Mobile Number', value: s.mobileNumber },
       { label: 'Account Status', value: s.accountStatus },
       { label: 'Enrolled On', value: new Date(s.createdAt).toLocaleDateString() },
-      { label: 'Last Terminal Login', value: s.lastLogin ? new Date(s.lastLogin).toLocaleString() : 'Never' },
+      {
+        label: 'Last Terminal Login',
+        value: s.lastLogin ? new Date(s.lastLogin).toLocaleString() : 'Never',
+      },
     ]);
 
     const assignmentBlock = createPdfSectionBlock('Current Facility Assignment Context', [
       { label: 'Assigned Facility', value: a?.parkingLotId.parkingName || 'Unassigned' },
-      { label: 'Facility Address', value: a?.parkingLotId.address ? `${a.parkingLotId.address}, ${a.parkingLotId.city}` : '—' },
-      { label: 'Facility Total Capacity', value: a?.parkingLotId.totalCapacity ? `${a.parkingLotId.totalCapacity} Bays` : '—' },
-      { label: 'Parking Owner Entity', value: a?.ownerId.businessName || a?.ownerId.fullName || '—' },
-      { label: 'Owner Contact', value: a?.ownerId.email ? `${a.ownerId.fullName} (${a.ownerId.email})` : '—' },
-      { label: 'Assignment Timestamp', value: a?.assignedAt ? new Date(a.assignedAt).toLocaleString() : '—' },
-      { label: 'Assignment Duty Notes', value: a?.assignmentReason || 'Standard operational assignment' },
+      {
+        label: 'Facility Address',
+        value: a?.parkingLotId.address ? `${a.parkingLotId.address}, ${a.parkingLotId.city}` : '—',
+      },
+      {
+        label: 'Facility Total Capacity',
+        value: a?.parkingLotId.totalCapacity ? `${a.parkingLotId.totalCapacity} Bays` : '—',
+      },
+      {
+        label: 'Parking Owner Entity',
+        value: a?.ownerId.businessName || a?.ownerId.fullName || '—',
+      },
+      {
+        label: 'Owner Contact',
+        value: a?.ownerId.email ? `${a.ownerId.fullName} (${a.ownerId.email})` : '—',
+      },
+      {
+        label: 'Assignment Timestamp',
+        value: a?.assignedAt ? new Date(a.assignedAt).toLocaleString() : '—',
+      },
+      {
+        label: 'Assignment Duty Notes',
+        value: a?.assignmentReason || 'Standard operational assignment',
+      },
     ]);
 
     const metricsBlock = createPdfSectionBlock('Operational Gate Audit Metrics', [
@@ -652,11 +713,16 @@ export const SecurityStaffManagementPage: React.FC = () => {
       documentId: s.employeeId,
       statusPill: {
         text: s.accountStatus,
-        variant: s.accountStatus === 'Active' ? 'green' : s.accountStatus === 'Suspended' ? 'red' : 'blue',
+        variant:
+          s.accountStatus === 'Active' ? 'green' : s.accountStatus === 'Suspended' ? 'red' : 'blue',
       },
       metaCards: [
         { label: 'Employee ID', value: s.employeeId, subtext: s.role },
-        { label: 'Facility', value: a?.parkingLotId.parkingName || 'Unassigned', subtext: a?.ownerId.fullName || '' },
+        {
+          label: 'Facility',
+          value: a?.parkingLotId.parkingName || 'Unassigned',
+          subtext: a?.ownerId.fullName || '',
+        },
         { label: 'Check-Ins', value: String(m.totalCheckIns), subtext: 'Inbound gate' },
         { label: 'Check-Outs', value: String(m.totalCheckOuts), subtext: 'Outbound gate' },
       ],
@@ -676,21 +742,30 @@ export const SecurityStaffManagementPage: React.FC = () => {
     switch (status) {
       case 'Active':
         return (
-          <Badge variant="outline" className="bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20 font-semibold gap-1">
+          <Badge
+            variant="outline"
+            className="bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20 font-semibold gap-1"
+          >
             <CheckCircle2 className="h-3 w-3" />
             Active
           </Badge>
         );
       case 'Suspended':
         return (
-          <Badge variant="outline" className="bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/20 font-semibold gap-1">
+          <Badge
+            variant="outline"
+            className="bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/20 font-semibold gap-1"
+          >
             <ShieldAlert className="h-3 w-3" />
             Suspended
           </Badge>
         );
       case 'Pending Verification':
         return (
-          <Badge variant="outline" className="bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20 font-semibold gap-1">
+          <Badge
+            variant="outline"
+            className="bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20 font-semibold gap-1"
+          >
             <Clock className="h-3 w-3" />
             Pending
           </Badge>
@@ -722,57 +797,58 @@ export const SecurityStaffManagementPage: React.FC = () => {
                 Security Staff Management
               </h1>
               <p className="text-sm text-muted-foreground">
-                Platform-wide administration for Customer Accounts, Parking Owners, and Gate Security Staff.
+                Platform-wide administration for Customer Accounts, Parking Owners, and Gate
+                Security Staff.
               </p>
             </div>
 
-          <div className="flex items-center gap-2">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={handlePrintStaffManifest}
-              disabled={listLoading || staffList.length === 0}
-              className="gap-1.5 text-xs h-9"
-              title="Export branded PDF manifest"
-            >
-              <Printer className="h-4 w-4" />
-              Print / PDF
-            </Button>
+            <div className="flex items-center gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={handlePrintStaffManifest}
+                disabled={listLoading || staffList.length === 0}
+                className="gap-1.5 text-xs h-9"
+                title="Export branded PDF manifest"
+              >
+                <Printer className="h-4 w-4" />
+                Print / PDF
+              </Button>
 
-            <Button
-              size="sm"
-              onClick={handleOpenCreateModal}
-              className="gap-1.5 text-xs h-9 bg-primary text-primary-foreground font-semibold shadow-sm"
-            >
-              <UserPlus className="h-4 w-4" />
-              Add Security Staff
-            </Button>
+              <Button
+                size="sm"
+                onClick={handleOpenCreateModal}
+                className="gap-1.5 text-xs h-9 bg-primary text-primary-foreground font-semibold shadow-sm"
+              >
+                <UserPlus className="h-4 w-4" />
+                Add Security Staff
+              </Button>
+            </div>
           </div>
-        </div>
 
-        {/* Unified People Navigation Tabs */}
-        <div className="flex items-center gap-2 border-b border-border/80 pb-2">
-          <Link
-            to="/admin/users"
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors"
-          >
-            <Users className="h-3.5 w-3.5" />
-            Customers
-          </Link>
-          <Link
-            to="/admin/owners"
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors"
-          >
-            <Building2 className="h-3.5 w-3.5" />
-            Parking Owners
-          </Link>
-          <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-primary text-primary-foreground shadow-xs">
-            <Shield className="h-3.5 w-3.5" />
-            Security Staff
+          {/* Unified People Navigation Tabs */}
+          <div className="flex items-center gap-2 border-b border-border/80 pb-2">
+            <Link
+              to="/admin/users"
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors"
+            >
+              <Users className="h-3.5 w-3.5" />
+              Customers
+            </Link>
+            <Link
+              to="/admin/owners"
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors"
+            >
+              <Building2 className="h-3.5 w-3.5" />
+              Parking Owners
+            </Link>
+            <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-primary text-primary-foreground shadow-xs">
+              <Shield className="h-3.5 w-3.5" />
+              Security Staff
+            </div>
           </div>
         </div>
       </div>
-    </div>
 
       {/* 2. KPI OVERVIEW METRICS CARDS */}
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
@@ -786,7 +862,9 @@ export const SecurityStaffManagementPage: React.FC = () => {
               {overviewLoading ? (
                 <Skeleton className="h-7 w-12 mt-1" />
               ) : (
-                <p className="text-2xl font-bold tracking-tight text-foreground">{overview.totalSecurityStaff}</p>
+                <p className="text-2xl font-bold tracking-tight text-foreground">
+                  {overview.totalSecurityStaff}
+                </p>
               )}
             </div>
           </CardContent>
@@ -916,7 +994,8 @@ export const SecurityStaffManagementPage: React.FC = () => {
             <div className="flex items-center gap-2">
               <Filter className="h-3.5 w-3.5" />
               <span>
-                Showing <strong>{staffList.length}</strong> of <strong>{totalRecords}</strong> staff officers
+                Showing <strong>{staffList.length}</strong> of <strong>{totalRecords}</strong> staff
+                officers
               </span>
             </div>
 
@@ -957,15 +1036,33 @@ export const SecurityStaffManagementPage: React.FC = () => {
                 {listLoading ? (
                   Array.from({ length: 5 }).map((_, i) => (
                     <tr key={i} className="animate-pulse">
-                      <td className="py-3.5 px-4"><Skeleton className="h-4 w-20" /></td>
-                      <td className="py-3.5 px-4"><Skeleton className="h-4 w-32" /></td>
-                      <td className="py-3.5 px-4"><Skeleton className="h-4 w-24" /></td>
-                      <td className="py-3.5 px-4"><Skeleton className="h-4 w-28" /></td>
-                      <td className="py-3.5 px-4"><Skeleton className="h-4 w-16" /></td>
-                      <td className="py-3.5 px-4"><Skeleton className="h-4 w-20" /></td>
-                      <td className="py-3.5 px-4 text-center"><Skeleton className="h-5 w-16 mx-auto rounded-full" /></td>
-                      <td className="py-3.5 px-4"><Skeleton className="h-4 w-16" /></td>
-                      <td className="py-3.5 px-4 text-right"><Skeleton className="h-7 w-20 ml-auto" /></td>
+                      <td className="py-3.5 px-4">
+                        <Skeleton className="h-4 w-20" />
+                      </td>
+                      <td className="py-3.5 px-4">
+                        <Skeleton className="h-4 w-32" />
+                      </td>
+                      <td className="py-3.5 px-4">
+                        <Skeleton className="h-4 w-24" />
+                      </td>
+                      <td className="py-3.5 px-4">
+                        <Skeleton className="h-4 w-28" />
+                      </td>
+                      <td className="py-3.5 px-4">
+                        <Skeleton className="h-4 w-16" />
+                      </td>
+                      <td className="py-3.5 px-4">
+                        <Skeleton className="h-4 w-20" />
+                      </td>
+                      <td className="py-3.5 px-4 text-center">
+                        <Skeleton className="h-5 w-16 mx-auto rounded-full" />
+                      </td>
+                      <td className="py-3.5 px-4">
+                        <Skeleton className="h-4 w-16" />
+                      </td>
+                      <td className="py-3.5 px-4 text-right">
+                        <Skeleton className="h-7 w-20 ml-auto" />
+                      </td>
                     </tr>
                   ))
                 ) : listError ? (
@@ -974,7 +1071,12 @@ export const SecurityStaffManagementPage: React.FC = () => {
                       <div className="flex flex-col items-center gap-2">
                         <XCircle className="h-8 w-8" />
                         <p className="font-semibold">{listError}</p>
-                        <Button variant="outline" size="sm" onClick={() => void fetchStaffList()} className="mt-2 text-xs">
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => void fetchStaffList()}
+                          className="mt-2 text-xs"
+                        >
                           Retry
                         </Button>
                       </div>
@@ -989,15 +1091,27 @@ export const SecurityStaffManagementPage: React.FC = () => {
                         </div>
                         <p className="font-bold text-foreground">No Security Staff Found</p>
                         <p className="text-xs">
-                          {currentSearch || currentOwner !== 'All' || currentLot !== 'All' || currentStatus !== 'All'
+                          {currentSearch ||
+                          currentOwner !== 'All' ||
+                          currentLot !== 'All' ||
+                          currentStatus !== 'All'
                             ? 'No officers match your active filter criteria. Try resetting filters or search terms.'
                             : 'No Security Staff accounts are currently registered on the platform.'}
                         </p>
                         <div className="flex items-center gap-2 mt-2">
-                          <Button variant="outline" size="sm" onClick={handleResetFilters} className="text-xs">
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={handleResetFilters}
+                            className="text-xs"
+                          >
                             Reset Filters
                           </Button>
-                          <Button size="sm" onClick={handleOpenCreateModal} className="text-xs gap-1">
+                          <Button
+                            size="sm"
+                            onClick={handleOpenCreateModal}
+                            className="text-xs gap-1"
+                          >
                             <UserPlus className="h-3.5 w-3.5" />
                             Add Staff
                           </Button>
@@ -1027,7 +1141,9 @@ export const SecurityStaffManagementPage: React.FC = () => {
                               {item.owner.businessName || item.owner.fullName}
                             </span>
                             {item.owner.businessName && (
-                              <div className="text-[10px] text-muted-foreground">{item.owner.fullName}</div>
+                              <div className="text-[10px] text-muted-foreground">
+                                {item.owner.fullName}
+                              </div>
                             )}
                           </div>
                         ) : (
@@ -1041,28 +1157,35 @@ export const SecurityStaffManagementPage: React.FC = () => {
                           <div className="flex items-start gap-1">
                             <MapPin className="h-3.5 w-3.5 text-primary shrink-0 mt-0.5" />
                             <div>
-                              <span className="font-semibold text-foreground">{item.parkingLot.parkingName}</span>
+                              <span className="font-semibold text-foreground">
+                                {item.parkingLot.parkingName}
+                              </span>
                               {item.parkingLot.city && (
-                                <div className="text-[10px] text-muted-foreground">{item.parkingLot.city}</div>
+                                <div className="text-[10px] text-muted-foreground">
+                                  {item.parkingLot.city}
+                                </div>
                               )}
                             </div>
                           </div>
                         ) : (
-                          <span className="text-amber-600 dark:text-amber-400 font-medium">Unassigned</span>
+                          <span className="text-amber-600 dark:text-amber-400 font-medium">
+                            Unassigned
+                          </span>
                         )}
                       </td>
 
                       {/* Role */}
                       <td className="py-3.5 px-4">
-                        <Badge variant="secondary" className="font-medium text-[11px] bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/20">
+                        <Badge
+                          variant="secondary"
+                          className="font-medium text-[11px] bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/20"
+                        >
                           Security Staff
                         </Badge>
                       </td>
 
                       {/* Contact */}
-                      <td className="py-3.5 px-4 font-mono text-[11.5px]">
-                        {item.mobileNumber}
-                      </td>
+                      <td className="py-3.5 px-4 font-mono text-[11.5px]">{item.mobileNumber}</td>
 
                       {/* Status */}
                       <td className="py-3.5 px-4 text-center">
@@ -1151,7 +1274,8 @@ export const SecurityStaffManagementPage: React.FC = () => {
           {totalPages > 1 && (
             <div className="p-4 border-t border-border flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-muted-foreground">
               <div>
-                Page <strong>{currentPage}</strong> of <strong>{totalPages}</strong> &bull; Total {totalRecords} records
+                Page <strong>{currentPage}</strong> of <strong>{totalPages}</strong> &bull; Total{' '}
+                {totalRecords} records
               </div>
 
               <div className="flex items-center gap-2">
@@ -1202,7 +1326,8 @@ export const SecurityStaffManagementPage: React.FC = () => {
                   Security Staff Profile &amp; Audit Dossier
                 </DialogTitle>
                 <DialogDescription className="text-xs text-muted-foreground mt-0.5">
-                  Gate operator credentials, active facility post, activity metrics, and audit history.
+                  Gate operator credentials, active facility post, activity metrics, and audit
+                  history.
                 </DialogDescription>
               </div>
 
@@ -1237,14 +1362,18 @@ export const SecurityStaffManagementPage: React.FC = () => {
                 <div className="p-4 rounded-xl border border-border/80 bg-muted/20 space-y-3">
                   <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border/60 pb-3">
                     <div>
-                      <span className="text-[11px] font-mono text-muted-foreground">EMPLOYEE ID</span>
+                      <span className="text-[11px] font-mono text-muted-foreground">
+                        EMPLOYEE ID
+                      </span>
                       <p className="text-lg font-bold font-mono text-foreground">
                         {staffDetail.staff.employeeId}
                       </p>
                     </div>
                     <div className="text-right">
                       <span className="text-[11px] text-muted-foreground">ACCOUNT STATUS</span>
-                      <div className="mt-0.5">{getStatusBadge(staffDetail.staff.accountStatus)}</div>
+                      <div className="mt-0.5">
+                        {getStatusBadge(staffDetail.staff.accountStatus)}
+                      </div>
                     </div>
                   </div>
 
@@ -1259,29 +1388,38 @@ export const SecurityStaffManagementPage: React.FC = () => {
                     </div>
                     <div>
                       <span className="text-muted-foreground text-[11px]">Mobile Number:</span>
-                      <p className="font-semibold font-mono text-foreground">{staffDetail.staff.mobileNumber}</p>
+                      <p className="font-semibold font-mono text-foreground">
+                        {staffDetail.staff.mobileNumber}
+                      </p>
                     </div>
                     <div>
                       <span className="text-muted-foreground text-[11px]">Enrolled On:</span>
-                      <p className="text-foreground">{new Date(staffDetail.staff.createdAt).toLocaleDateString()}</p>
+                      <p className="text-foreground">
+                        {new Date(staffDetail.staff.createdAt).toLocaleDateString()}
+                      </p>
                     </div>
                     <div>
                       <span className="text-muted-foreground text-[11px]">Last Login:</span>
                       <p className="text-foreground">
-                        {staffDetail.staff.lastLogin ? new Date(staffDetail.staff.lastLogin).toLocaleString() : 'Never'}
+                        {staffDetail.staff.lastLogin
+                          ? new Date(staffDetail.staff.lastLogin).toLocaleString()
+                          : 'Never'}
                       </p>
                     </div>
                     <div>
                       <span className="text-muted-foreground text-[11px]">Role:</span>
-                      <p className="font-semibold text-blue-600 dark:text-blue-400">Security Staff</p>
+                      <p className="font-semibold text-blue-600 dark:text-blue-400">
+                        Security Staff
+                      </p>
                     </div>
                   </div>
 
-                  {staffDetail.staff.accountStatus === 'Suspended' && staffDetail.staff.suspensionReason && (
-                    <div className="p-3 rounded-lg bg-rose-500/10 border border-rose-500/20 text-xs text-rose-700 dark:text-rose-400 mt-2">
-                      <strong>Suspension Reason:</strong> {staffDetail.staff.suspensionReason}
-                    </div>
-                  )}
+                  {staffDetail.staff.accountStatus === 'Suspended' &&
+                    staffDetail.staff.suspensionReason && (
+                      <div className="p-3 rounded-lg bg-rose-500/10 border border-rose-500/20 text-xs text-rose-700 dark:text-rose-400 mt-2">
+                        <strong>Suspension Reason:</strong> {staffDetail.staff.suspensionReason}
+                      </div>
+                    )}
                 </div>
 
                 {/* 2. Current Assignment Card */}
@@ -1294,22 +1432,29 @@ export const SecurityStaffManagementPage: React.FC = () => {
                   {staffDetail.currentAssignment ? (
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs pt-1">
                       <div>
-                        <span className="text-muted-foreground text-[11px]">Assigned Parking Facility:</span>
+                        <span className="text-muted-foreground text-[11px]">
+                          Assigned Parking Facility:
+                        </span>
                         <p className="font-bold text-foreground text-sm">
                           {staffDetail.currentAssignment.parkingLotId.parkingName}
                         </p>
                         <p className="text-muted-foreground text-[11px]">
-                          {staffDetail.currentAssignment.parkingLotId.address}, {staffDetail.currentAssignment.parkingLotId.city}
+                          {staffDetail.currentAssignment.parkingLotId.address},{' '}
+                          {staffDetail.currentAssignment.parkingLotId.city}
                         </p>
                       </div>
 
                       <div>
-                        <span className="text-muted-foreground text-[11px]">Parking Owner Entity:</span>
+                        <span className="text-muted-foreground text-[11px]">
+                          Parking Owner Entity:
+                        </span>
                         <p className="font-bold text-foreground text-sm">
-                          {staffDetail.currentAssignment.ownerId.businessName || staffDetail.currentAssignment.ownerId.fullName}
+                          {staffDetail.currentAssignment.ownerId.businessName ||
+                            staffDetail.currentAssignment.ownerId.fullName}
                         </p>
                         <p className="text-muted-foreground text-[11px]">
-                          {staffDetail.currentAssignment.ownerId.fullName} ({staffDetail.currentAssignment.ownerId.email})
+                          {staffDetail.currentAssignment.ownerId.fullName} (
+                          {staffDetail.currentAssignment.ownerId.email})
                         </p>
                       </div>
 
@@ -1321,15 +1466,19 @@ export const SecurityStaffManagementPage: React.FC = () => {
                       </div>
 
                       <div>
-                        <span className="text-muted-foreground text-[11px]">Assignment Duty Notes:</span>
+                        <span className="text-muted-foreground text-[11px]">
+                          Assignment Duty Notes:
+                        </span>
                         <p className="text-foreground">
-                          {staffDetail.currentAssignment.assignmentReason || 'Standard operational duty'}
+                          {staffDetail.currentAssignment.assignmentReason ||
+                            'Standard operational duty'}
                         </p>
                       </div>
                     </div>
                   ) : (
                     <div className="py-4 text-center text-xs text-amber-600 dark:text-amber-400 font-medium">
-                      No active parking lot assignment currently established for this security officer.
+                      No active parking lot assignment currently established for this security
+                      officer.
                     </div>
                   )}
                 </div>
@@ -1377,19 +1526,35 @@ export const SecurityStaffManagementPage: React.FC = () => {
                   </h3>
 
                   {staffDetail.assignmentHistory.length === 0 ? (
-                    <p className="text-xs text-muted-foreground py-2">No historical assignments recorded.</p>
+                    <p className="text-xs text-muted-foreground py-2">
+                      No historical assignments recorded.
+                    </p>
                   ) : (
                     <div className="space-y-2">
                       {staffDetail.assignmentHistory.map((h) => (
-                        <div key={h._id} className="p-3 rounded-lg border border-border/60 bg-muted/10 flex items-center justify-between text-xs">
+                        <div
+                          key={h._id}
+                          className="p-3 rounded-lg border border-border/60 bg-muted/10 flex items-center justify-between text-xs"
+                        >
                           <div>
-                            <span className="font-semibold text-foreground">{h.parkingLotId.parkingName}</span>
+                            <span className="font-semibold text-foreground">
+                              {h.parkingLotId.parkingName}
+                            </span>
                             <p className="text-[10px] text-muted-foreground">
-                              Owner: {h.ownerId.businessName || h.ownerId.fullName} &bull; Assigned: {new Date(h.assignedAt).toLocaleDateString()}
-                              {h.unassignedAt && ` &bull; Reassigned: ${new Date(h.unassignedAt).toLocaleDateString()}`}
+                              Owner: {h.ownerId.businessName || h.ownerId.fullName} &bull; Assigned:{' '}
+                              {new Date(h.assignedAt).toLocaleDateString()}
+                              {h.unassignedAt &&
+                                ` &bull; Reassigned: ${new Date(h.unassignedAt).toLocaleDateString()}`}
                             </p>
                           </div>
-                          <Badge variant="outline" className={h.assignmentStatus === 'Active' ? 'bg-emerald-500/10 text-emerald-600' : 'bg-muted text-muted-foreground'}>
+                          <Badge
+                            variant="outline"
+                            className={
+                              h.assignmentStatus === 'Active'
+                                ? 'bg-emerald-500/10 text-emerald-600'
+                                : 'bg-muted text-muted-foreground'
+                            }
+                          >
                             {h.assignmentStatus}
                           </Badge>
                         </div>
@@ -1406,11 +1571,16 @@ export const SecurityStaffManagementPage: React.FC = () => {
                   </h3>
 
                   {staffDetail.activityLogs.length === 0 ? (
-                    <p className="text-xs text-muted-foreground py-2">No recent audit log entries recorded.</p>
+                    <p className="text-xs text-muted-foreground py-2">
+                      No recent audit log entries recorded.
+                    </p>
                   ) : (
                     <div className="max-h-48 overflow-y-auto space-y-1.5 border border-border/60 rounded-lg p-2 bg-muted/5">
                       {staffDetail.activityLogs.map((log) => (
-                        <div key={log._id} className="p-2 rounded bg-background border border-border/40 text-[11px] flex items-center justify-between">
+                        <div
+                          key={log._id}
+                          className="p-2 rounded bg-background border border-border/40 text-[11px] flex items-center justify-between"
+                        >
                           <div>
                             <strong className="text-foreground">{log.action}</strong>
                             <p className="text-muted-foreground">{log.description}</p>
@@ -1428,7 +1598,12 @@ export const SecurityStaffManagementPage: React.FC = () => {
           </div>
 
           <DialogFooter className="p-4 border-t border-border">
-            <Button variant="outline" size="sm" onClick={() => setSelectedStaffId(null)} className="text-xs">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setSelectedStaffId(null)}
+              className="text-xs"
+            >
               Close
             </Button>
           </DialogFooter>
@@ -1444,7 +1619,8 @@ export const SecurityStaffManagementPage: React.FC = () => {
               Add Security Staff Member
             </DialogTitle>
             <DialogDescription className="text-xs text-muted-foreground">
-              Provision a new gate security officer and assign them to an authorized parking facility.
+              Provision a new gate security officer and assign them to an authorized parking
+              facility.
             </DialogDescription>
           </DialogHeader>
 
@@ -1510,7 +1686,8 @@ export const SecurityStaffManagementPage: React.FC = () => {
                 className="h-9 text-xs bg-muted text-muted-foreground font-semibold cursor-not-allowed"
               />
               <p className="text-[10px] text-muted-foreground">
-                Role changes are strictly controlled under the dedicated Roles &amp; Permissions workflow.
+                Role changes are strictly controlled under the dedicated Roles &amp; Permissions
+                workflow.
               </p>
             </div>
 
@@ -1548,10 +1725,10 @@ export const SecurityStaffManagementPage: React.FC = () => {
                     {!createForm.ownerId
                       ? 'Select an owner first...'
                       : createLotsLoading
-                      ? 'Loading owner facilities...'
-                      : createLots.length === 0
-                      ? 'No facilities found for this owner'
-                      : 'Select Parking Facility...'}
+                        ? 'Loading owner facilities...'
+                        : createLots.length === 0
+                          ? 'No facilities found for this owner'
+                          : 'Select Parking Facility...'}
                   </option>
                   {createLots.map((l) => (
                     <option key={l._id} value={l._id}>
@@ -1573,11 +1750,26 @@ export const SecurityStaffManagementPage: React.FC = () => {
             </div>
 
             <DialogFooter className="pt-2">
-              <Button type="button" variant="outline" size="sm" onClick={() => setIsCreateOpen(false)} className="text-xs">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => setIsCreateOpen(false)}
+                className="text-xs"
+              >
                 Cancel
               </Button>
-              <Button type="submit" size="sm" disabled={createSubmitting} className="text-xs gap-1.5 font-semibold">
-                {createSubmitting ? <RefreshCw className="h-3 w-3 animate-spin" /> : <UserPlus className="h-3 w-3" />}
+              <Button
+                type="submit"
+                size="sm"
+                disabled={createSubmitting}
+                className="text-xs gap-1.5 font-semibold"
+              >
+                {createSubmitting ? (
+                  <RefreshCw className="h-3 w-3 animate-spin" />
+                ) : (
+                  <UserPlus className="h-3 w-3" />
+                )}
                 Create &amp; Assign Staff
               </Button>
             </DialogFooter>
@@ -1635,10 +1827,21 @@ export const SecurityStaffManagementPage: React.FC = () => {
             </div>
 
             <DialogFooter className="pt-2">
-              <Button type="button" variant="outline" size="sm" onClick={() => setEditTarget(null)} className="text-xs">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => setEditTarget(null)}
+                className="text-xs"
+              >
                 Cancel
               </Button>
-              <Button type="submit" size="sm" disabled={editSubmitting} className="text-xs font-semibold">
+              <Button
+                type="submit"
+                size="sm"
+                disabled={editSubmitting}
+                className="text-xs font-semibold"
+              >
                 {editSubmitting ? <RefreshCw className="h-3 w-3 animate-spin" /> : 'Save Changes'}
               </Button>
             </DialogFooter>
@@ -1655,13 +1858,15 @@ export const SecurityStaffManagementPage: React.FC = () => {
               Suspend Security Staff Account
             </DialogTitle>
             <DialogDescription className="text-xs text-muted-foreground">
-              Are you sure you want to suspend {suspendTarget?.fullName}? Active sessions will be immediately terminated.
+              Are you sure you want to suspend {suspendTarget?.fullName}? Active sessions will be
+              immediately terminated.
             </DialogDescription>
           </DialogHeader>
 
           <div className="space-y-3 pt-1">
             <div className="p-3 rounded-lg bg-rose-500/10 border border-rose-500/20 text-xs text-rose-700 dark:text-rose-400">
-              <strong>Security Impact:</strong> The officer will be immediately locked out of the gate terminal and cannot verify QR entries, process exits, or register walk-ins.
+              <strong>Security Impact:</strong> The officer will be immediately locked out of the
+              gate terminal and cannot verify QR entries, process exits, or register walk-ins.
             </div>
 
             {suspendError && (
@@ -1671,7 +1876,9 @@ export const SecurityStaffManagementPage: React.FC = () => {
             )}
 
             <div className="space-y-1.5">
-              <Label className="text-xs font-semibold">Suspension Reason (Required, min 5 chars) *</Label>
+              <Label className="text-xs font-semibold">
+                Suspension Reason (Required, min 5 chars) *
+              </Label>
               <Textarea
                 placeholder="State the disciplinary or operational reason for suspension..."
                 value={suspendReason}
@@ -1682,7 +1889,12 @@ export const SecurityStaffManagementPage: React.FC = () => {
           </div>
 
           <DialogFooter className="pt-2">
-            <Button variant="outline" size="sm" onClick={() => setSuspendTarget(null)} className="text-xs">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setSuspendTarget(null)}
+              className="text-xs"
+            >
               Cancel
             </Button>
             <Button
@@ -1692,7 +1904,11 @@ export const SecurityStaffManagementPage: React.FC = () => {
               disabled={suspendSubmitting}
               className="text-xs font-semibold gap-1.5"
             >
-              {suspendSubmitting ? <RefreshCw className="h-3 w-3 animate-spin" /> : <ShieldAlert className="h-3 w-3" />}
+              {suspendSubmitting ? (
+                <RefreshCw className="h-3 w-3 animate-spin" />
+              ) : (
+                <ShieldAlert className="h-3 w-3" />
+              )}
               Confirm Suspension
             </Button>
           </DialogFooter>
@@ -1714,7 +1930,8 @@ export const SecurityStaffManagementPage: React.FC = () => {
 
           <div className="space-y-3 pt-1 text-xs">
             <p>
-              Reactivating this account will clear the suspension flag and permit the officer to sign in and resume duty at their assigned parking facility.
+              Reactivating this account will clear the suspension flag and permit the officer to
+              sign in and resume duty at their assigned parking facility.
             </p>
 
             {activateError && (
@@ -1725,7 +1942,12 @@ export const SecurityStaffManagementPage: React.FC = () => {
           </div>
 
           <DialogFooter className="pt-2">
-            <Button variant="outline" size="sm" onClick={() => setActivateTarget(null)} className="text-xs">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setActivateTarget(null)}
+              className="text-xs"
+            >
               Cancel
             </Button>
             <Button
@@ -1734,7 +1956,11 @@ export const SecurityStaffManagementPage: React.FC = () => {
               disabled={activateSubmitting}
               className="text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white gap-1.5"
             >
-              {activateSubmitting ? <RefreshCw className="h-3 w-3 animate-spin" /> : <UserCheck className="h-3 w-3" />}
+              {activateSubmitting ? (
+                <RefreshCw className="h-3 w-3 animate-spin" />
+              ) : (
+                <UserCheck className="h-3 w-3" />
+              )}
               Confirm Activation
             </Button>
           </DialogFooter>
@@ -1757,12 +1983,15 @@ export const SecurityStaffManagementPage: React.FC = () => {
           <div className="space-y-4 pt-2">
             {/* Current post banner */}
             <div className="p-3 rounded-lg bg-muted/30 border border-border/80 text-xs space-y-1">
-              <span className="text-[10px] uppercase font-bold text-muted-foreground">Current Assignment</span>
+              <span className="text-[10px] uppercase font-bold text-muted-foreground">
+                Current Assignment
+              </span>
               <p className="font-semibold text-foreground">
                 {transferTarget?.parkingLot?.parkingName || 'Unassigned'}
               </p>
               <p className="text-[11px] text-muted-foreground">
-                Owner: {transferTarget?.owner?.businessName || transferTarget?.owner?.fullName || '—'}
+                Owner:{' '}
+                {transferTarget?.owner?.businessName || transferTarget?.owner?.fullName || '—'}
               </p>
             </div>
 
@@ -1795,7 +2024,9 @@ export const SecurityStaffManagementPage: React.FC = () => {
                 <select
                   aria-label="Destination Parking Facility"
                   value={transferForm.newParkingLotId}
-                  onChange={(e) => setTransferForm({ ...transferForm, newParkingLotId: e.target.value })}
+                  onChange={(e) =>
+                    setTransferForm({ ...transferForm, newParkingLotId: e.target.value })
+                  }
                   disabled={!transferForm.newOwnerId || transferLotsLoading}
                   className="w-full h-9 rounded-md border border-input bg-background px-3 text-xs focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:bg-muted"
                 >
@@ -1803,10 +2034,10 @@ export const SecurityStaffManagementPage: React.FC = () => {
                     {!transferForm.newOwnerId
                       ? 'Select destination owner first...'
                       : transferLotsLoading
-                      ? 'Loading owner facilities...'
-                      : transferLots.length === 0
-                      ? 'No facilities found for this owner'
-                      : 'Select Destination Facility...'}
+                        ? 'Loading owner facilities...'
+                        : transferLots.length === 0
+                          ? 'No facilities found for this owner'
+                          : 'Select Destination Facility...'}
                   </option>
                   {transferLots.map((l) => (
                     <option key={l._id} value={l._id}>
@@ -1817,11 +2048,15 @@ export const SecurityStaffManagementPage: React.FC = () => {
               </div>
 
               <div className="space-y-1.5">
-                <Label className="text-xs font-semibold">Transfer Reason / Duty Orders (Optional)</Label>
+                <Label className="text-xs font-semibold">
+                  Transfer Reason / Duty Orders (Optional)
+                </Label>
                 <Textarea
                   placeholder="e.g. Transferred to manage entry lanes at newly onboarded facility"
                   value={transferForm.transferReason}
-                  onChange={(e) => setTransferForm({ ...transferForm, transferReason: e.target.value })}
+                  onChange={(e) =>
+                    setTransferForm({ ...transferForm, transferReason: e.target.value })
+                  }
                   className="text-xs h-16 resize-none"
                 />
               </div>
@@ -1829,7 +2064,12 @@ export const SecurityStaffManagementPage: React.FC = () => {
           </div>
 
           <DialogFooter className="pt-2">
-            <Button variant="outline" size="sm" onClick={() => setTransferTarget(null)} className="text-xs">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setTransferTarget(null)}
+              className="text-xs"
+            >
               Cancel
             </Button>
             <Button
@@ -1838,7 +2078,11 @@ export const SecurityStaffManagementPage: React.FC = () => {
               disabled={transferSubmitting}
               className="text-xs font-semibold gap-1.5"
             >
-              {transferSubmitting ? <RefreshCw className="h-3 w-3 animate-spin" /> : <ArrowRightLeft className="h-3 w-3" />}
+              {transferSubmitting ? (
+                <RefreshCw className="h-3 w-3 animate-spin" />
+              ) : (
+                <ArrowRightLeft className="h-3 w-3" />
+              )}
               Confirm Transfer
             </Button>
           </DialogFooter>
@@ -1860,7 +2104,10 @@ export const SecurityStaffManagementPage: React.FC = () => {
 
           <div className="space-y-3 pt-1 text-xs">
             <div className="p-3 rounded-lg bg-amber-500/10 border border-amber-500/20 text-amber-800 dark:text-amber-400">
-              <strong>Historical Data Safety Rule:</strong> Platform rules prohibit deleting staff accounts that have recorded operational gate movements, walk-in bookings, or incident reports. For unutilized accounts, deletion permanently purges credentials and active assignments.
+              <strong>Historical Data Safety Rule:</strong> Platform rules prohibit deleting staff
+              accounts that have recorded operational gate movements, walk-in bookings, or incident
+              reports. For unutilized accounts, deletion permanently purges credentials and active
+              assignments.
             </div>
 
             {deleteError && (
@@ -1871,7 +2118,12 @@ export const SecurityStaffManagementPage: React.FC = () => {
           </div>
 
           <DialogFooter className="pt-2">
-            <Button variant="outline" size="sm" onClick={() => setDeleteTarget(null)} className="text-xs">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setDeleteTarget(null)}
+              className="text-xs"
+            >
               Cancel
             </Button>
             <Button
@@ -1881,7 +2133,11 @@ export const SecurityStaffManagementPage: React.FC = () => {
               disabled={deleteSubmitting}
               className="text-xs font-semibold gap-1.5"
             >
-              {deleteSubmitting ? <RefreshCw className="h-3 w-3 animate-spin" /> : <Trash2 className="h-3 w-3" />}
+              {deleteSubmitting ? (
+                <RefreshCw className="h-3 w-3 animate-spin" />
+              ) : (
+                <Trash2 className="h-3 w-3" />
+              )}
               Confirm Delete
             </Button>
           </DialogFooter>

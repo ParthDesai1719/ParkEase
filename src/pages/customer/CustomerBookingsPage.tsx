@@ -60,7 +60,11 @@ import { BookingQrPassDialog } from '@/components/customer/booking/BookingQrPass
 import { BookingConfirmationDialog } from '@/components/customer/booking/BookingConfirmationDialog';
 import { CustomerReviewModal } from '@/components/customer/CustomerReviewModal';
 import { CustomerExtendBookingModal } from '@/components/customer/CustomerExtendBookingModal';
-import { buildReceiptConfirmationFromBooking } from '@/lib/bookingReceiptHelper';
+import { MotionPage } from '@/components/common/MotionPrimitives';
+import {
+  buildReceiptConfirmationFromBooking,
+  buildOverstayReceiptFromBooking,
+} from '@/lib/bookingReceiptHelper';
 import { getSocket } from '@/lib/socket';
 import { cn } from '@/lib/utils';
 
@@ -102,8 +106,7 @@ const BOOKING_CATEGORIES: Array<{
     key: 'No Show',
     label: 'No Show',
     emptyTitle: 'No No Show Bookings',
-    emptyDescription:
-      'Great track record! You have no reservations marked as No Show.',
+    emptyDescription: 'Great track record! You have no reservations marked as No Show.',
   },
   {
     key: 'Overstay',
@@ -125,8 +128,7 @@ export const CustomerBookingsPage: React.FC = () => {
     'All'
   > | null;
   const activeCategory: Exclude<CustomerBookingCategory, 'All'> =
-    initialCategoryParam &&
-    BOOKING_CATEGORIES.some((c) => c.key === initialCategoryParam)
+    initialCategoryParam && BOOKING_CATEGORIES.some((c) => c.key === initialCategoryParam)
       ? initialCategoryParam
       : 'Upcoming';
 
@@ -140,13 +142,18 @@ export const CustomerBookingsPage: React.FC = () => {
 
   // Dialog states for QR, Receipt & Cancellation
   const [selectedQrBooking, setSelectedQrBooking] = useState<CustomerBookingItem | null>(null);
-  const [selectedReceiptBooking, setSelectedReceiptBooking] =
-    useState<CustomerBookingItem | null>(null);
-  const [selectedCancelBooking, setSelectedCancelBooking] =
-    useState<CustomerBookingItem | null>(null);
+  const [selectedReceiptBooking, setSelectedReceiptBooking] = useState<CustomerBookingItem | null>(
+    null,
+  );
+  const [selectedReceiptMode, setSelectedReceiptMode] = useState<'BOOKING' | 'OVERSTAY'>('BOOKING');
+  const [selectedCancelBooking, setSelectedCancelBooking] = useState<CustomerBookingItem | null>(
+    null,
+  );
   const [cancelReason, setCancelReason] = useState('');
   const [reviewModalBooking, setReviewModalBooking] = useState<CustomerBookingItem | null>(null);
-  const [selectedExtendBooking, setSelectedExtendBooking] = useState<CustomerBookingItem | null>(null);
+  const [selectedExtendBooking, setSelectedExtendBooking] = useState<CustomerBookingItem | null>(
+    null,
+  );
 
   const cancelMutation = useMutation({
     mutationFn: () =>
@@ -155,9 +162,7 @@ export const CustomerBookingsPage: React.FC = () => {
         cancelReason.trim() || undefined,
       ),
     onSuccess: (res) => {
-      toast.success(
-        `Reservation ${res.bookingReference || ''} has been cancelled successfully.`,
-      );
+      toast.success(`Reservation ${res.bookingReference || ''} has been cancelled successfully.`);
       setSelectedCancelBooking(null);
       setCancelReason('');
       void queryClient.invalidateQueries({ queryKey: ['customer-bookings'] });
@@ -179,14 +184,7 @@ export const CustomerBookingsPage: React.FC = () => {
     return () => clearTimeout(timer);
   }, [searchInput]);
 
-  const {
-    data,
-    isLoading,
-    isError,
-    error,
-    refetch,
-    isFetching,
-  } = useQuery({
+  const { data, isLoading, isError, error, refetch, isFetching } = useQuery({
     queryKey: [
       'customer-bookings',
       user?._id,
@@ -291,9 +289,7 @@ export const CustomerBookingsPage: React.FC = () => {
         );
       case 'Completed':
         return (
-          <Badge className="bg-sky-600 text-white text-[10px] uppercase font-bold">
-            Completed
-          </Badge>
+          <Badge className="bg-sky-600 text-white text-[10px] uppercase font-bold">Completed</Badge>
         );
       case 'Cancelled':
         return (
@@ -303,9 +299,7 @@ export const CustomerBookingsPage: React.FC = () => {
         );
       case 'No Show':
         return (
-          <Badge className="bg-rose-600 text-white text-[10px] uppercase font-bold">
-            No Show
-          </Badge>
+          <Badge className="bg-rose-600 text-white text-[10px] uppercase font-bold">No Show</Badge>
         );
       case 'Overstay':
         return (
@@ -361,12 +355,14 @@ export const CustomerBookingsPage: React.FC = () => {
     BOOKING_CATEGORIES.find((c) => c.key === activeCategory) ?? BOOKING_CATEGORIES[0]!;
 
   const receiptConfirmation = selectedReceiptBooking
-    ? buildReceiptConfirmationFromBooking(selectedReceiptBooking, user)
+    ? selectedReceiptMode === 'OVERSTAY'
+      ? buildOverstayReceiptFromBooking(selectedReceiptBooking, user)
+      : buildReceiptConfirmationFromBooking(selectedReceiptBooking, user)
     : null;
 
   return (
-    <div
-      className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8 space-y-6 animate-in fade-in-50 duration-300"
+    <MotionPage
+      className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8 space-y-6"
       data-testid="customer-my-bookings-page"
     >
       {/* Breadcrumb & Back */}
@@ -498,9 +494,7 @@ export const CustomerBookingsPage: React.FC = () => {
 
             {/* Date From */}
             <div className="lg:col-span-2 space-y-1">
-              <label className="text-[11px] font-semibold text-muted-foreground">
-                From Date
-              </label>
+              <label className="text-[11px] font-semibold text-muted-foreground">From Date</label>
               <Input
                 type="date"
                 value={dateFrom}
@@ -514,9 +508,7 @@ export const CustomerBookingsPage: React.FC = () => {
 
             {/* Date To */}
             <div className="lg:col-span-2 space-y-1">
-              <label className="text-[11px] font-semibold text-muted-foreground">
-                To Date
-              </label>
+              <label className="text-[11px] font-semibold text-muted-foreground">To Date</label>
               <Input
                 type="date"
                 value={dateTo}
@@ -604,9 +596,7 @@ export const CustomerBookingsPage: React.FC = () => {
           </div>
 
           <div className="space-y-1.5 max-w-md mx-auto">
-            <h3 className="text-lg font-bold text-foreground">
-              {activeCategoryConfig.emptyTitle}
-            </h3>
+            <h3 className="text-lg font-bold text-foreground">{activeCategoryConfig.emptyTitle}</h3>
             <p className="text-xs text-muted-foreground leading-relaxed">
               {hasActiveFilters
                 ? `No ${activeCategory.toLowerCase()} bookings matched your current search or filter criteria.`
@@ -632,10 +622,7 @@ export const CustomerBookingsPage: React.FC = () => {
       ) : (
         <>
           {/* BOOKING CARDS GRID */}
-          <div
-            className="grid grid-cols-1 gap-5 md:grid-cols-2"
-            data-testid="booking-cards-grid"
-          >
+          <div className="grid grid-cols-1 gap-5 md:grid-cols-2" data-testid="booking-cards-grid">
             {data.bookings.map((booking) => {
               const isReassigned =
                 booking.reassignment.slotReassignmentStatus === 'REASSIGNED' &&
@@ -855,13 +842,32 @@ export const CustomerBookingsPage: React.FC = () => {
                           size="sm"
                           variant="outline"
                           className="h-8 text-xs gap-1.5"
-                          onClick={() => setSelectedReceiptBooking(booking)}
+                          onClick={() => {
+                            setSelectedReceiptMode('BOOKING');
+                            setSelectedReceiptBooking(booking);
+                          }}
                           data-testid={`receipt-btn-${booking.bookingReference}`}
                         >
                           <FileText className="h-3.5 w-3.5" />
-                          Receipt
+                          Booking Receipt
                         </Button>
                       )}
+                      {booking.overstay.additionalChargePaymentStatus === 'PAID' &&
+                        booking.overstay.overstayPayment && (
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            className="h-8 text-xs gap-1.5 border-emerald-500/40 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-500/10"
+                            onClick={() => {
+                              setSelectedReceiptMode('OVERSTAY');
+                              setSelectedReceiptBooking(booking);
+                            }}
+                            data-testid={`overstay-receipt-btn-${booking.bookingReference}`}
+                          >
+                            <FileText className="h-3.5 w-3.5" />
+                            Overstay Receipt
+                          </Button>
+                        )}
 
                       {booking.bookingStatus === 'Confirmed' &&
                         new Date().getTime() < new Date(booking.scheduledEntryTime).getTime() && (
@@ -1113,7 +1119,7 @@ export const CustomerBookingsPage: React.FC = () => {
           }}
         />
       )}
-    </div>
+    </MotionPage>
   );
 };
 

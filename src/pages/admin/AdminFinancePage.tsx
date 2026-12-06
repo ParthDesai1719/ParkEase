@@ -208,30 +208,44 @@ export const AdminFinancePage: React.FC = () => {
   }, [dateFrom, dateTo, parkingLotId, ownerId, paymentType, paymentMethod]);
 
   // Fetch Payments Table Data
-  const fetchPayments = useCallback(async (isSilent = false) => {
-    if (!isSilent) setPaymentsLoading(true);
-    try {
-      const res = await adminFinanceApi.getPayments({
-        page,
-        limit,
-        search: search || undefined,
-        status: status !== 'ALL' ? status : undefined,
-        paymentType: paymentType !== 'ALL' ? paymentType : undefined,
-        paymentMethod: paymentMethod !== 'ALL' ? paymentMethod : undefined,
-        parkingLotId: parkingLotId !== 'ALL' ? parkingLotId : undefined,
-        ownerId: ownerId !== 'ALL' ? ownerId : undefined,
-        dateFrom: dateFrom || undefined,
-        dateTo: dateTo || undefined,
-      });
-      setPayments(res.payments);
-      setTotalPages(res.pagination.totalPages);
-      setTotalRecords(res.pagination.total);
-    } catch (err) {
-      console.warn('Failed to load payments ledger:', err);
-    } finally {
-      if (!isSilent) setPaymentsLoading(false);
-    }
-  }, [page, limit, search, status, paymentType, paymentMethod, parkingLotId, ownerId, dateFrom, dateTo]);
+  const fetchPayments = useCallback(
+    async (isSilent = false) => {
+      if (!isSilent) setPaymentsLoading(true);
+      try {
+        const res = await adminFinanceApi.getPayments({
+          page,
+          limit,
+          search: search || undefined,
+          status: status !== 'ALL' ? status : undefined,
+          paymentType: paymentType !== 'ALL' ? paymentType : undefined,
+          paymentMethod: paymentMethod !== 'ALL' ? paymentMethod : undefined,
+          parkingLotId: parkingLotId !== 'ALL' ? parkingLotId : undefined,
+          ownerId: ownerId !== 'ALL' ? ownerId : undefined,
+          dateFrom: dateFrom || undefined,
+          dateTo: dateTo || undefined,
+        });
+        setPayments(res.payments);
+        setTotalPages(res.pagination.totalPages);
+        setTotalRecords(res.pagination.total);
+      } catch (err) {
+        console.warn('Failed to load payments ledger:', err);
+      } finally {
+        if (!isSilent) setPaymentsLoading(false);
+      }
+    },
+    [
+      page,
+      limit,
+      search,
+      status,
+      paymentType,
+      paymentMethod,
+      parkingLotId,
+      ownerId,
+      dateFrom,
+      dateTo,
+    ],
+  );
 
   useEffect(() => {
     void fetchOverview();
@@ -323,17 +337,33 @@ export const AdminFinancePage: React.FC = () => {
       { content: p.paymentReference, isMono: true },
       { content: p.paymentType },
       {
-        content: p.customer?.fullName || p.owner?.fullName || p.ownerApplication?.businessName || 'Anonymous / Walk-in',
+        content:
+          p.customer?.fullName ||
+          p.owner?.fullName ||
+          p.ownerApplication?.businessName ||
+          'Anonymous / Walk-in',
       },
-      { content: p.parkingLot?.parkingName || (p.paymentTypeCode === 'OWNER_REGISTRATION' ? 'Platform Partner' : 'N/A') },
+      {
+        content:
+          p.parkingLot?.parkingName ||
+          (p.paymentTypeCode === 'OWNER_REGISTRATION' ? 'Platform Partner' : 'N/A'),
+      },
       { content: p.paymentMethod, align: 'center' as const },
       { content: `₹${p.amount.toFixed(2)}`, align: 'right' as const, isMono: true },
       { content: p.paymentStatus, align: 'center' as const },
       { content: p.refundWorkflowState || '—', align: 'center' as const },
       {
         content: p.paymentDate
-          ? new Date(p.paymentDate).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' })
-          : new Date(p.createdAt).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' }),
+          ? new Date(p.paymentDate).toLocaleDateString([], {
+              month: 'short',
+              day: 'numeric',
+              year: 'numeric',
+            })
+          : new Date(p.createdAt).toLocaleDateString([], {
+              month: 'short',
+              day: 'numeric',
+              year: 'numeric',
+            }),
         align: 'right' as const,
       },
     ]);
@@ -358,13 +388,36 @@ export const AdminFinancePage: React.FC = () => {
       documentId: `FIN-MANIFEST-${new Date().toISOString().slice(0, 10)}`,
       statusPill: {
         text: `${status === 'ALL' ? 'All Statuses' : status} (${payments.length} items)`,
-        variant: status === 'SUCCESSFUL' ? 'green' : status === 'REFUNDED' ? 'blue' : status === 'FAILED' ? 'red' : 'amber',
+        variant:
+          status === 'SUCCESSFUL'
+            ? 'green'
+            : status === 'REFUNDED'
+              ? 'blue'
+              : status === 'FAILED'
+                ? 'red'
+                : 'amber',
       },
       metaCards: [
-        { label: 'Gross Revenue', value: `₹${overview.totalRevenue.toLocaleString()}`, subtext: 'Gross settlements' },
-        { label: 'Net Revenue', value: `₹${overview.netRevenue.toLocaleString()}`, subtext: 'After refunds' },
-        { label: 'Total Refunds', value: `₹${overview.totalRefunded.toLocaleString()}`, subtext: `${overview.refundedTransactions} reversed` },
-        { label: 'Platform Fees', value: `₹${overview.platformFeesCollected.toLocaleString()}`, subtext: 'System booking fees' },
+        {
+          label: 'Gross Revenue',
+          value: `₹${overview.totalRevenue.toLocaleString()}`,
+          subtext: 'Gross settlements',
+        },
+        {
+          label: 'Net Revenue',
+          value: `₹${overview.netRevenue.toLocaleString()}`,
+          subtext: 'After refunds',
+        },
+        {
+          label: 'Total Refunds',
+          value: `₹${overview.totalRefunded.toLocaleString()}`,
+          subtext: `${overview.refundedTransactions} reversed`,
+        },
+        {
+          label: 'Platform Fees',
+          value: `₹${overview.platformFeesCollected.toLocaleString()}`,
+          subtext: 'System booking fees',
+        },
       ],
       bodyHtml: `
         <div style="margin-bottom:14px;font-size:12px;color:#475569;display:flex;justify-content:space-between;align-items:center;">
@@ -388,11 +441,17 @@ export const AdminFinancePage: React.FC = () => {
       { label: 'Gateway Order ID', value: d.gatewayOrderId || 'N/A', isMono: true },
       { label: 'Gateway Payment ID', value: d.gatewayPaymentId || 'N/A', isMono: true },
       { label: 'Payment Type', value: d.paymentType },
-      { label: 'Payment Method', value: d.paymentMethod === 'RAZORPAY' ? 'Razorpay Online Gateway' : 'Gate Barrier Cash' },
+      {
+        label: 'Payment Method',
+        value: d.paymentMethod === 'RAZORPAY' ? 'Razorpay Online Gateway' : 'Gate Barrier Cash',
+      },
       { label: 'Canonical Status', value: d.paymentStatus },
       { label: 'Refund Workflow State', value: d.refundWorkflowState || 'None' },
       { label: 'Created At', value: new Date(d.createdAt).toLocaleString() },
-      { label: 'Settlement Date', value: d.paymentDate ? new Date(d.paymentDate).toLocaleString() : 'N/A' },
+      {
+        label: 'Settlement Date',
+        value: d.paymentDate ? new Date(d.paymentDate).toLocaleString() : 'N/A',
+      },
     ]);
 
     const financialSection = createPdfSectionBlock('Financial Settlement Ledger', [
@@ -410,9 +469,21 @@ export const AdminFinancePage: React.FC = () => {
     const partySection = createPdfSectionBlock('Associated Customer & Facility Context', [
       { label: 'Payer / Customer Name', value: d.customer?.fullName || d.owner?.fullName || 'N/A' },
       { label: 'Payer Email', value: d.customer?.email || d.owner?.email || 'N/A' },
-      { label: 'Contact Mobile', value: d.customer?.mobileNumber || d.owner?.mobileNumber || 'N/A' },
-      { label: 'Parking Facility', value: d.parkingLot?.parkingName || (d.paymentTypeCode === 'OWNER_REGISTRATION' ? 'Partner Onboarding' : 'N/A') },
-      { label: 'Booking Reference', value: d.booking?.bookingReference || d.ownerApplication?.applicationReference || 'N/A', isMono: true },
+      {
+        label: 'Contact Mobile',
+        value: d.customer?.mobileNumber || d.owner?.mobileNumber || 'N/A',
+      },
+      {
+        label: 'Parking Facility',
+        value:
+          d.parkingLot?.parkingName ||
+          (d.paymentTypeCode === 'OWNER_REGISTRATION' ? 'Partner Onboarding' : 'N/A'),
+      },
+      {
+        label: 'Booking Reference',
+        value: d.booking?.bookingReference || d.ownerApplication?.applicationReference || 'N/A',
+        isMono: true,
+      },
       ...(d.bookingDetails?.vehicle?.plateNumber
         ? [{ label: 'Vehicle Plate', value: d.bookingDetails.vehicle.plateNumber, isMono: true }]
         : []),
@@ -427,12 +498,27 @@ export const AdminFinancePage: React.FC = () => {
       documentId: d.paymentReference,
       statusPill: {
         text: d.paymentStatus,
-        variant: d.paymentStatus === 'SUCCESSFUL' ? 'green' : d.paymentStatus === 'REFUNDED' ? 'blue' : d.paymentStatus === 'FAILED' ? 'red' : 'amber',
+        variant:
+          d.paymentStatus === 'SUCCESSFUL'
+            ? 'green'
+            : d.paymentStatus === 'REFUNDED'
+              ? 'blue'
+              : d.paymentStatus === 'FAILED'
+                ? 'red'
+                : 'amber',
       },
       metaCards: [
         { label: 'Gross Amount', value: `₹${d.amount.toFixed(2)}`, subtext: d.paymentMethod },
-        { label: 'Platform Fee', value: `₹${d.platformBookingFee.toFixed(2)}`, subtext: 'Fixed System Fee' },
-        { label: 'Refund Amount', value: `₹${d.refundAmount.toFixed(2)}`, subtext: d.refundWorkflowState || 'None' },
+        {
+          label: 'Platform Fee',
+          value: `₹${d.platformBookingFee.toFixed(2)}`,
+          subtext: 'Fixed System Fee',
+        },
+        {
+          label: 'Refund Amount',
+          value: `₹${d.refundAmount.toFixed(2)}`,
+          subtext: d.refundWorkflowState || 'None',
+        },
         { label: 'Payment Status', value: d.paymentStatus, subtext: 'Authoritative' },
       ],
       bodyHtml: `
@@ -495,25 +581,37 @@ export const AdminFinancePage: React.FC = () => {
     switch (rf) {
       case 'Refund Completed':
         return (
-          <Badge variant="outline" className="bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20 text-[10px]">
+          <Badge
+            variant="outline"
+            className="bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20 text-[10px]"
+          >
             Refund Completed
           </Badge>
         );
       case 'Refund Processing':
         return (
-          <Badge variant="outline" className="bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/20 text-[10px] animate-pulse">
+          <Badge
+            variant="outline"
+            className="bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/20 text-[10px] animate-pulse"
+          >
             Refund Processing
           </Badge>
         );
       case 'Refund Pending':
         return (
-          <Badge variant="outline" className="bg-purple-500/10 text-purple-600 dark:text-purple-400 border-purple-500/20 text-[10px]">
+          <Badge
+            variant="outline"
+            className="bg-purple-500/10 text-purple-600 dark:text-purple-400 border-purple-500/20 text-[10px]"
+          >
             Refund Pending
           </Badge>
         );
       case 'Refund Failed':
         return (
-          <Badge variant="outline" className="bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/20 text-[10px]">
+          <Badge
+            variant="outline"
+            className="bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/20 text-[10px]"
+          >
             Refund Failed
           </Badge>
         );
@@ -554,7 +652,8 @@ export const AdminFinancePage: React.FC = () => {
                 Finance &amp; Payments Management
               </h1>
               <p className="text-sm text-muted-foreground">
-                Platform-wide financial settlements, multi-method payments, revenue analytics, and auditable refund tracking.
+                Platform-wide financial settlements, multi-method payments, revenue analytics, and
+                auditable refund tracking.
               </p>
             </div>
 
@@ -686,7 +785,8 @@ export const AdminFinancePage: React.FC = () => {
               {overview.successRatePercentage}%
             </p>
             <p className="text-[11px] text-muted-foreground">
-              {overview.successfulTransactions + overview.refundedTransactions} of {overview.totalTransactions}
+              {overview.successfulTransactions + overview.refundedTransactions} of{' '}
+              {overview.totalTransactions}
             </p>
           </CardContent>
         </Card>
@@ -755,7 +855,10 @@ export const AdminFinancePage: React.FC = () => {
 
                 {/* Payment Type Filter */}
                 <div className="w-full md:w-44">
-                  <Select value={paymentType} onValueChange={(val) => updateFilter('paymentType', val)}>
+                  <Select
+                    value={paymentType}
+                    onValueChange={(val) => updateFilter('paymentType', val)}
+                  >
                     <SelectTrigger className="text-xs h-9">
                       <SelectValue placeholder="Payment Type" />
                     </SelectTrigger>
@@ -771,7 +874,10 @@ export const AdminFinancePage: React.FC = () => {
 
                 {/* Payment Method Filter */}
                 <div className="w-full md:w-36">
-                  <Select value={paymentMethod} onValueChange={(val) => updateFilter('paymentMethod', val)}>
+                  <Select
+                    value={paymentMethod}
+                    onValueChange={(val) => updateFilter('paymentMethod', val)}
+                  >
                     <SelectTrigger className="text-xs h-9">
                       <SelectValue placeholder="Method" />
                     </SelectTrigger>
@@ -788,7 +894,10 @@ export const AdminFinancePage: React.FC = () => {
               <div className="flex flex-col gap-3 md:flex-row md:items-center pt-1 border-t border-border/50 text-xs">
                 {/* Parking Lot Filter */}
                 <div className="flex-1">
-                  <Select value={parkingLotId} onValueChange={(val) => updateFilter('parkingLotId', val)}>
+                  <Select
+                    value={parkingLotId}
+                    onValueChange={(val) => updateFilter('parkingLotId', val)}
+                  >
                     <SelectTrigger className="text-xs h-8">
                       <SelectValue placeholder="All Parking Facilities" />
                     </SelectTrigger>
@@ -840,7 +949,14 @@ export const AdminFinancePage: React.FC = () => {
                 </div>
 
                 {/* Reset Filters */}
-                {(search || status !== 'ALL' || paymentType !== 'ALL' || paymentMethod !== 'ALL' || parkingLotId !== 'ALL' || ownerId !== 'ALL' || dateFrom || dateTo) && (
+                {(search ||
+                  status !== 'ALL' ||
+                  paymentType !== 'ALL' ||
+                  paymentMethod !== 'ALL' ||
+                  parkingLotId !== 'ALL' ||
+                  ownerId !== 'ALL' ||
+                  dateFrom ||
+                  dateTo) && (
                   <Button
                     variant="ghost"
                     size="sm"
@@ -886,7 +1002,9 @@ export const AdminFinancePage: React.FC = () => {
                       <tr>
                         <td colSpan={10} className="px-4 py-12 text-center text-muted-foreground">
                           <CreditCard className="h-8 w-8 mx-auto mb-2 opacity-30" />
-                          <p className="font-medium text-foreground">No financial transactions found</p>
+                          <p className="font-medium text-foreground">
+                            No financial transactions found
+                          </p>
                           <p className="text-xs text-muted-foreground mt-0.5">
                             Try adjusting your search criteria, date range, or active filters.
                           </p>
@@ -900,7 +1018,9 @@ export const AdminFinancePage: React.FC = () => {
                             <div className="font-mono font-semibold text-foreground flex items-center gap-1">
                               {p.transactionId || p.paymentReference}
                               <button
-                                onClick={() => handleCopyText(p.transactionId || p.paymentReference, p._id)}
+                                onClick={() =>
+                                  handleCopyText(p.transactionId || p.paymentReference, p._id)
+                                }
                                 className="text-muted-foreground hover:text-foreground"
                                 title="Copy reference"
                               >
@@ -928,20 +1048,31 @@ export const AdminFinancePage: React.FC = () => {
                           {/* Payer */}
                           <td className="px-4 py-3">
                             <div className="font-medium text-foreground">
-                              {p.customer?.fullName || p.owner?.fullName || p.ownerApplication?.businessName || 'Walk-in Customer'}
+                              {p.customer?.fullName ||
+                                p.owner?.fullName ||
+                                p.ownerApplication?.businessName ||
+                                'Walk-in Customer'}
                             </div>
                             <div className="text-[10px] text-muted-foreground">
-                              {p.customer?.email || p.owner?.email || p.customer?.mobileNumber || 'N/A'}
+                              {p.customer?.email ||
+                                p.owner?.email ||
+                                p.customer?.mobileNumber ||
+                                'N/A'}
                             </div>
                           </td>
 
                           {/* Facility Context */}
                           <td className="px-4 py-3">
                             <div className="text-foreground">
-                              {p.parkingLot?.parkingName || (p.paymentTypeCode === 'OWNER_REGISTRATION' ? 'Partner Onboarding' : 'N/A')}
+                              {p.parkingLot?.parkingName ||
+                                (p.paymentTypeCode === 'OWNER_REGISTRATION'
+                                  ? 'Partner Onboarding'
+                                  : 'N/A')}
                             </div>
                             <div className="text-[10px] text-muted-foreground font-mono">
-                              {p.booking?.bookingReference || p.ownerApplication?.applicationReference || '—'}
+                              {p.booking?.bookingReference ||
+                                p.ownerApplication?.applicationReference ||
+                                '—'}
                               {p.booking?.vehiclePlate ? ` • ${p.booking.vehiclePlate}` : ''}
                             </div>
                           </td>
@@ -984,8 +1115,16 @@ export const AdminFinancePage: React.FC = () => {
                           {/* Date */}
                           <td className="px-4 py-3 text-muted-foreground">
                             {p.paymentDate
-                              ? new Date(p.paymentDate).toLocaleDateString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })
-                              : new Date(p.createdAt).toLocaleDateString([], { month: 'short', day: 'numeric' })}
+                              ? new Date(p.paymentDate).toLocaleDateString([], {
+                                  month: 'short',
+                                  day: 'numeric',
+                                  hour: '2-digit',
+                                  minute: '2-digit',
+                                })
+                              : new Date(p.createdAt).toLocaleDateString([], {
+                                  month: 'short',
+                                  day: 'numeric',
+                                })}
                           </td>
 
                           {/* Actions */}
@@ -1088,7 +1227,10 @@ export const AdminFinancePage: React.FC = () => {
                   </div>
                 ) : (
                   <ResponsiveContainer width="100%" height="100%">
-                    <AreaChart data={overview.revenueTrend} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
+                    <AreaChart
+                      data={overview.revenueTrend}
+                      margin={{ top: 10, right: 10, left: 0, bottom: 0 }}
+                    >
                       <defs>
                         <linearGradient id="revenueGrad" x1="0" y1="0" x2="0" y2="1">
                           <stop offset="5%" stopColor="#10b981" stopOpacity={0.4} />
@@ -1177,21 +1319,31 @@ export const AdminFinancePage: React.FC = () => {
                   <div className="flex flex-col justify-center space-y-3 text-xs">
                     <div className="p-2.5 rounded-lg border border-border/60 bg-blue-500/5">
                       <div className="flex items-center justify-between">
-                        <span className="font-semibold text-blue-600 dark:text-blue-400">Razorpay Online</span>
-                        <span className="font-mono font-bold">₹{overview.paymentMethods.razorpay.amount.toLocaleString()}</span>
+                        <span className="font-semibold text-blue-600 dark:text-blue-400">
+                          Razorpay Online
+                        </span>
+                        <span className="font-mono font-bold">
+                          ₹{overview.paymentMethods.razorpay.amount.toLocaleString()}
+                        </span>
                       </div>
                       <div className="text-[11px] text-muted-foreground mt-0.5">
-                        {overview.paymentMethods.razorpay.count} txns &bull; {overview.paymentMethods.razorpay.percentage}% share
+                        {overview.paymentMethods.razorpay.count} txns &bull;{' '}
+                        {overview.paymentMethods.razorpay.percentage}% share
                       </div>
                     </div>
 
                     <div className="p-2.5 rounded-lg border border-border/60 bg-emerald-500/5">
                       <div className="flex items-center justify-between">
-                        <span className="font-semibold text-emerald-600 dark:text-emerald-400">Barrier Cash</span>
-                        <span className="font-mono font-bold">₹{overview.paymentMethods.cash.amount.toLocaleString()}</span>
+                        <span className="font-semibold text-emerald-600 dark:text-emerald-400">
+                          Barrier Cash
+                        </span>
+                        <span className="font-mono font-bold">
+                          ₹{overview.paymentMethods.cash.amount.toLocaleString()}
+                        </span>
                       </div>
                       <div className="text-[11px] text-muted-foreground mt-0.5">
-                        {overview.paymentMethods.cash.count} txns &bull; {overview.paymentMethods.cash.percentage}% share
+                        {overview.paymentMethods.cash.count} txns &bull;{' '}
+                        {overview.paymentMethods.cash.percentage}% share
                       </div>
                     </div>
                   </div>
@@ -1297,7 +1449,8 @@ export const AdminFinancePage: React.FC = () => {
                     <div>
                       <div className="font-semibold text-foreground">Owner Registration Fee</div>
                       <div className="text-[11px] text-muted-foreground">
-                        {overview.paymentTypes.ownerRegistration.count} onboarded partners (₹999 fee)
+                        {overview.paymentTypes.ownerRegistration.count} onboarded partners (₹999
+                        fee)
                       </div>
                     </div>
                     <div className="font-mono font-bold text-sm">
@@ -1340,7 +1493,10 @@ export const AdminFinancePage: React.FC = () => {
                   ))}
 
                   <div className="mt-3 p-3 rounded-lg bg-blue-500/10 border border-blue-500/20 text-blue-800 dark:text-blue-300 text-[11px] space-y-1">
-                    <strong>Version 1 Simulated Refund Policy:</strong> ParkEase Version 1 uses centralized simulated refunds. Stored refund ledgers preserve timestamps, percentages, reasons, and audit trails without representing simulated reversals as live bank transfers.
+                    <strong>Version 1 Simulated Refund Policy:</strong> ParkEase Version 1 uses
+                    centralized simulated refunds. Stored refund ledgers preserve timestamps,
+                    percentages, reasons, and audit trails without representing simulated reversals
+                    as live bank transfers.
                   </div>
                 </div>
               </CardContent>
@@ -1448,7 +1604,9 @@ export const AdminFinancePage: React.FC = () => {
                   </div>
                   <div>
                     <span className="text-muted-foreground">Gateway Signature: </span>
-                    <span>{paymentDossier.gatewaySignatureProvided ? 'Verified (Secure)' : 'N/A (Cash)'}</span>
+                    <span>
+                      {paymentDossier.gatewaySignatureProvided ? 'Verified (Secure)' : 'N/A (Cash)'}
+                    </span>
                   </div>
                   <div>
                     <span className="text-muted-foreground">Created Timestamp: </span>
@@ -1456,7 +1614,11 @@ export const AdminFinancePage: React.FC = () => {
                   </div>
                   <div>
                     <span className="text-muted-foreground">Settlement Timestamp: </span>
-                    <span>{paymentDossier.paymentDate ? new Date(paymentDossier.paymentDate).toLocaleString() : 'N/A'}</span>
+                    <span>
+                      {paymentDossier.paymentDate
+                        ? new Date(paymentDossier.paymentDate).toLocaleString()
+                        : 'N/A'}
+                    </span>
                   </div>
                 </div>
               </div>
@@ -1470,25 +1632,49 @@ export const AdminFinancePage: React.FC = () => {
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px]">
                   <div>
                     <span className="text-muted-foreground">Customer / Payer: </span>
-                    <strong>{paymentDossier.customer?.fullName || paymentDossier.owner?.fullName || paymentDossier.ownerApplication?.businessName || 'Anonymous Walk-in'}</strong>
+                    <strong>
+                      {paymentDossier.customer?.fullName ||
+                        paymentDossier.owner?.fullName ||
+                        paymentDossier.ownerApplication?.businessName ||
+                        'Anonymous Walk-in'}
+                    </strong>
                   </div>
                   <div>
                     <span className="text-muted-foreground">Payer Email: </span>
-                    <span>{paymentDossier.customer?.email || paymentDossier.owner?.email || 'N/A'}</span>
+                    <span>
+                      {paymentDossier.customer?.email || paymentDossier.owner?.email || 'N/A'}
+                    </span>
                   </div>
                   <div>
                     <span className="text-muted-foreground">Parking Facility: </span>
-                    <strong>{paymentDossier.parkingLot?.parkingName || (paymentDossier.paymentTypeCode === 'OWNER_REGISTRATION' ? 'Partner Network' : 'N/A')}</strong>
+                    <strong>
+                      {paymentDossier.parkingLot?.parkingName ||
+                        (paymentDossier.paymentTypeCode === 'OWNER_REGISTRATION'
+                          ? 'Partner Network'
+                          : 'N/A')}
+                    </strong>
                   </div>
                   <div>
                     <span className="text-muted-foreground">Booking / Application Ref: </span>
-                    <strong className="font-mono">{paymentDossier.booking?.bookingReference || paymentDossier.ownerApplication?.applicationReference || 'N/A'}</strong>
+                    <strong className="font-mono">
+                      {paymentDossier.booking?.bookingReference ||
+                        paymentDossier.ownerApplication?.applicationReference ||
+                        'N/A'}
+                    </strong>
                   </div>
                   {paymentDossier.bookingDetails?.vehicle?.plateNumber && (
                     <div>
                       <span className="text-muted-foreground">Vehicle: </span>
-                      <strong className="font-mono">{paymentDossier.bookingDetails.vehicle.plateNumber}</strong>{' '}
-                      <span className="text-muted-foreground">({paymentDossier.bookingDetails.vehicle.model || paymentDossier.bookingDetails.vehicle.vehicleType || 'Car'})</span>
+                      <strong className="font-mono">
+                        {paymentDossier.bookingDetails.vehicle.plateNumber}
+                      </strong>{' '}
+                      <span className="text-muted-foreground">
+                        (
+                        {paymentDossier.bookingDetails.vehicle.model ||
+                          paymentDossier.bookingDetails.vehicle.vehicleType ||
+                          'Car'}
+                        )
+                      </span>
                     </div>
                   )}
                   {paymentDossier.bookingDetails?.parkingSlot?.slotNumber && (
@@ -1523,10 +1709,14 @@ export const AdminFinancePage: React.FC = () => {
                       >
                         <div className="flex items-center justify-between font-semibold">
                           <span className="font-mono">{r.refundReference}</span>
-                          <span className="text-blue-600 font-mono font-bold">₹{r.refundAmount.toFixed(2)}</span>
+                          <span className="text-blue-600 font-mono font-bold">
+                            ₹{r.refundAmount.toFixed(2)}
+                          </span>
                         </div>
                         <div className="flex items-center justify-between text-muted-foreground text-[10px]">
-                          <span>Status: <strong>{r.refundStatus}</strong></span>
+                          <span>
+                            Status: <strong>{r.refundStatus}</strong>
+                          </span>
                           <span>Initiated: {new Date(r.initiatedAt).toLocaleString()}</span>
                         </div>
                         <div>
@@ -1553,13 +1743,23 @@ export const AdminFinancePage: React.FC = () => {
                   </h4>
                   <div className="space-y-1.5 max-h-40 overflow-y-auto pr-1">
                     {paymentDossier.bookingTimeline.map((ev, i) => (
-                      <div key={i} className="flex items-start justify-between text-[11px] p-1.5 rounded bg-muted/20">
+                      <div
+                        key={i}
+                        className="flex items-start justify-between text-[11px] p-1.5 rounded bg-muted/20"
+                      >
                         <div>
                           <strong className="text-foreground">{ev.eventType}</strong>
-                          <div className="text-muted-foreground text-[10px]">{ev.eventDescription}</div>
+                          <div className="text-muted-foreground text-[10px]">
+                            {ev.eventDescription}
+                          </div>
                         </div>
                         <div className="text-right text-[10px] text-muted-foreground font-mono shrink-0">
-                          {new Date(ev.eventTime).toLocaleDateString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
+                          {new Date(ev.eventTime).toLocaleDateString([], {
+                            month: 'short',
+                            day: 'numeric',
+                            hour: '2-digit',
+                            minute: '2-digit',
+                          })}
                         </div>
                       </div>
                     ))}

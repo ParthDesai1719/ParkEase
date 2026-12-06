@@ -281,7 +281,11 @@ const parkingFacilitySubmissionSchema = new mongoose.Schema(
     requestedChanges: { type: String, default: null, trim: true, maxlength: 2000 },
     rejectionReason: { type: String, default: null, trim: true, maxlength: 1000 },
     approvedAt: { type: Date, default: null },
-    officialParkingLotId: { type: mongoose.Schema.Types.ObjectId, ref: 'ParkingLot', default: null },
+    officialParkingLotId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'ParkingLot',
+      default: null,
+    },
   },
   {
     collection: 'parkingFacilitySubmissions',

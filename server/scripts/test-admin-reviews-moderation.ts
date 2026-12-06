@@ -27,7 +27,9 @@ async function runTests() {
 
   // Master roles
   const customerRole = await (RoleModel as any).findOne({ roleCode: 'CUSTOMER' });
-  const ownerRole = await (RoleModel as any).findOne({ roleCode: { $in: ['OWNER', 'PARKING_OWNER'] } });
+  const ownerRole = await (RoleModel as any).findOne({
+    roleCode: { $in: ['OWNER', 'PARKING_OWNER'] },
+  });
   const adminRole = await (RoleModel as any).findOne({ roleCode: 'ADMIN' });
 
   if (!customerRole || !ownerRole || !adminRole) {
@@ -266,7 +268,9 @@ async function runTests() {
     if (overview.totalReviews < 3 || overview.publishedReviews < 1) {
       throw new Error('Overview KPIs do not reflect created test reviews.');
     }
-    console.log('✓ Test 1 Passed: Review overview metrics and rating distribution calculated accurately.');
+    console.log(
+      '✓ Test 1 Passed: Review overview metrics and rating distribution calculated accurately.',
+    );
 
     // -------------------------------------------------------------
     // Test 2: Search & Multi-Criteria Filtering
@@ -307,10 +311,15 @@ async function runTests() {
       parkingLotId: testLot._id.toString(),
     });
     console.log(`Matched Under Review status: ${filterUnderReview.pagination.total}`);
-    if (filterUnderReview.pagination.total !== 1 || filterUnderReview.reviews[0]?._id !== review2._id.toString()) {
+    if (
+      filterUnderReview.pagination.total !== 1 ||
+      filterUnderReview.reviews[0]?._id !== review2._id.toString()
+    ) {
       throw new Error('Status filter failed to isolate Under Review review.');
     }
-    console.log('✓ Test 2 Passed: Server-side search, rating, status, and facility filters verified.');
+    console.log(
+      '✓ Test 2 Passed: Server-side search, rating, status, and facility filters verified.',
+    );
 
     // -------------------------------------------------------------
     // Test 3: Review Detail Inspection
@@ -351,12 +360,17 @@ async function runTests() {
 
     console.log('Approved review status:', approveRes.moderationStatus);
     if (approveRes.moderationStatus !== 'Published') {
-      throw new Error(`Expected moderationStatus 'Published', got '${approveRes.moderationStatus}'`);
+      throw new Error(
+        `Expected moderationStatus 'Published', got '${approveRes.moderationStatus}'`,
+      );
     }
     if (!approveRes.moderatedBy || approveRes.moderatedBy.email !== testAdmin.email) {
       throw new Error('Approving administrator attribution was not recorded.');
     }
-    if (approveRes.moderationHistory.length === 0 || approveRes.moderationHistory[0]?.action !== 'Approve') {
+    if (
+      approveRes.moderationHistory.length === 0 ||
+      approveRes.moderationHistory[0]?.action !== 'Approve'
+    ) {
       throw new Error('Moderation history was not updated with approval record.');
     }
 
@@ -372,7 +386,9 @@ async function runTests() {
     if (!caughtRedundantApprove) {
       throw new Error('Server allowed redundant approval on an already published review.');
     }
-    console.log('✓ Test 4 Passed: Review approved to Published status with audit history and redundant transition prevention.');
+    console.log(
+      '✓ Test 4 Passed: Review approved to Published status with audit history and redundant transition prevention.',
+    );
 
     // -------------------------------------------------------------
     // Test 5: Hide Review with Mandatory Reason
@@ -406,7 +422,11 @@ async function runTests() {
     // Verify redundant hide prevention
     let caughtRedundantHide = false;
     try {
-      await adminReviewsService.hideReview(testAdmin._id.toString(), review2._id.toString(), 'Already hidden');
+      await adminReviewsService.hideReview(
+        testAdmin._id.toString(),
+        review2._id.toString(),
+        'Already hidden',
+      );
     } catch (err: any) {
       if (err.errorCode === 'ALREADY_HIDDEN') {
         caughtRedundantHide = true;
@@ -415,7 +435,9 @@ async function runTests() {
     if (!caughtRedundantHide) {
       throw new Error('Server permitted redundant hide action on already hidden review.');
     }
-    console.log('✓ Test 5 Passed: Review hidden successfully with mandatory reason and state validation.');
+    console.log(
+      '✓ Test 5 Passed: Review hidden successfully with mandatory reason and state validation.',
+    );
 
     // -------------------------------------------------------------
     // Test 6: Historical Review Protection & Delete Safeguards
@@ -479,7 +501,9 @@ async function runTests() {
       throw new Error('AuditLog entry for REVIEW_DELETED was not recorded.');
     }
     console.log('Recorded deletion audit:', deleteAudit.description);
-    console.log('✓ Test 6 Passed: Historical review protection enforced; permitted deletion logged to audit trail.');
+    console.log(
+      '✓ Test 6 Passed: Historical review protection enforced; permitted deletion logged to audit trail.',
+    );
 
     // -------------------------------------------------------------
     // Test 7: Review Association Immutability
@@ -494,7 +518,9 @@ async function runTests() {
     ) {
       throw new Error('Review customer, lot, owner, or booking association was mutated!');
     }
-    console.log('✓ Test 7 Passed: Customer, facility, owner, and booking associations strictly preserved.');
+    console.log(
+      '✓ Test 7 Passed: Customer, facility, owner, and booking associations strictly preserved.',
+    );
 
     // -------------------------------------------------------------
     // Test 8: Filter Dropdown Options Population
@@ -508,7 +534,9 @@ async function runTests() {
     if (filterOptions.parkingLots.length === 0 || filterOptions.owners.length === 0) {
       throw new Error('Filter options failed to return parking lots or owners.');
     }
-    console.log('✓ Test 8 Passed: Filter options for facilities and owners populated successfully.');
+    console.log(
+      '✓ Test 8 Passed: Filter options for facilities and owners populated successfully.',
+    );
 
     console.log('\n==================================================================');
     console.log('🎉 ALL 8 ADMIN REVIEWS & MODERATION TESTS PASSED WITH 100% SUCCESS!');

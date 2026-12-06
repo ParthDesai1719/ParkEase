@@ -29,7 +29,13 @@ import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import {
   ownerApi,
   type OwnerRegistrationConfig,
@@ -247,7 +253,8 @@ export const OwnerRegisterPage: React.FC = () => {
   // Step 1 Validation
   const validateStep1 = () => {
     if (!formData.businessName.trim()) return 'Please enter your Business Name.';
-    if (formData.businessName.trim().length > 150) return 'Business Name cannot exceed 150 characters.';
+    if (formData.businessName.trim().length > 150)
+      return 'Business Name cannot exceed 150 characters.';
     if (!formData.businessAddress.trim()) return 'Please enter the Business Address.';
     if (!formData.city.trim()) return 'Please enter the City.';
     if (!formData.state.trim()) return 'Please enter the State.';
@@ -282,9 +289,12 @@ export const OwnerRegisterPage: React.FC = () => {
   // Step 3 Validation
   const validateStep3 = () => {
     if (!formData.identityProofUrl) return 'Government ID Proof document is required.';
-    if (!formData.businessLicenseUrl) return 'Business Registration / License document is required.';
-    if (!formData.propertyProofUrl) return 'Property Ownership or Rental Proof document is required.';
-    if (formData.parkingImageUrls.length === 0) return 'At least one Parking Facility image is required.';
+    if (!formData.businessLicenseUrl)
+      return 'Business Registration / License document is required.';
+    if (!formData.propertyProofUrl)
+      return 'Property Ownership or Rental Proof document is required.';
+    if (formData.parkingImageUrls.length === 0)
+      return 'At least one Parking Facility image is required.';
     return null;
   };
 
@@ -455,15 +465,19 @@ export const OwnerRegisterPage: React.FC = () => {
     <div className="mx-auto max-w-4xl px-4 py-12 sm:px-6 lg:px-8 space-y-8">
       {/* 1. Header Banner */}
       <div className="text-center space-y-3">
-        <Badge variant="outline" className="border-primary/30 text-primary bg-primary/5 px-3 py-1 font-semibold text-xs">
+        <Badge
+          variant="outline"
+          className="border-primary/30 text-primary bg-primary/5 px-3 py-1 font-semibold text-xs"
+        >
           Partner Onboarding Portal
         </Badge>
         <h1 className="text-3xl font-extrabold tracking-tight text-foreground sm:text-4xl">
           Parking Owner Registration
         </h1>
         <p className="text-sm text-muted-foreground max-w-xl mx-auto leading-relaxed">
-          Complete your partner profile, upload ownership verification documents, verify your identity,
-          and pay the one-time platform registration fee to submit your facility for administrative review.
+          Complete your partner profile, upload ownership verification documents, verify your
+          identity, and pay the one-time platform registration fee to submit your facility for
+          administrative review.
         </p>
       </div>
 
@@ -511,11 +525,15 @@ export const OwnerRegisterPage: React.FC = () => {
                     isCompleted
                       ? 'bg-primary text-primary-foreground shadow-sm'
                       : isCurrent
-                      ? 'bg-primary/20 text-primary ring-2 ring-primary ring-offset-2 ring-offset-background'
-                      : 'bg-muted text-muted-foreground'
+                        ? 'bg-primary/20 text-primary ring-2 ring-primary ring-offset-2 ring-offset-background'
+                        : 'bg-muted text-muted-foreground'
                   }`}
                 >
-                  {isCompleted ? <CheckCircle2 className="h-4 w-4" /> : <Icon className="h-4 w-4" />}
+                  {isCompleted ? (
+                    <CheckCircle2 className="h-4 w-4" />
+                  ) : (
+                    <Icon className="h-4 w-4" />
+                  )}
                 </div>
 
                 {/* Step Label */}
@@ -524,8 +542,8 @@ export const OwnerRegisterPage: React.FC = () => {
                     isCurrent
                       ? 'text-primary font-bold'
                       : isCompleted
-                      ? 'text-foreground'
-                      : 'text-muted-foreground'
+                        ? 'text-foreground'
+                        : 'text-muted-foreground'
                   }`}
                 >
                   {item.label}
@@ -556,7 +574,9 @@ export const OwnerRegisterPage: React.FC = () => {
               <div className="flex items-center gap-2 text-primary font-bold text-xs uppercase tracking-wider">
                 <Building2 className="h-4 w-4" /> Step 1 of 9
               </div>
-              <CardTitle className="text-xl sm:text-2xl font-bold text-foreground">Business Information</CardTitle>
+              <CardTitle className="text-xl sm:text-2xl font-bold text-foreground">
+                Business Information
+              </CardTitle>
               <CardDescription className="text-xs text-muted-foreground">
                 Enter your commercial or private parking facility details.
               </CardDescription>
@@ -607,7 +627,9 @@ export const OwnerRegisterPage: React.FC = () => {
                   min={1}
                   placeholder="e.g. 150"
                   value={formData.parkingCapacity || ''}
-                  onChange={(e) => handleChange('parkingCapacity', parseInt(e.target.value, 10) || 0)}
+                  onChange={(e) =>
+                    handleChange('parkingCapacity', parseInt(e.target.value, 10) || 0)
+                  }
                 />
               </div>
 
@@ -658,7 +680,9 @@ export const OwnerRegisterPage: React.FC = () => {
                   id="postalCode"
                   placeholder="6-digit PIN code"
                   value={formData.postalCode}
-                  onChange={(e) => handleChange('postalCode', e.target.value.replace(/\D/g, '').slice(0, 6))}
+                  onChange={(e) =>
+                    handleChange('postalCode', e.target.value.replace(/\D/g, '').slice(0, 6))
+                  }
                   maxLength={6}
                 />
               </div>
@@ -703,9 +727,12 @@ export const OwnerRegisterPage: React.FC = () => {
               <div className="flex items-center gap-2 text-primary font-bold text-xs uppercase tracking-wider">
                 <User className="h-4 w-4" /> Step 2 of 9
               </div>
-              <CardTitle className="text-xl sm:text-2xl font-bold text-foreground">Owner &amp; Identity Profile</CardTitle>
+              <CardTitle className="text-xl sm:text-2xl font-bold text-foreground">
+                Owner &amp; Identity Profile
+              </CardTitle>
               <CardDescription className="text-xs text-muted-foreground">
-                Enter contact and official government identification details for account verification.
+                Enter contact and official government identification details for account
+                verification.
               </CardDescription>
             </CardHeader>
 
@@ -823,9 +850,12 @@ export const OwnerRegisterPage: React.FC = () => {
               <div className="flex items-center gap-2 text-primary font-bold text-xs uppercase tracking-wider">
                 <Upload className="h-4 w-4" /> Step 3 of 9
               </div>
-              <CardTitle className="text-xl sm:text-2xl font-bold text-foreground">Verification Documents</CardTitle>
+              <CardTitle className="text-xl sm:text-2xl font-bold text-foreground">
+                Verification Documents
+              </CardTitle>
               <CardDescription className="text-xs text-muted-foreground">
-                Upload business proof, property ownership documents, and facility photos (PDF or JPG/PNG/WebP, max 5MB each).
+                Upload business proof, property ownership documents, and facility photos (PDF or
+                JPG/PNG/WebP, max 5MB each).
               </CardDescription>
             </CardHeader>
 
@@ -838,7 +868,10 @@ export const OwnerRegisterPage: React.FC = () => {
                     Government ID Proof <span className="text-destructive">*</span>
                   </Label>
                   {formData.identityProofUrl && (
-                    <Badge variant="outline" className="text-[10px] text-emerald-600 border-emerald-500/30">
+                    <Badge
+                      variant="outline"
+                      className="text-[10px] text-emerald-600 border-emerald-500/30"
+                    >
                       Uploaded
                     </Badge>
                   )}
@@ -859,7 +892,9 @@ export const OwnerRegisterPage: React.FC = () => {
                   />
                 </div>
                 {docFileNames.identityProofUrl && (
-                  <p className="text-[11px] text-primary truncate">Uploaded: {docFileNames.identityProofUrl}</p>
+                  <p className="text-[11px] text-primary truncate">
+                    Uploaded: {docFileNames.identityProofUrl}
+                  </p>
                 )}
               </div>
 
@@ -871,7 +906,10 @@ export const OwnerRegisterPage: React.FC = () => {
                     Business License / Registration <span className="text-destructive">*</span>
                   </Label>
                   {formData.businessLicenseUrl && (
-                    <Badge variant="outline" className="text-[10px] text-emerald-600 border-emerald-500/30">
+                    <Badge
+                      variant="outline"
+                      className="text-[10px] text-emerald-600 border-emerald-500/30"
+                    >
                       Uploaded
                     </Badge>
                   )}
@@ -892,7 +930,9 @@ export const OwnerRegisterPage: React.FC = () => {
                   />
                 </div>
                 {docFileNames.businessLicenseUrl && (
-                  <p className="text-[11px] text-primary truncate">Uploaded: {docFileNames.businessLicenseUrl}</p>
+                  <p className="text-[11px] text-primary truncate">
+                    Uploaded: {docFileNames.businessLicenseUrl}
+                  </p>
                 )}
               </div>
 
@@ -904,7 +944,10 @@ export const OwnerRegisterPage: React.FC = () => {
                     Property Proof / Lease Deed <span className="text-destructive">*</span>
                   </Label>
                   {formData.propertyProofUrl && (
-                    <Badge variant="outline" className="text-[10px] text-emerald-600 border-emerald-500/30">
+                    <Badge
+                      variant="outline"
+                      className="text-[10px] text-emerald-600 border-emerald-500/30"
+                    >
                       Uploaded
                     </Badge>
                   )}
@@ -925,7 +968,9 @@ export const OwnerRegisterPage: React.FC = () => {
                   />
                 </div>
                 {docFileNames.propertyProofUrl && (
-                  <p className="text-[11px] text-primary truncate">Uploaded: {docFileNames.propertyProofUrl}</p>
+                  <p className="text-[11px] text-primary truncate">
+                    Uploaded: {docFileNames.propertyProofUrl}
+                  </p>
                 )}
               </div>
 
@@ -947,7 +992,9 @@ export const OwnerRegisterPage: React.FC = () => {
                   <Input
                     type="file"
                     accept=".jpg,.jpeg,.png,.webp"
-                    disabled={uploadingDoc === 'parkingImage' || formData.parkingImageUrls.length >= 5}
+                    disabled={
+                      uploadingDoc === 'parkingImage' || formData.parkingImageUrls.length >= 5
+                    }
                     onChange={(e) => {
                       const file = e.target.files?.[0];
                       if (file) handleFileUpload('parkingImage', file);
@@ -986,9 +1033,12 @@ export const OwnerRegisterPage: React.FC = () => {
               <div className="flex items-center gap-2 text-primary font-bold text-xs uppercase tracking-wider">
                 <FileCheck2 className="h-4 w-4" /> Step 4 of 9
               </div>
-              <CardTitle className="text-xl sm:text-2xl font-bold text-foreground">Terms &amp; Policies Review</CardTitle>
+              <CardTitle className="text-xl sm:text-2xl font-bold text-foreground">
+                Terms &amp; Policies Review
+              </CardTitle>
               <CardDescription className="text-xs text-muted-foreground">
-                Please review your registration details and accept the platform terms before initiating identity verification.
+                Please review your registration details and accept the platform terms before
+                initiating identity verification.
               </CardDescription>
             </CardHeader>
 
@@ -997,7 +1047,8 @@ export const OwnerRegisterPage: React.FC = () => {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 <div>
                   <span className="text-muted-foreground">Facility:</span>{' '}
-                  <span className="font-semibold text-foreground">{formData.businessName}</span> ({formData.businessType})
+                  <span className="font-semibold text-foreground">{formData.businessName}</span> (
+                  {formData.businessType})
                 </div>
                 <div>
                   <span className="text-muted-foreground">Owner:</span>{' '}
@@ -1009,15 +1060,21 @@ export const OwnerRegisterPage: React.FC = () => {
                 </div>
                 <div>
                   <span className="text-muted-foreground">Mobile:</span>{' '}
-                  <span className="font-semibold text-foreground">+91 {formData.businessPhone}</span>
+                  <span className="font-semibold text-foreground">
+                    +91 {formData.businessPhone}
+                  </span>
                 </div>
                 <div>
                   <span className="text-muted-foreground">Location:</span>{' '}
-                  <span className="font-semibold text-foreground">{formData.city}, {formData.state} - {formData.postalCode}</span>
+                  <span className="font-semibold text-foreground">
+                    {formData.city}, {formData.state} - {formData.postalCode}
+                  </span>
                 </div>
                 <div>
                   <span className="text-muted-foreground">Capacity:</span>{' '}
-                  <span className="font-semibold text-foreground">{formData.parkingCapacity} slots</span>
+                  <span className="font-semibold text-foreground">
+                    {formData.parkingCapacity} slots
+                  </span>
                 </div>
               </div>
             </div>
@@ -1026,14 +1083,14 @@ export const OwnerRegisterPage: React.FC = () => {
             <div className="p-4 rounded-xl border border-border/80 bg-card space-y-4">
               <div className="space-y-2 text-xs text-muted-foreground leading-relaxed">
                 <p>
-                  By submitting this application, you certify that you are the lawful owner or authorized operator of the
-                  parking facility described above. All submitted documents and proofs are subject to strict administrative
-                  verification.
+                  By submitting this application, you certify that you are the lawful owner or
+                  authorized operator of the parking facility described above. All submitted
+                  documents and proofs are subject to strict administrative verification.
                 </p>
                 <p>
-                  You acknowledge that payment of the one-time platform registration fee does not automatically approve or
-                  activate your Parking Owner account. Official facility creation and dashboard authorization remain under
-                  Administrator control.
+                  You acknowledge that payment of the one-time platform registration fee does not
+                  automatically approve or activate your Parking Owner account. Official facility
+                  creation and dashboard authorization remain under Administrator control.
                 </p>
               </div>
 
@@ -1047,11 +1104,19 @@ export const OwnerRegisterPage: React.FC = () => {
                   />
                   <span className="text-xs text-foreground leading-relaxed">
                     I explicitly agree to the{' '}
-                    <Link to="/terms" target="_blank" className="text-primary hover:underline font-semibold">
+                    <Link
+                      to="/terms"
+                      target="_blank"
+                      className="text-primary hover:underline font-semibold"
+                    >
                       Terms &amp; Conditions
                     </Link>
                     ,{' '}
-                    <Link to="/privacy" target="_blank" className="text-primary hover:underline font-semibold">
+                    <Link
+                      to="/privacy"
+                      target="_blank"
+                      className="text-primary hover:underline font-semibold"
+                    >
                       Privacy Policy
                     </Link>
                     , and Platform Governance Policies of ParkEase.
@@ -1064,7 +1129,10 @@ export const OwnerRegisterPage: React.FC = () => {
               <Button variant="outline" onClick={() => setCurrentStep(3)}>
                 <ArrowLeft className="mr-2 h-4 w-4" /> Back
               </Button>
-              <Button onClick={handleProceedToEmailOtp} disabled={registrationSubmitting || !formData.termsAccepted}>
+              <Button
+                onClick={handleProceedToEmailOtp}
+                disabled={registrationSubmitting || !formData.termsAccepted}
+              >
                 {registrationSubmitting ? (
                   <>
                     <RefreshCw className="mr-2 h-4 w-4 animate-spin" />
@@ -1088,9 +1156,12 @@ export const OwnerRegisterPage: React.FC = () => {
               <div className="flex items-center gap-2 text-primary font-bold text-xs uppercase tracking-wider">
                 <Mail className="h-4 w-4" /> Step 5 of 9
               </div>
-              <CardTitle className="text-xl sm:text-2xl font-bold text-foreground">Verify Owner Email Address</CardTitle>
+              <CardTitle className="text-xl sm:text-2xl font-bold text-foreground">
+                Verify Owner Email Address
+              </CardTitle>
               <CardDescription className="text-xs text-muted-foreground">
-                We sent a 6-digit verification code to <span className="font-semibold text-foreground">{formData.businessEmail}</span>.
+                We sent a 6-digit verification code to{' '}
+                <span className="font-semibold text-foreground">{formData.businessEmail}</span>.
               </CardDescription>
             </CardHeader>
 
@@ -1152,9 +1223,12 @@ export const OwnerRegisterPage: React.FC = () => {
               <div className="flex items-center gap-2 text-primary font-bold text-xs uppercase tracking-wider">
                 <Smartphone className="h-4 w-4" /> Step 6 of 9
               </div>
-              <CardTitle className="text-xl sm:text-2xl font-bold text-foreground">Verify Owner Mobile Number</CardTitle>
+              <CardTitle className="text-xl sm:text-2xl font-bold text-foreground">
+                Verify Owner Mobile Number
+              </CardTitle>
               <CardDescription className="text-xs text-muted-foreground">
-                Mobile verification for <span className="font-semibold text-foreground">+91 {formData.businessPhone}</span>.
+                Mobile verification for{' '}
+                <span className="font-semibold text-foreground">+91 {formData.businessPhone}</span>.
               </CardDescription>
             </CardHeader>
 
@@ -1165,9 +1239,10 @@ export const OwnerRegisterPage: React.FC = () => {
                 V1 Platform Delivery Notice
               </div>
               <p>
-                In accordance with Version 1 platform rules, your Mobile Verification OTP has been securely delivered to your
-                registered email address (<span className="font-mono">{formData.businessEmail}</span>) with clear labeling
-                for the mobile verification challenge.
+                In accordance with Version 1 platform rules, your Mobile Verification OTP has been
+                securely delivered to your registered email address (
+                <span className="font-mono">{formData.businessEmail}</span>) with clear labeling for
+                the mobile verification challenge.
               </p>
             </div>
 
@@ -1229,9 +1304,12 @@ export const OwnerRegisterPage: React.FC = () => {
               <div className="flex items-center gap-2 text-primary font-bold text-xs uppercase tracking-wider">
                 <FileSpreadsheet className="h-4 w-4" /> Step 7 of 9
               </div>
-              <CardTitle className="text-xl sm:text-2xl font-bold text-foreground">Registration Summary &amp; Fee</CardTitle>
+              <CardTitle className="text-xl sm:text-2xl font-bold text-foreground">
+                Registration Summary &amp; Fee
+              </CardTitle>
               <CardDescription className="text-xs text-muted-foreground">
-                Identity verified. Review the platform fee breakdown before proceeding to payment checkout.
+                Identity verified. Review the platform fee breakdown before proceeding to payment
+                checkout.
               </CardDescription>
             </CardHeader>
 
@@ -1292,7 +1370,8 @@ export const OwnerRegisterPage: React.FC = () => {
                     <div className="flex items-center justify-between">
                       <span className="text-muted-foreground">Platform Registration Fee:</span>
                       <span className="font-semibold text-foreground">
-                        {currencySymbol}{registrationFee}
+                        {currencySymbol}
+                        {registrationFee}
                       </span>
                     </div>
                     <div className="flex items-center justify-between">
@@ -1302,14 +1381,15 @@ export const OwnerRegisterPage: React.FC = () => {
                     <div className="pt-2 border-t border-border/60 flex items-center justify-between text-sm font-extrabold">
                       <span className="text-foreground">Total Payable Amount:</span>
                       <span className="text-primary text-lg">
-                        {currencySymbol}{registrationFee}
+                        {currencySymbol}
+                        {registrationFee}
                       </span>
                     </div>
                   </div>
 
                   <p className="text-[11px] text-muted-foreground leading-relaxed pt-2">
-                    This registration fee is non-refundable and covers administrative review and account onboarding.
-                    Payment does not automatically activate your facility.
+                    This registration fee is non-refundable and covers administrative review and
+                    account onboarding. Payment does not automatically activate your facility.
                   </p>
                 </div>
 
@@ -1329,9 +1409,12 @@ export const OwnerRegisterPage: React.FC = () => {
               <div className="flex items-center gap-2 text-primary font-bold text-xs uppercase tracking-wider">
                 <CreditCard className="h-4 w-4" /> Step 8 of 9
               </div>
-              <CardTitle className="text-xl sm:text-2xl font-bold text-foreground">Pay Registration Fee</CardTitle>
+              <CardTitle className="text-xl sm:text-2xl font-bold text-foreground">
+                Pay Registration Fee
+              </CardTitle>
               <CardDescription className="text-xs text-muted-foreground">
-                Complete your ₹{registrationFee} platform registration payment via Razorpay Test Mode.
+                Complete your ₹{registrationFee} platform registration payment via Razorpay Test
+                Mode.
               </CardDescription>
             </CardHeader>
 
@@ -1342,9 +1425,13 @@ export const OwnerRegisterPage: React.FC = () => {
 
               <div className="space-y-1">
                 <p className="text-xs text-muted-foreground uppercase tracking-wider">Amount Due</p>
-                <p className="text-3xl font-extrabold text-foreground">{currencySymbol}{registrationFee}</p>
+                <p className="text-3xl font-extrabold text-foreground">
+                  {currencySymbol}
+                  {registrationFee}
+                </p>
                 <p className="text-[11px] text-muted-foreground">
-                  Reference: <span className="font-mono text-foreground font-semibold">{appReference}</span>
+                  Reference:{' '}
+                  <span className="font-mono text-foreground font-semibold">{appReference}</span>
                 </p>
               </div>
 
@@ -1354,7 +1441,8 @@ export const OwnerRegisterPage: React.FC = () => {
                   Razorpay Test Mode Active
                 </div>
                 <p className="text-[11px]">
-                  Use Razorpay Test Cards / UPI / Netbanking to complete this demonstration transaction.
+                  Use Razorpay Test Cards / UPI / Netbanking to complete this demonstration
+                  transaction.
                 </p>
               </div>
 
@@ -1369,7 +1457,8 @@ export const OwnerRegisterPage: React.FC = () => {
                   </>
                 ) : (
                   <>
-                    Open Razorpay Checkout ({currencySymbol}{registrationFee})
+                    Open Razorpay Checkout ({currencySymbol}
+                    {registrationFee})
                     <ExternalLink className="ml-2 h-4 w-4" />
                   </>
                 )}
@@ -1393,8 +1482,9 @@ export const OwnerRegisterPage: React.FC = () => {
                 Application Successfully Submitted!
               </h2>
               <p className="text-xs text-muted-foreground max-w-lg mx-auto leading-relaxed">
-                Your parking owner registration application for <strong>{paymentResult.businessName}</strong> has been
-                successfully received. Our platform administrators will review your submitted verification documents.
+                Your parking owner registration application for{' '}
+                <strong>{paymentResult.businessName}</strong> has been successfully received. Our
+                platform administrators will review your submitted verification documents.
               </p>
             </div>
 
@@ -1413,16 +1503,21 @@ export const OwnerRegisterPage: React.FC = () => {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <span className="text-muted-foreground">Application ID:</span>
-                  <p className="font-mono font-bold text-primary mt-0.5">{paymentResult.applicationReference}</p>
+                  <p className="font-mono font-bold text-primary mt-0.5">
+                    {paymentResult.applicationReference}
+                  </p>
                 </div>
                 <div>
                   <span className="text-muted-foreground">Payment ID:</span>
-                  <p className="font-mono font-semibold text-foreground mt-0.5">{paymentResult.paymentId}</p>
+                  <p className="font-mono font-semibold text-foreground mt-0.5">
+                    {paymentResult.paymentId}
+                  </p>
                 </div>
                 <div>
                   <span className="text-muted-foreground">Registration Fee:</span>
                   <p className="font-bold text-foreground mt-0.5">
-                    {currencySymbol}{paymentResult.amount} (Paid)
+                    {currencySymbol}
+                    {paymentResult.amount} (Paid)
                   </p>
                 </div>
                 <div>

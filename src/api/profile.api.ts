@@ -24,7 +24,10 @@ export const profileApi = {
    * Update permitted personal information
    */
   async updatePersonalInfo(payload: UpdatePersonalInfoPayload): Promise<ApiResponse<ProfileData>> {
-    const response = await apiClient.patch<ApiResponse<ProfileData>>('/profile/personal-info', payload);
+    const response = await apiClient.patch<ApiResponse<ProfileData>>(
+      '/profile/personal-info',
+      payload,
+    );
     return response.data;
   },
 
@@ -62,9 +65,7 @@ export const profileApi = {
   /**
    * Verify OTP and finalize email address update
    */
-  async verifyEmailChangeOtp(
-    payload: VerifyEmailChangePayload,
-  ): Promise<ApiResponse<ProfileData>> {
+  async verifyEmailChangeOtp(payload: VerifyEmailChangePayload): Promise<ApiResponse<ProfileData>> {
     const response = await apiClient.post<ApiResponse<ProfileData>>(
       '/profile/email/verify-otp',
       payload,
@@ -125,4 +126,3 @@ export function getAvatarUrl(imagePath?: string | null): string | undefined {
 
   return `${serverOrigin}/${trimmed}`;
 }
-

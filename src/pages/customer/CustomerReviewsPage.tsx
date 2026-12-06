@@ -30,6 +30,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { toast } from 'sonner';
+import { MotionPage } from '@/components/common/MotionPrimitives';
 import {
   getCustomerReviews,
   getEligibleBookingsForReview,
@@ -54,7 +55,8 @@ export const CustomerReviewsPage: React.FC = () => {
 
   // Modal states
   const [isReviewModalOpen, setIsReviewModalOpen] = useState(false);
-  const [selectedTargetBooking, setSelectedTargetBooking] = useState<EligibleReviewBookingItem | null>(null);
+  const [selectedTargetBooking, setSelectedTargetBooking] =
+    useState<EligibleReviewBookingItem | null>(null);
   const [editingReview, setEditingReview] = useState<CustomerSubmittedReviewItem | null>(null);
 
   // Delete confirmation dialog state
@@ -165,7 +167,7 @@ export const CustomerReviewsPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-background pb-16">
+    <MotionPage className="min-h-screen bg-transparent pb-16">
       {/* Container with standard max-w for dashboard */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 space-y-6">
         {/* Header */}
@@ -232,7 +234,9 @@ export const CustomerReviewsPage: React.FC = () => {
                   </>
                 )}
               </div>
-              <p className="text-[11px] text-muted-foreground mt-1">Across all visited facilities</p>
+              <p className="text-[11px] text-muted-foreground mt-1">
+                Across all visited facilities
+              </p>
             </CardContent>
           </Card>
 
@@ -358,7 +362,12 @@ export const CustomerReviewsPage: React.FC = () => {
           <div className="p-8 text-center rounded-2xl border border-destructive/30 bg-destructive/5 space-y-3">
             <AlertCircle className="w-8 h-8 text-destructive mx-auto" />
             <p className="text-sm font-semibold text-foreground">{error}</p>
-            <Button variant="outline" size="sm" onClick={() => void loadReviewsData()} className="text-xs">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => void loadReviewsData()}
+              className="text-xs"
+            >
               Try Again
             </Button>
           </div>
@@ -418,7 +427,10 @@ export const CustomerReviewsPage: React.FC = () => {
                             <ExternalLink className="w-3 h-3 text-muted-foreground group-hover:text-primary transition-colors" />
                           </Link>
                           {review.isEdited && (
-                            <Badge variant="outline" className="text-[10px] text-muted-foreground py-0">
+                            <Badge
+                              variant="outline"
+                              className="text-[10px] text-muted-foreground py-0"
+                            >
                               Edited
                             </Badge>
                           )}
@@ -567,10 +579,8 @@ export const CustomerReviewsPage: React.FC = () => {
             </DialogTitle>
             <DialogDescription className="text-xs text-muted-foreground">
               Are you sure you want to delete your review for{' '}
-              <span className="font-semibold text-foreground">
-                {deletingReview?.parkingName}
-              </span>
-              ? This action will immediately remove your feedback and update the parking facility's
+              <span className="font-semibold text-foreground">{deletingReview?.parkingName}</span>?
+              This action will immediately remove your feedback and update the parking facility's
               average rating.
             </DialogDescription>
           </DialogHeader>
@@ -598,6 +608,6 @@ export const CustomerReviewsPage: React.FC = () => {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </div>
+    </MotionPage>
   );
 };

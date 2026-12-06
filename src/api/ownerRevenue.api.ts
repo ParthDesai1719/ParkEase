@@ -121,9 +121,9 @@ export async function getOwnerRevenueOverview(
 export async function getOwnerRevenueTransactions(
   params?: OwnerRevenueTransactionsParams,
 ): Promise<OwnerRevenueTransactionsResponse> {
-  const response = await apiClient.get<{ success: boolean; data: OwnerRevenueTransactionsResponse }>(
-    '/owner/revenue/transactions',
-    { params },
-  );
+  const response = await apiClient.get<{
+    success: boolean;
+    data: OwnerRevenueTransactionsResponse;
+  }>('/owner/revenue/transactions', { params });
   return response.data.data;
 }

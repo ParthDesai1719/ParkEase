@@ -90,6 +90,8 @@ interface PropertyInspectorProps {
   onCopyLaneNetwork?: () => void;
   onPasteLaneNetwork?: () => void;
   onOpenReplicateLanesModal?: () => void;
+  unplacedSlotsCount?: number;
+  onRunAutoKeeper?: (options: { includeLanesAndGates: boolean; resetExisting: boolean }) => void;
 }
 
 export const PropertyInspector: React.FC<PropertyInspectorProps> = ({
@@ -130,10 +132,16 @@ export const PropertyInspector: React.FC<PropertyInspectorProps> = ({
   onCopyLaneNetwork,
   onPasteLaneNetwork,
   onOpenReplicateLanesModal,
+  unplacedSlotsCount = 0,
+  onRunAutoKeeper,
 }) => {
-  const [settingsData, setSettingsData] = useState<PropDimensionDefaults>(() => mergePropDefaults(propDefaults));
+  const [settingsData, setSettingsData] = useState<PropDimensionDefaults>(() =>
+    mergePropDefaults(propDefaults),
+  );
   const [applyToExisting, setApplyToExisting] = useState<boolean>(false);
   const [tempOverflowCapacity, setTempOverflowCapacity] = useState<number>(overflowCapacity || 0);
+  const [autoKeeperLanes, setAutoKeeperLanes] = useState<boolean>(true);
+  const [autoKeeperReset, setAutoKeeperReset] = useState<boolean>(false);
 
   useEffect(() => {
     setTempOverflowCapacity(overflowCapacity || 0);
@@ -169,7 +177,9 @@ export const PropertyInspector: React.FC<PropertyInspectorProps> = ({
     if (!selectedElement) return;
     const currentPointers = getSlotNavPointers(selectedElement);
     const updated = currentPointers.map((p) =>
-      p.id === pointerId ? { ...p, targetLaneId: laneId ? laneId : null, curbX: null, curbY: null } : p,
+      p.id === pointerId
+        ? { ...p, targetLaneId: laneId ? laneId : null, curbX: null, curbY: null }
+        : p,
     );
     const updatedConnectedLaneIds = Array.from(
       new Set(updated.map((p) => p.targetLaneId).filter(Boolean)),
@@ -208,11 +218,7 @@ export const PropertyInspector: React.FC<PropertyInspectorProps> = ({
     setSettingsData(mergePropDefaults(propDefaults));
   }, [propDefaults]);
 
-  const handleUpdateSetting = (
-    key: DimensionPropKey,
-    field: 'width' | 'height',
-    value: number,
-  ) => {
+  const handleUpdateSetting = (key: DimensionPropKey, field: 'width' | 'height', value: number) => {
     setSettingsData((prev) => {
       const merged = mergePropDefaults(prev);
       const current = merged[key] as { width: number; height: number };
@@ -240,7 +246,7 @@ export const PropertyInspector: React.FC<PropertyInspectorProps> = ({
   // Sleek Collapsed Right Sidebar Rail
   if (isCollapsed && onToggleCollapse) {
     return (
-      <aside className="w-12 h-full max-h-full border-l border-border/80 bg-card/95 backdrop-blur-md flex flex-col items-center py-3 gap-3 shrink-0 z-20 select-none">
+      <aside className="w-12 h-full max-h-full liquid-glass-surface rounded-2xl flex flex-col items-center py-3 gap-3 shrink-0 z-20 select-none">
         <Button
           variant="ghost"
           size="icon"
@@ -265,9 +271,17 @@ export const PropertyInspector: React.FC<PropertyInspectorProps> = ({
             onInspectorTabChange?.('properties');
             onToggleCollapse();
           }}
-          title={selectedElement ? `Selected: ${selectedElement.label || selectedElement.elementType}` : 'Floor Overview & Statistics'}
+          title={
+            selectedElement
+              ? `Selected: ${selectedElement.label || selectedElement.elementType}`
+              : 'Floor Overview & Statistics'
+          }
         >
-          {selectedElement ? <Sliders className="h-4 w-4 text-primary" /> : <Layers className="h-4 w-4" />}
+          {selectedElement ? (
+            <Sliders className="h-4 w-4 text-primary" />
+          ) : (
+            <Layers className="h-4 w-4" />
+          )}
         </Button>
 
         {/* Quick Toggle: Prop Settings */}
@@ -326,7 +340,7 @@ export const PropertyInspector: React.FC<PropertyInspectorProps> = ({
   }
 
   return (
-    <aside className="w-72 sm:w-80 h-full max-h-full border-l border-border/80 bg-card/95 backdrop-blur-md flex flex-col shrink-0 text-foreground overflow-y-auto z-20 select-none">
+    <aside className="w-72 sm:w-80 h-full max-h-full liquid-glass-surface rounded-2xl flex flex-col shrink-0 text-foreground overflow-y-auto overflow-x-hidden z-20 select-none">
       {/* 1. TOP TAB SWITCHER: Properties/Overview vs Prop Settings vs Overflow */}
       <div className="flex items-center border-b border-border/70 bg-muted/40 p-1.5 shrink-0 gap-1">
         <button
@@ -425,7 +439,8 @@ export const PropertyInspector: React.FC<PropertyInspectorProps> = ({
               </h4>
             </div>
             <p className="text-[11px] text-slate-400 leading-relaxed">
-              Configure dynamic fallback bays for overstay conflicts & walk-ins. Overflow bays are frozen for online customer booking.
+              Configure dynamic fallback bays for overstay conflicts & walk-ins. Overflow bays are
+              frozen for online customer booking.
             </p>
           </div>
 
@@ -440,10 +455,7 @@ export const PropertyInspector: React.FC<PropertyInspectorProps> = ({
             <div className="flex items-center justify-between text-muted-foreground">
               <span>Regular Standard Bays:</span>
               <span className="font-mono font-bold text-foreground">
-                {Math.max(
-                  0,
-                  (totalLotSlots ?? floorStats.totalSlots) - (overflowSlotCount ?? 0),
-                )}{' '}
+                {Math.max(0, (totalLotSlots ?? floorStats.totalSlots) - (overflowSlotCount ?? 0))}{' '}
                 Bays
               </span>
             </div>
@@ -456,9 +468,7 @@ export const PropertyInspector: React.FC<PropertyInspectorProps> = ({
             </div>
             <div className="flex items-center justify-between text-muted-foreground border-t border-slate-700/40 pt-1.5">
               <span>Active Capacity Threshold:</span>
-              <span className="font-mono font-bold text-emerald-400">
-                {overflowCapacity ?? 0}
-              </span>
+              <span className="font-mono font-bold text-emerald-400">{overflowCapacity ?? 0}</span>
             </div>
           </div>
 
@@ -466,7 +476,10 @@ export const PropertyInspector: React.FC<PropertyInspectorProps> = ({
           <div className="rounded-lg border border-border/70 bg-muted/20 p-3 space-y-2.5">
             <Label className="text-xs font-semibold text-foreground flex items-center justify-between">
               <span>Capacity Threshold</span>
-              <Badge variant="outline" className="text-[10px] font-mono border-slate-600 text-slate-300">
+              <Badge
+                variant="outline"
+                className="text-[10px] font-mono border-slate-600 text-slate-300"
+              >
                 Max Allowed: {overflowSlotCount ?? 0}
               </Badge>
             </Label>
@@ -476,7 +489,9 @@ export const PropertyInspector: React.FC<PropertyInspectorProps> = ({
                 min={0}
                 max={totalLotSlots ?? floorStats.totalSlots}
                 value={tempOverflowCapacity}
-                onChange={(e) => setTempOverflowCapacity(Math.max(0, parseInt(e.target.value) || 0))}
+                onChange={(e) =>
+                  setTempOverflowCapacity(Math.max(0, parseInt(e.target.value) || 0))
+                }
                 className="w-full h-8 px-2.5 text-xs font-mono bg-muted/30 border border-border/60 rounded-md focus:outline-hidden focus:ring-1 focus:ring-slate-500"
                 placeholder="e.g. 5"
               />
@@ -500,7 +515,8 @@ export const PropertyInspector: React.FC<PropertyInspectorProps> = ({
               </Button>
             </div>
             <p className="text-[10px] text-muted-foreground leading-relaxed">
-              Controls how many overflow bays may be simultaneously allocated for overstay reassignments and security staff walk-ins. Set to 0 to disable overflow fallbacks.
+              Controls how many overflow bays may be simultaneously allocated for overstay
+              reassignments and security staff walk-ins. Set to 0 to disable overflow fallbacks.
             </p>
           </div>
 
@@ -511,13 +527,19 @@ export const PropertyInspector: React.FC<PropertyInspectorProps> = ({
                 Overflow Bays on {floorStats.floorName}
               </span>
               <Badge variant="secondary" className="font-mono text-[10px]">
-                {allElements.filter((el) => el.elementType === 'ParkingSlot' && el.isOverflow).length} Bays
+                {
+                  allElements.filter((el) => el.elementType === 'ParkingSlot' && el.isOverflow)
+                    .length
+                }{' '}
+                Bays
               </Badge>
             </div>
 
-            {allElements.filter((el) => el.elementType === 'ParkingSlot' && el.isOverflow).length === 0 ? (
+            {allElements.filter((el) => el.elementType === 'ParkingSlot' && el.isOverflow)
+              .length === 0 ? (
               <p className="text-[11px] text-muted-foreground italic py-1">
-                No bays on this floor are designated as overflow yet. Click any slot and check "Overflow / Extra Bay" in its properties.
+                No bays on this floor are designated as overflow yet. Click any slot and check
+                "Overflow / Extra Bay" in its properties.
               </p>
             ) : (
               <div className="space-y-1.5 max-h-36 overflow-y-auto pr-1">
@@ -537,13 +559,18 @@ export const PropertyInspector: React.FC<PropertyInspectorProps> = ({
                     >
                       <div className="flex items-center gap-2">
                         <span className="h-2 w-2 rounded-xs bg-slate-500/50 border border-slate-400" />
-                        <span className="font-mono font-bold">Bay {el.slotNumber || el.label || 'N/A'}</span>
+                        <span className="font-mono font-bold">
+                          Bay {el.slotNumber || el.label || 'N/A'}
+                        </span>
                       </div>
                       <div className="flex items-center gap-1.5">
                         <Badge className="bg-slate-800/80 text-slate-300 border-slate-600 text-[9px] py-0">
                           {el.supportedVehicleType || 'Universal'}
                         </Badge>
-                        <Badge variant="outline" className="font-mono text-[9px] py-0 text-muted-foreground">
+                        <Badge
+                          variant="outline"
+                          className="font-mono text-[9px] py-0 text-muted-foreground"
+                        >
                           Zone {el.zoneCode || 'A'}
                         </Badge>
                       </div>
@@ -561,21 +588,29 @@ export const PropertyInspector: React.FC<PropertyInspectorProps> = ({
             </p>
             <ul className="list-disc pl-4 space-y-1.5">
               <li>
-                <strong className="text-slate-300">Frozen for Online Customers:</strong> Overflow slots cannot be booked online. On the customer booking map, they appear frozen with transparent gray styling.
+                <strong className="text-slate-300">Frozen for Online Customers:</strong> Overflow
+                slots cannot be booked online. On the customer booking map, they appear frozen with
+                transparent gray styling.
               </li>
               <li>
-                <strong className="text-slate-300">Overstay Reassignment Rule:</strong> If Customer 1's bay is occupied by Customer 2 (overstay) upon arrival:
+                <strong className="text-slate-300">Overstay Reassignment Rule:</strong> If Customer
+                1's bay is occupied by Customer 2 (overstay) upon arrival:
                 <div className="mt-1 pl-2 border-l border-slate-700/80 space-y-0.5 text-[10px]">
                   <div>1. System checks for a free regular compatible slot.</div>
                   <div>2. If none, reassigns an available universal overflow slot.</div>
-                  <div>3. If none available, initiates an immediate 100% full refund with zero penalty.</div>
+                  <div>
+                    3. If none available, initiates an immediate 100% full refund with zero penalty.
+                  </div>
                 </div>
               </li>
               <li>
-                <strong className="text-slate-300">Security Walk-In Only:</strong> Security staff can book overflow slots when all regular bays are full.
+                <strong className="text-slate-300">Security Walk-In Only:</strong> Security staff
+                can book overflow slots when all regular bays are full.
               </li>
               <li>
-                <strong className="text-slate-300">Visual Styling:</strong> Rendered in transparent gray (<code className="text-slate-300">rgba(100, 116, 139, 0.22)</code>) across all 2D viewers.
+                <strong className="text-slate-300">Visual Styling:</strong> Rendered in transparent
+                gray (<code className="text-slate-300">rgba(100, 116, 139, 0.22)</code>) across all
+                2D viewers.
               </li>
             </ul>
           </div>
@@ -606,7 +641,8 @@ export const PropertyInspector: React.FC<PropertyInspectorProps> = ({
               )}
             </div>
             <p className="text-[11px] text-slate-300">
-              Adjust default Width × Height of props so every dragged item drops at your exact preferred scale.
+              Adjust default Width × Height of props so every dragged item drops at your exact
+              preferred scale.
             </p>
           </div>
 
@@ -618,9 +654,7 @@ export const PropertyInspector: React.FC<PropertyInspectorProps> = ({
                   <Sparkles className="h-4 w-4" />
                 </div>
                 <div>
-                  <h4 className="text-xs font-bold text-purple-200">
-                    Slot Smart Assister
-                  </h4>
+                  <h4 className="text-xs font-bold text-purple-200">Slot Smart Assister</h4>
                   <p className="text-[10px] text-purple-300/70">
                     Equal Spacing & Same-Line Alignment
                   </p>
@@ -646,7 +680,8 @@ export const PropertyInspector: React.FC<PropertyInspectorProps> = ({
               </label>
             </div>
             <p className="text-[11px] text-slate-300 leading-relaxed">
-              Assists in placing slots at equal distance between each other and automatically snaps them into the same line (top, center, bottom, left, right) with live dimension badges.
+              Assists in placing slots at equal distance between each other and automatically snaps
+              them into the same line (top, center, bottom, left, right) with live dimension badges.
             </p>
             <div className="flex items-center justify-between pt-1 border-t border-purple-500/20 text-[10px]">
               <span className="text-purple-300/80">Assister Status:</span>
@@ -769,7 +804,9 @@ export const PropertyInspector: React.FC<PropertyInspectorProps> = ({
                     />
                   </div>
                   <div className="flex items-end">
-                    <span className="text-[10px] text-muted-foreground pb-1">4-way docking hub</span>
+                    <span className="text-[10px] text-muted-foreground pb-1">
+                      4-way docking hub
+                    </span>
                   </div>
                 </div>
               </div>
@@ -954,8 +991,12 @@ export const PropertyInspector: React.FC<PropertyInspectorProps> = ({
                 <div className="flex items-center justify-between text-xs">
                   <span className="font-semibold text-foreground">Lift & Staircase Core Area</span>
                   <span className="text-[10px] font-mono text-muted-foreground">
-                    {settingsData.liftStaircase?.width ?? DEFAULT_PROP_DIMENSIONS.liftStaircase.width} ×{' '}
-                    {settingsData.liftStaircase?.height ?? DEFAULT_PROP_DIMENSIONS.liftStaircase.height} px
+                    {settingsData.liftStaircase?.width ??
+                      DEFAULT_PROP_DIMENSIONS.liftStaircase.width}{' '}
+                    ×{' '}
+                    {settingsData.liftStaircase?.height ??
+                      DEFAULT_PROP_DIMENSIONS.liftStaircase.height}{' '}
+                    px
                   </span>
                 </div>
                 <div className="grid grid-cols-2 gap-2">
@@ -964,7 +1005,10 @@ export const PropertyInspector: React.FC<PropertyInspectorProps> = ({
                     <NumericInput
                       min={80}
                       max={300}
-                      value={settingsData.liftStaircase?.width ?? DEFAULT_PROP_DIMENSIONS.liftStaircase.width}
+                      value={
+                        settingsData.liftStaircase?.width ??
+                        DEFAULT_PROP_DIMENSIONS.liftStaircase.width
+                      }
                       onChangeValue={(val) => handleUpdateSetting('liftStaircase', 'width', val)}
                       className="h-7 text-xs font-mono bg-muted/30"
                     />
@@ -974,7 +1018,10 @@ export const PropertyInspector: React.FC<PropertyInspectorProps> = ({
                     <NumericInput
                       min={50}
                       max={200}
-                      value={settingsData.liftStaircase?.height ?? DEFAULT_PROP_DIMENSIONS.liftStaircase.height}
+                      value={
+                        settingsData.liftStaircase?.height ??
+                        DEFAULT_PROP_DIMENSIONS.liftStaircase.height
+                      }
                       onChangeValue={(val) => handleUpdateSetting('liftStaircase', 'height', val)}
                       className="h-7 text-xs font-mono bg-muted/30"
                     />
@@ -1010,7 +1057,9 @@ export const PropertyInspector: React.FC<PropertyInspectorProps> = ({
                     <NumericInput
                       min={50}
                       max={200}
-                      value={settingsData.staircase?.width ?? DEFAULT_PROP_DIMENSIONS.staircase.width}
+                      value={
+                        settingsData.staircase?.width ?? DEFAULT_PROP_DIMENSIONS.staircase.width
+                      }
                       onChangeValue={(val) => handleUpdateSetting('staircase', 'width', val)}
                       className="h-7 text-xs font-mono bg-muted/30"
                     />
@@ -1018,7 +1067,9 @@ export const PropertyInspector: React.FC<PropertyInspectorProps> = ({
                     <NumericInput
                       min={40}
                       max={150}
-                      value={settingsData.staircase?.height ?? DEFAULT_PROP_DIMENSIONS.staircase.height}
+                      value={
+                        settingsData.staircase?.height ?? DEFAULT_PROP_DIMENSIONS.staircase.height
+                      }
                       onChangeValue={(val) => handleUpdateSetting('staircase', 'height', val)}
                       className="h-7 text-xs font-mono bg-muted/30"
                     />
@@ -1028,12 +1079,17 @@ export const PropertyInspector: React.FC<PropertyInspectorProps> = ({
 
               {/* Building & Complex Entrance */}
               <div className="pt-1 border-t border-border/40">
-                <Label className="text-[9px] text-muted-foreground">Complex Entrance W×H (Mall / Hospital)</Label>
+                <Label className="text-[9px] text-muted-foreground">
+                  Complex Entrance W×H (Mall / Hospital)
+                </Label>
                 <div className="flex items-center gap-1 mt-1">
                   <NumericInput
                     min={60}
                     max={300}
-                    value={settingsData.buildingEntrance?.width ?? DEFAULT_PROP_DIMENSIONS.buildingEntrance.width}
+                    value={
+                      settingsData.buildingEntrance?.width ??
+                      DEFAULT_PROP_DIMENSIONS.buildingEntrance.width
+                    }
                     onChangeValue={(val) => handleUpdateSetting('buildingEntrance', 'width', val)}
                     className="h-7 text-xs font-mono bg-muted/30"
                   />
@@ -1041,7 +1097,10 @@ export const PropertyInspector: React.FC<PropertyInspectorProps> = ({
                   <NumericInput
                     min={30}
                     max={150}
-                    value={settingsData.buildingEntrance?.height ?? DEFAULT_PROP_DIMENSIONS.buildingEntrance.height}
+                    value={
+                      settingsData.buildingEntrance?.height ??
+                      DEFAULT_PROP_DIMENSIONS.buildingEntrance.height
+                    }
                     onChangeValue={(val) => handleUpdateSetting('buildingEntrance', 'height', val)}
                     className="h-7 text-xs font-mono bg-muted/30"
                   />
@@ -1059,7 +1118,8 @@ export const PropertyInspector: React.FC<PropertyInspectorProps> = ({
                   className="rounded border-border/80 text-cyan-500 focus:ring-cyan-500 cursor-pointer"
                 />
                 <span className="text-[11px] text-foreground">
-                  Also update all <strong className="text-cyan-400">{placedElementsCount}</strong> existing canvas elements
+                  Also update all <strong className="text-cyan-400">{placedElementsCount}</strong>{' '}
+                  existing canvas elements
                 </span>
               </label>
             )}
@@ -1142,7 +1202,8 @@ export const PropertyInspector: React.FC<PropertyInspectorProps> = ({
               </Badge>
             </div>
             <p className="text-[11px] text-muted-foreground">
-              Capacity: <strong className="text-slate-200">{overflowCapacity ?? 0}</strong> • Frozen for online customers.
+              Capacity: <strong className="text-slate-200">{overflowCapacity ?? 0}</strong> • Frozen
+              for online customers.
             </p>
             <Button
               size="sm"
@@ -1154,6 +1215,65 @@ export const PropertyInspector: React.FC<PropertyInspectorProps> = ({
               Configure Overflow Bays & Rules
             </Button>
           </div>
+
+          {/* Auto Keeper: Automatic Slot & Aisle Arranger */}
+          {onRunAutoKeeper && (
+            <div className="rounded-lg border border-emerald-500/35 bg-emerald-950/20 p-3 space-y-2.5 text-xs">
+              <div className="flex items-center justify-between">
+                <span className="font-bold text-emerald-300 flex items-center gap-1.5 uppercase tracking-wider text-[11px]">
+                  <Sparkles className="h-3.5 w-3.5 text-emerald-400" />
+                  Auto Keeper
+                </span>
+                <Badge
+                  variant="outline"
+                  className="text-[10px] font-mono border-emerald-500/40 text-emerald-300 bg-emerald-500/10"
+                >
+                  {unplacedSlotsCount > 0 ? `${unplacedSlotsCount} Unplaced` : 'All Placed'}
+                </Badge>
+              </div>
+              <p className="text-[11px] text-muted-foreground leading-relaxed">
+                Automatically places and aligns parking slots into clean rows with driving aisles,
+                entry/exit gates, and lane pointers.
+              </p>
+              <div className="space-y-1.5 pt-0.5">
+                <label className="flex items-center gap-2 text-[11px] text-foreground/90 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={autoKeeperLanes}
+                    onChange={(e) => setAutoKeeperLanes(e.target.checked)}
+                    className="rounded border-border/80 text-emerald-500 focus:ring-emerald-500 cursor-pointer"
+                  />
+                  <span>Add driving aisles &amp; entry/exit gates</span>
+                </label>
+                <label className="flex items-center gap-2 text-[11px] text-foreground/90 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={autoKeeperReset}
+                    onChange={(e) => setAutoKeeperReset(e.target.checked)}
+                    className="rounded border-border/80 text-emerald-500 focus:ring-emerald-500 cursor-pointer"
+                  />
+                  <span>Re-arrange already placed slots</span>
+                </label>
+              </div>
+              <Button
+                type="button"
+                size="sm"
+                disabled={unplacedSlotsCount === 0 && !autoKeeperReset}
+                onClick={() =>
+                  onRunAutoKeeper({
+                    includeLanesAndGates: autoKeeperLanes,
+                    resetExisting: autoKeeperReset,
+                  })
+                }
+                className="w-full h-8 text-xs font-semibold gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white cursor-pointer"
+              >
+                <Sparkles className="h-3.5 w-3.5" />
+                <span>
+                  {autoKeeperReset ? 'Re-Arrange Floor with Auto Keeper' : 'Run Auto Keeper'}
+                </span>
+              </Button>
+            </div>
+          )}
 
           {/* Facility Boundary & Canvas Dimensions (Synced across all floors, master controlled from Ground Floor) */}
           {canvasConfig && (
@@ -1232,13 +1352,17 @@ export const PropertyInspector: React.FC<PropertyInspectorProps> = ({
                 <GitFork className="h-3 w-3" />
                 <span>Driving Lane Network</span>
               </span>
-              <Badge variant="outline" className="text-[9px] font-mono border-cyan-500/30 text-cyan-300 bg-cyan-900/30">
+              <Badge
+                variant="outline"
+                className="text-[9px] font-mono border-cyan-500/30 text-cyan-300 bg-cyan-900/30"
+              >
                 {lanesCount || 0} Lanes
               </Badge>
             </div>
 
             <p className="text-[10px] text-slate-300 leading-relaxed">
-              Copy the complete driving lane network from this floor to replicate across upper floors.
+              Copy the complete driving lane network from this floor to replicate across upper
+              floors.
             </p>
 
             <div className="grid grid-cols-2 gap-2 pt-1">
@@ -1303,7 +1427,9 @@ export const PropertyInspector: React.FC<PropertyInspectorProps> = ({
                 ) : (
                   <AlertTriangle className="h-3.5 w-3.5 text-amber-500 shrink-0" />
                 )}
-                <span className={floorStats.entrancesCount > 0 ? 'text-foreground' : 'text-amber-500'}>
+                <span
+                  className={floorStats.entrancesCount > 0 ? 'text-foreground' : 'text-amber-500'}
+                >
                   At least 1 Entrance Gate
                 </span>
               </div>
@@ -1325,7 +1451,9 @@ export const PropertyInspector: React.FC<PropertyInspectorProps> = ({
                 ) : (
                   <AlertTriangle className="h-3.5 w-3.5 text-amber-500 shrink-0" />
                 )}
-                <span className={floorStats.unplacedSlots === 0 ? 'text-foreground' : 'text-amber-500'}>
+                <span
+                  className={floorStats.unplacedSlots === 0 ? 'text-foreground' : 'text-amber-500'}
+                >
                   All {floorStats.totalSlots} official slots mapped
                 </span>
               </div>
@@ -1340,7 +1468,9 @@ export const PropertyInspector: React.FC<PropertyInspectorProps> = ({
             <ul className="space-y-1 text-[11px] list-disc pl-4">
               <li>Click any element on canvas to inspect & edit.</li>
               <li>Drag unplaced slots from left toolbox to place.</li>
-              <li>Use the <strong>Prop Settings</strong> tab to customize default sizes.</li>
+              <li>
+                Use the <strong>Prop Settings</strong> tab to customize default sizes.
+              </li>
               <li>Rotate elements using the rotate button or properties panel.</li>
             </ul>
           </div>
@@ -1369,7 +1499,10 @@ export const PropertyInspector: React.FC<PropertyInspectorProps> = ({
 
           {/* Element Type Badge */}
           <div className="flex items-center justify-between">
-            <Badge variant="outline" className="text-xs font-bold px-2 py-0.5 border-primary/40 text-primary">
+            <Badge
+              variant="outline"
+              className="text-xs font-bold px-2 py-0.5 border-primary/40 text-primary"
+            >
               {selectedElement.elementType}
             </Badge>
             <span className="text-[10px] font-mono text-muted-foreground">
@@ -1417,7 +1550,9 @@ export const PropertyInspector: React.FC<PropertyInspectorProps> = ({
           )}
 
           {/* Vertical Shaft / Multi-Storey Structural Properties (Lift, Staircase, Pillar/Column) */}
-          {['Lift', 'Staircase', 'LiftStaircase', 'Pillar'].includes(selectedElement.elementType) && (
+          {['Lift', 'Staircase', 'LiftStaircase', 'Pillar'].includes(
+            selectedElement.elementType,
+          ) && (
             <div className="rounded-lg border border-sky-500/30 bg-sky-950/20 p-3 space-y-2.5 text-xs">
               <div className="flex items-center justify-between border-b border-sky-500/20 pb-2">
                 <div className="flex items-center gap-1.5 text-sky-300 font-bold">
@@ -1440,7 +1575,10 @@ export const PropertyInspector: React.FC<PropertyInspectorProps> = ({
                           : 'Lift & Staircase Core'}
                   </span>
                 </div>
-                <Badge variant="outline" className="text-[9px] font-mono border-sky-500/40 text-sky-300">
+                <Badge
+                  variant="outline"
+                  className="text-[9px] font-mono border-sky-500/40 text-sky-300"
+                >
                   {selectedElement.elementType === 'Pillar' ? 'Structural Column' : 'Shaft Core'}
                 </Badge>
               </div>
@@ -1450,7 +1588,10 @@ export const PropertyInspector: React.FC<PropertyInspectorProps> = ({
                 <label className="flex items-start gap-2 cursor-pointer">
                   <input
                     type="checkbox"
-                    checked={selectedElement.occupiesAllFloors !== false && selectedElement.syncAcrossAllFloors !== false}
+                    checked={
+                      selectedElement.occupiesAllFloors !== false &&
+                      selectedElement.syncAcrossAllFloors !== false
+                    }
                     onChange={(e) => {
                       onUpdateElement({
                         occupiesAllFloors: e.target.checked,
@@ -1470,7 +1611,9 @@ export const PropertyInspector: React.FC<PropertyInspectorProps> = ({
                       Occupies All Floors (Continuous Structural Sync)
                     </span>
                     <span className="text-[10px] text-muted-foreground block leading-tight">
-                      Pre-sets and locks identical spatial footprint (position & size) on every floor. Moving or removing it here updates or removes it across all floors. (Walls remain floor-specific).
+                      Pre-sets and locks identical spatial footprint (position & size) on every
+                      floor. Moving or removing it here updates or removes it across all floors.
+                      (Walls remain floor-specific).
                     </span>
                   </div>
                 </label>
@@ -1486,14 +1629,19 @@ export const PropertyInspector: React.FC<PropertyInspectorProps> = ({
                   <Building2 className="h-4 w-4" />
                   <span>Complex / Building Portal</span>
                 </div>
-                <Badge variant="outline" className="text-[9px] font-mono border-purple-500/40 text-purple-300">
+                <Badge
+                  variant="outline"
+                  className="text-[9px] font-mono border-purple-500/40 text-purple-300"
+                >
                   Pedestrian Access
                 </Badge>
               </div>
 
               <div className="space-y-2">
                 <div>
-                  <Label className="text-[10px] text-muted-foreground">Connected Facility Type</Label>
+                  <Label className="text-[10px] text-muted-foreground">
+                    Connected Facility Type
+                  </Label>
                   <select
                     value={selectedElement.buildingType || 'Mall'}
                     onChange={(e) => onUpdateElement({ buildingType: e.target.value })}
@@ -1603,7 +1751,9 @@ export const PropertyInspector: React.FC<PropertyInspectorProps> = ({
                   max="360"
                   step="1"
                   value={Math.round(selectedElement.rotation || 0)}
-                  onChange={(e) => onRotateElement(selectedElement.elementId, Number(e.target.value), false)}
+                  onChange={(e) =>
+                    onRotateElement(selectedElement.elementId, Number(e.target.value), false)
+                  }
                   className="w-full h-1.5 bg-muted rounded-lg appearance-none cursor-pointer accent-cyan-500"
                 />
                 <div className="flex justify-between text-[8px] font-mono text-muted-foreground px-0.5">
@@ -1617,7 +1767,9 @@ export const PropertyInspector: React.FC<PropertyInspectorProps> = ({
 
               {/* Standard Angle Presets */}
               <div className="space-y-1">
-                <span className="text-[9px] text-muted-foreground font-medium">Standard Angles:</span>
+                <span className="text-[9px] text-muted-foreground font-medium">
+                  Standard Angles:
+                </span>
                 <div className="grid grid-cols-4 gap-1">
                   {[
                     { label: '0°', angle: 0 },
@@ -1636,7 +1788,9 @@ export const PropertyInspector: React.FC<PropertyInspectorProps> = ({
                         type="button"
                         variant={isActive ? 'default' : 'outline'}
                         size="sm"
-                        onClick={() => onRotateElement(selectedElement.elementId, preset.angle, false)}
+                        onClick={() =>
+                          onRotateElement(selectedElement.elementId, preset.angle, false)
+                        }
                         className={cn(
                           'h-6 text-[10px] font-mono px-1 py-0 cursor-pointer',
                           isActive
@@ -1779,7 +1933,23 @@ export const PropertyInspector: React.FC<PropertyInspectorProps> = ({
             )}
 
             <p className="text-[9px] text-muted-foreground leading-relaxed">
-              Tip: Press <kbd className="px-1 py-0.5 rounded bg-muted/60 border border-border/60 font-mono font-bold">Ctrl+C</kbd> / <kbd className="px-1 py-0.5 rounded bg-muted/60 border border-border/60 font-mono font-bold">Ctrl+V</kbd> to duplicate. Use <kbd className="px-1 py-0.5 rounded bg-muted/60 border border-border/60 font-mono font-bold">Arrow Keys</kbd> to nudge by 0.1px (<kbd className="px-1 py-0.5 rounded bg-muted/60 border border-border/60 font-mono font-bold">Shift+Arrow</kbd> for 1px). On canvas, click the angle pill to cycle standard angles!
+              Tip: Press{' '}
+              <kbd className="px-1 py-0.5 rounded bg-muted/60 border border-border/60 font-mono font-bold">
+                Ctrl+C
+              </kbd>{' '}
+              /{' '}
+              <kbd className="px-1 py-0.5 rounded bg-muted/60 border border-border/60 font-mono font-bold">
+                Ctrl+V
+              </kbd>{' '}
+              to duplicate. Use{' '}
+              <kbd className="px-1 py-0.5 rounded bg-muted/60 border border-border/60 font-mono font-bold">
+                Arrow Keys
+              </kbd>{' '}
+              to nudge by 0.1px (
+              <kbd className="px-1 py-0.5 rounded bg-muted/60 border border-border/60 font-mono font-bold">
+                Shift+Arrow
+              </kbd>{' '}
+              for 1px). On canvas, click the angle pill to cycle standard angles!
             </p>
           </div>
 
@@ -1885,7 +2055,10 @@ export const PropertyInspector: React.FC<PropertyInspectorProps> = ({
                           {targetLane ? (
                             <div className="flex items-center justify-between pt-0.5">
                               <p className="text-[10px] text-slate-300 leading-tight">
-                                Navigating via <strong className="text-cyan-300">{targetLane.label || 'Roadway'}</strong>
+                                Navigating via{' '}
+                                <strong className="text-cyan-300">
+                                  {targetLane.label || 'Roadway'}
+                                </strong>
                               </p>
                               <Button
                                 type="button"
@@ -1899,7 +2072,8 @@ export const PropertyInspector: React.FC<PropertyInspectorProps> = ({
                             </div>
                           ) : (
                             <p className="text-[10px] text-amber-200/80 leading-relaxed">
-                              Drag the glowing <strong className="text-amber-300">➤ NAV</strong> pointer on the canvas onto any driving lane, or select a lane above.
+                              Drag the glowing <strong className="text-amber-300">➤ NAV</strong>{' '}
+                              pointer on the canvas onto any driving lane, or select a lane above.
                             </p>
                           )}
                         </div>
@@ -1932,9 +2106,15 @@ export const PropertyInspector: React.FC<PropertyInspectorProps> = ({
                     <div className="p-2 rounded-md border border-emerald-500/30 bg-emerald-950/20 flex items-center justify-between text-xs">
                       <div className="flex items-center gap-1.5 text-emerald-300 text-[11px] font-medium">
                         <Navigation className="h-3.5 w-3.5 text-emerald-400" />
-                        <span>Servicing {connectedSlots.length} Parking Bay{connectedSlots.length > 1 ? 's' : ''}</span>
+                        <span>
+                          Servicing {connectedSlots.length} Parking Bay
+                          {connectedSlots.length > 1 ? 's' : ''}
+                        </span>
                       </div>
-                      <Badge variant="outline" className="text-[9px] px-1.5 py-0 text-emerald-400 border-emerald-500/40">
+                      <Badge
+                        variant="outline"
+                        className="text-[9px] px-1.5 py-0 text-emerald-400 border-emerald-500/40"
+                      >
                         Nav-Ready
                       </Badge>
                     </div>
@@ -1961,16 +2141,16 @@ export const PropertyInspector: React.FC<PropertyInspectorProps> = ({
                 <div className="space-y-1.5 pt-2">
                   <span className="text-[10px] font-bold uppercase tracking-wider text-primary block">
                     {selectedElement.label?.includes('Square') ||
-                      selectedElement.label?.includes('Connector') ||
-                      selectedElement.label?.includes('Hub') ||
-                      Math.abs(selectedElement.width - selectedElement.height) <= 30
+                    selectedElement.label?.includes('Connector') ||
+                    selectedElement.label?.includes('Hub') ||
+                    Math.abs(selectedElement.width - selectedElement.height) <= 30
                       ? '✛ 4-Way Hub: Branch Next Lanes'
                       : 'Quick Connect Next Lane'}
                   </span>
                   {selectedElement.label?.includes('Square') ||
-                    selectedElement.label?.includes('Connector') ||
-                    selectedElement.label?.includes('Hub') ||
-                    Math.abs(selectedElement.width - selectedElement.height) <= 30 ? (
+                  selectedElement.label?.includes('Connector') ||
+                  selectedElement.label?.includes('Hub') ||
+                  Math.abs(selectedElement.width - selectedElement.height) <= 30 ? (
                     <div className="grid grid-cols-2 gap-1.5">
                       <Button
                         type="button"
@@ -2055,13 +2235,17 @@ export const PropertyInspector: React.FC<PropertyInspectorProps> = ({
           )}
 
           {/* Ramp / Level Connection Properties (Ramp and RampPortal) */}
-          {(selectedElement.elementType === 'Ramp' || selectedElement.elementType === 'RampPortal') && (
+          {(selectedElement.elementType === 'Ramp' ||
+            selectedElement.elementType === 'RampPortal') && (
             <div className="space-y-3 border-t border-border/60 pt-3">
               <div className="flex items-center justify-between">
                 <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground block">
                   Multi-Level Ramp Synchronization
                 </span>
-                <Badge variant="outline" className="text-[9px] font-mono border-emerald-500/40 text-emerald-400">
+                <Badge
+                  variant="outline"
+                  className="text-[9px] font-mono border-emerald-500/40 text-emerald-400"
+                >
                   Floor Connector
                 </Badge>
               </div>
@@ -2145,8 +2329,12 @@ export const PropertyInspector: React.FC<PropertyInspectorProps> = ({
                       Auto-Place Matching Ramp / Portal on Connected Floor
                     </span>
                     <span className="text-[10px] text-muted-foreground block leading-tight">
-                      When saving, automatically places or updates the counterpart element of the exact same size{' '}
-                      <strong className="text-foreground">({selectedElement.width}×{selectedElement.height} px)</strong> at the exact same location on the other level.
+                      When saving, automatically places or updates the counterpart element of the
+                      exact same size{' '}
+                      <strong className="text-foreground">
+                        ({selectedElement.width}×{selectedElement.height} px)
+                      </strong>{' '}
+                      at the exact same location on the other level.
                     </span>
                   </div>
                 </label>
@@ -2162,7 +2350,10 @@ export const PropertyInspector: React.FC<PropertyInspectorProps> = ({
                 <span>Connected Props ({connectedProps.length})</span>
               </span>
               {connectedProps.length > 0 && (
-                <Badge variant="outline" className="text-[9px] px-1.5 py-0 text-cyan-400 border-cyan-500/40 bg-cyan-950/30">
+                <Badge
+                  variant="outline"
+                  className="text-[9px] px-1.5 py-0 text-cyan-400 border-cyan-500/40 bg-cyan-950/30"
+                >
                   Coupled
                 </Badge>
               )}
@@ -2171,7 +2362,8 @@ export const PropertyInspector: React.FC<PropertyInspectorProps> = ({
             {connectedProps.length === 0 ? (
               <div className="p-2 rounded-md bg-muted/20 border border-dashed border-border/60 text-center">
                 <p className="text-[10px] text-muted-foreground">
-                  No directly connected props yet. Stretch or drag this prop near another element to couple automatically.
+                  No directly connected props yet. Stretch or drag this prop near another element to
+                  couple automatically.
                 </p>
               </div>
             ) : (

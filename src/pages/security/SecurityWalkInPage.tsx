@@ -101,7 +101,9 @@ export const SecurityWalkInPage: React.FC = () => {
   // Slot Selection Mode
   const [slotSelectionMode, setSlotSelectionMode] = useState<'AUTO' | 'MANUAL'>('AUTO');
   const [selectedSlotId, setSelectedSlotId] = useState<string>('');
-  const [availableSlotsData, setAvailableSlotsData] = useState<WalkInAvailableSlotsResult | null>(null);
+  const [availableSlotsData, setAvailableSlotsData] = useState<WalkInAvailableSlotsResult | null>(
+    null,
+  );
   const [isLoadingSlots, setIsLoadingSlots] = useState<boolean>(false);
 
   // Tariff State
@@ -138,7 +140,7 @@ export const SecurityWalkInPage: React.FC = () => {
   const activeFacility = facilities.find((f) => f.parkingLotId === selectedLotId);
   const isEvAvailable = Boolean(
     activeFacility &&
-    ((activeFacility.totalEvSlots ?? 0) > 0 || activeFacility.amenities?.includes('EV Charging'))
+    ((activeFacility.totalEvSlots ?? 0) > 0 || activeFacility.amenities?.includes('EV Charging')),
   );
 
   useEffect(() => {
@@ -160,7 +162,8 @@ export const SecurityWalkInPage: React.FC = () => {
     const start = new Date(val);
     const end = new Date(exitTime);
     if (!isNaN(start.getTime()) && !isNaN(end.getTime()) && end.getTime() > start.getTime()) {
-      const diffHours = Math.round(((end.getTime() - start.getTime()) / (1000 * 60 * 60)) * 10) / 10;
+      const diffHours =
+        Math.round(((end.getTime() - start.getTime()) / (1000 * 60 * 60)) * 10) / 10;
       setDurationHours(Math.max(0.5, diffHours));
     } else if (!isNaN(start.getTime())) {
       const newEnd = new Date(start.getTime() + durationHours * 60 * 60 * 1000);
@@ -173,7 +176,8 @@ export const SecurityWalkInPage: React.FC = () => {
     const start = new Date(entryTime);
     const end = new Date(val);
     if (!isNaN(start.getTime()) && !isNaN(end.getTime()) && end.getTime() > start.getTime()) {
-      const diffHours = Math.round(((end.getTime() - start.getTime()) / (1000 * 60 * 60)) * 10) / 10;
+      const diffHours =
+        Math.round(((end.getTime() - start.getTime()) / (1000 * 60 * 60)) * 10) / 10;
       setDurationHours(Math.max(0.5, diffHours));
     }
   };
@@ -261,7 +265,16 @@ export const SecurityWalkInPage: React.FC = () => {
       fetchAvailableSlots();
       setCashConfirmed(false);
     }
-  }, [selectedLotId, vehicleType, durationHours, entryTime, exitTime, isLoadingFacilities, fetchTariff, fetchAvailableSlots]);
+  }, [
+    selectedLotId,
+    vehicleType,
+    durationHours,
+    entryTime,
+    exitTime,
+    isLoadingFacilities,
+    fetchTariff,
+    fetchAvailableSlots,
+  ]);
 
   // Handle Facility Change
   const handleFacilityChange = (lotId: string) => {
@@ -332,7 +345,9 @@ export const SecurityWalkInPage: React.FC = () => {
       });
 
       setConfirmedBooking(res);
-      toast.success(`Booking ${res.booking.bookingReference} confirmed! Bay ${res.slot.slotNumber} reserved.`);
+      toast.success(
+        `Booking ${res.booking.bookingReference} confirmed! Bay ${res.slot.slotNumber} reserved.`,
+      );
     } catch (err: unknown) {
       const msg =
         (err as any)?.response?.data?.message ||
@@ -793,7 +808,9 @@ export const SecurityWalkInPage: React.FC = () => {
         toast.error(q.reason || 'This walk-in booking cannot be extended.');
       }
     } catch (err: any) {
-      toast.error(err?.response?.data?.message || err.message || 'Failed to calculate extension quote.');
+      toast.error(
+        err?.response?.data?.message || err.message || 'Failed to calculate extension quote.',
+      );
       setExtQuote(null);
     } finally {
       setIsLoadingExtQuote(false);
@@ -832,7 +849,9 @@ export const SecurityWalkInPage: React.FC = () => {
       setExtResult(res);
       toast.success(res.message || 'Walk-in extension completed successfully!');
     } catch (err: any) {
-      toast.error(err?.response?.data?.message || err.message || 'Failed to extend walk-in booking.');
+      toast.error(
+        err?.response?.data?.message || err.message || 'Failed to extend walk-in booking.',
+      );
     } finally {
       setIsSubmittingExt(false);
     }
@@ -851,12 +870,16 @@ export const SecurityWalkInPage: React.FC = () => {
               <h1 className="text-2xl font-bold tracking-tight text-foreground">
                 Walk-in Driver Registration
               </h1>
-              <Badge variant="outline" className="border-amber-500/30 bg-amber-500/10 text-amber-500 text-xs font-semibold">
+              <Badge
+                variant="outline"
+                className="border-amber-500/30 bg-amber-500/10 text-amber-500 text-xs font-semibold"
+              >
                 Cash Desk
               </Badge>
             </div>
             <p className="text-xs text-muted-foreground mt-0.5">
-              On-site driver registration, mandatory cash-first collection, automated bay allocation, and thermal pass generation.
+              On-site driver registration, mandatory cash-first collection, automated bay
+              allocation, and thermal pass generation.
             </p>
           </div>
         </div>
@@ -942,601 +965,703 @@ export const SecurityWalkInPage: React.FC = () => {
         <>
           {/* 2. SUCCESS CONFIRMATION & RECEIPT VIEW */}
           {confirmedBooking ? (
-        <div className="space-y-6">
-          <Card className="border-emerald-500/40 bg-emerald-500/10 shadow-lg overflow-hidden">
-            <CardContent className="p-6 sm:p-8">
-              <div className="flex flex-col md:flex-row items-center md:items-start justify-between gap-6">
-                <div className="flex items-start gap-4">
-                  <div className="w-14 h-14 rounded-2xl bg-emerald-500 text-white flex items-center justify-center shrink-0 shadow-md">
-                    <CheckCircle2 className="w-8 h-8" />
-                  </div>
-                  <div className="space-y-1 text-center md:text-left">
-                    <div className="flex flex-wrap items-center justify-center md:justify-start gap-2">
-                      <Badge className="bg-emerald-600 text-white font-bold text-xs uppercase px-2.5 py-0.5">
-                        Walk-in Booked & Bay Reserved
-                      </Badge>
-                      <Badge variant="outline" className="border-emerald-500/30 text-emerald-600 dark:text-emerald-400 font-mono text-xs">
-                        {confirmedBooking.receiptNumber}
-                      </Badge>
-                    </div>
-                    <h2 className="text-2xl font-black text-foreground tracking-tight">
-                      Bay {confirmedBooking.slot.slotNumber} Reserved &bull; {confirmedBooking.vehicle.vehicleNumber}
-                    </h2>
-                    <p className="text-xs text-muted-foreground">
-                      Physical cash payment of <strong className="text-foreground font-bold">₹{confirmedBooking.payment.amount}</strong> was confirmed. Customer must scan the QR at the entry gate, then at the bay barrier to occupy the bay.
-                    </p>
-                  </div>
-                </div>
-
-                {/* Action Buttons */}
-                <div className="flex items-center gap-2 shrink-0">
-                  <Button onClick={handlePrintReceipt} variant="outline" size="sm" className="gap-2 text-xs h-9">
-                    <Printer className="w-4 h-4" />
-                    <span>Print Receipt</span>
-                  </Button>
-                  <Button onClick={handlePrintReceipt} variant="outline" size="sm" className="gap-2 text-xs h-9">
-                    <Download className="w-4 h-4" />
-                    <span>Download PDF</span>
-                  </Button>
-                  <Button
-                    onClick={handleResetForm}
-                    size="sm"
-                    className="gap-2 text-xs h-9 bg-primary text-primary-foreground font-bold shadow-sm"
-                  >
-                    <PlusCircle className="w-4 h-4" />
-                    <span>Register Another Walk-in</span>
-                  </Button>
-                </div>
-              </div>
-
-              {/* Printable Ticket Card */}
-              <div id="printable-receipt" className="mt-8 grid grid-cols-1 md:grid-cols-3 gap-6 p-6 rounded-2xl bg-card border border-border/80 shadow-inner">
-                {/* QR Pass Column */}
-                <div className="flex flex-col items-center justify-center p-4 bg-muted/20 rounded-xl border border-border/60 text-center">
-                  <img
-                    src={confirmedBooking.qrCodeDataUrl}
-                    alt="Booking QR Pass"
-                    className="w-48 h-48 rounded-lg shadow-sm border border-border/80 bg-white p-2"
-                  />
-                  <div className="mt-3 font-mono font-bold text-xs text-foreground tracking-wide">
-                    {confirmedBooking.booking.bookingReference}
-                  </div>
-                  <p className="text-[11px] text-muted-foreground mt-0.5">
-                    Present this QR pass at the exit barrier upon departure
-                  </p>
-                </div>
-
-                {/* Bay & Facility Column */}
-                <div className="space-y-4">
-                  <div className="p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-center">
-                    <div className="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 uppercase tracking-wider">
-                      Allocated Parking Bay
-                    </div>
-                    <div className="text-3xl font-black text-emerald-600 dark:text-emerald-400 mt-1">
-                      {confirmedBooking.slot.slotNumber}
-                    </div>
-                    <div className="text-xs text-muted-foreground mt-1">
-                      {confirmedBooking.slot.floorName} &bull; Zone {confirmedBooking.slot.zoneCode}
-                    </div>
-                  </div>
-
-                  <div className="p-3.5 rounded-xl bg-muted/30 border border-border/60 space-y-2 text-xs">
-                    <div className="flex justify-between items-center text-muted-foreground">
-                      <span>Facility:</span>
-                      <strong className="text-foreground">{confirmedBooking.parkingLot.parkingName}</strong>
-                    </div>
-                    <div className="flex justify-between items-center text-muted-foreground">
-                      <span>Customer:</span>
-                      <strong className="text-foreground">{confirmedBooking.customer.fullName}</strong>
-                    </div>
-                    <div className="flex justify-between items-center text-muted-foreground">
-                      <span>Mobile:</span>
-                      <strong className="text-foreground font-mono">{confirmedBooking.customer.mobileNumber}</strong>
-                    </div>
-                    <div className="flex justify-between items-center text-muted-foreground">
-                      <span>Vehicle:</span>
-                      <strong className="text-foreground font-mono">{confirmedBooking.vehicle.vehicleNumber} ({confirmedBooking.vehicle.vehicleType})</strong>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Timing & Payment Column */}
-                <div className="space-y-4">
-                  <div className="p-4 rounded-xl bg-muted/30 border border-border/60 space-y-3 text-xs">
-                    <div className="flex justify-between items-center border-b border-border/60 pb-2">
-                      <span className="text-muted-foreground">Cash Paid:</span>
-                      <strong className="text-lg font-black text-emerald-500">₹{confirmedBooking.payment.amount}</strong>
-                    </div>
-                    <div className="flex justify-between items-center text-muted-foreground">
-                      <span>Duration:</span>
-                      <strong className="text-foreground">{confirmedBooking.booking.durationHours} Hours</strong>
-                    </div>
-                    <div className="flex justify-between items-center text-muted-foreground">
-                      <span>Entry Time:</span>
-                      <strong className="text-foreground">
-                        {new Date(confirmedBooking.booking.scheduledEntryTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                      </strong>
-                    </div>
-                    <div className="flex justify-between items-center text-muted-foreground">
-                      <span>Valid Until:</span>
-                      <strong className="text-foreground">
-                        {new Date(confirmedBooking.booking.scheduledExitTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                      </strong>
-                    </div>
-                    <div className="flex justify-between items-center text-muted-foreground">
-                      <span>Grace Period:</span>
-                      <strong className="text-foreground">{confirmedBooking.booking.gracePeriodMinutes} mins</strong>
-                    </div>
-                  </div>
-
-                  <div className="p-3 rounded-lg border border-emerald-500/20 bg-emerald-500/10 text-[11px] text-emerald-600 dark:text-emerald-400 flex items-start gap-2">
-                    <ShieldCheck className="w-4 h-4 shrink-0 mt-0.5" />
-                    <span>
-                      Notice: Bay status is <strong>RESERVED</strong>. Customer must scan this QR at the entry gate and then at the bay barrier; keep it for exit clearance.
-                    </span>
-                  </div>
-                </div>
-              </div>
-
-              {/* Reset Trigger */}
-              <div className="mt-6 flex justify-end">
-                <Button onClick={handleResetForm} variant="outline" className="gap-2 text-xs">
-                  <RotateCcw className="w-4 h-4" />
-                  <span>Register Another Walk-in Driver</span>
-                </Button>
-              </div>
-            </CardContent>
-          </Card>
-        </div>
-      ) : (
-        /* 3. WALK-IN REGISTRATION FORM */
-        <form onSubmit={handleCreateWalkInBooking} className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          {/* LEFT 2 COLUMNS: Registration Details & Bay Selection */}
-          <div className="lg:col-span-2 space-y-6">
-            {/* Step 1: Customer & Vehicle Information */}
-            <Card className="border-border/80 shadow-sm">
-              <CardHeader className="pb-3 border-b border-border/80">
-                <CardTitle className="text-base font-bold text-foreground flex items-center gap-2">
-                  <span className="w-6 h-6 rounded-full bg-primary/10 text-primary text-xs flex items-center justify-center font-bold">
-                    1
-                  </span>
-                  <span>Driver & Vehicle Details</span>
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="p-5 space-y-4">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div className="space-y-1.5">
-                    <Label htmlFor="custName" className="text-xs font-semibold">
-                      Customer Name <span className="text-rose-500">*</span>
-                    </Label>
-                    <Input
-                      id="custName"
-                      placeholder="e.g. Ramesh Patel"
-                      value={customerName}
-                      onChange={(e) => setCustomerName(e.target.value)}
-                      required
-                      className="h-9 text-xs"
-                    />
-                  </div>
-
-                  <div className="space-y-1.5">
-                    <Label htmlFor="custMobile" className="text-xs font-semibold">
-                      Mobile Number <span className="text-rose-500">*</span>
-                    </Label>
-                    <div className="relative">
-                      <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-mono text-muted-foreground">
-                        +91
-                      </span>
-                      <Input
-                        id="custMobile"
-                        placeholder="9876543210"
-                        value={customerMobile}
-                        onChange={(e) => setCustomerMobile(e.target.value)}
-                        required
-                        maxLength={10}
-                        className="h-9 text-xs pl-10 font-mono"
-                      />
-                    </div>
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div className="space-y-1.5">
-                    <Label htmlFor="vehNum" className="text-xs font-semibold">
-                      Vehicle Registration Number <span className="text-rose-500">*</span>
-                    </Label>
-                    <Input
-                      id="vehNum"
-                      placeholder="e.g. MH02AB1234"
-                      value={vehicleNumber}
-                      onChange={(e) => setVehicleNumber(e.target.value.toUpperCase())}
-                      required
-                      className="h-9 text-xs font-mono uppercase tracking-wider"
-                    />
-                  </div>
-
-                  <div className="space-y-1.5">
-                    <Label htmlFor="custEmail" className="text-xs font-semibold">
-                      Email Address <span className="text-muted-foreground text-[10px]">(Optional for Receipt)</span>
-                    </Label>
-                    <Input
-                      id="custEmail"
-                      type="email"
-                      placeholder="driver@example.com"
-                      value={customerEmail}
-                      onChange={(e) => setCustomerEmail(e.target.value)}
-                      className="h-9 text-xs"
-                    />
-                  </div>
-                </div>
-
-                {/* Vehicle Type Cards */}
-                <div className="space-y-2 pt-2">
-                  <Label className="text-xs font-semibold">Select Vehicle Type</Label>
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-                    {VEHICLE_TYPES.map((vt) => {
-                      const Icon = vt.icon;
-                      const isEv = vt.id === 'EV';
-                      const isAvailable = isEv ? isEvAvailable : true;
-                      const isSelected = vehicleType === vt.id && isAvailable;
-
-                      if (!isAvailable) {
-                        return (
-                          <button
-                            key={vt.id}
-                            type="button"
-                            disabled
-                            className="p-3 rounded-xl border border-dashed border-border/60 bg-muted/20 text-muted-foreground/40 cursor-not-allowed opacity-50 select-none pointer-events-none flex flex-col justify-between gap-2"
+            <div className="space-y-6">
+              <Card className="border-emerald-500/40 bg-emerald-500/10 shadow-lg overflow-hidden">
+                <CardContent className="p-6 sm:p-8">
+                  <div className="flex flex-col md:flex-row items-center md:items-start justify-between gap-6">
+                    <div className="flex items-start gap-4">
+                      <div className="w-14 h-14 rounded-2xl bg-emerald-500 text-white flex items-center justify-center shrink-0 shadow-md">
+                        <CheckCircle2 className="w-8 h-8" />
+                      </div>
+                      <div className="space-y-1 text-center md:text-left">
+                        <div className="flex flex-wrap items-center justify-center md:justify-start gap-2">
+                          <Badge className="bg-emerald-600 text-white font-bold text-xs uppercase px-2.5 py-0.5">
+                            Walk-in Booked & Bay Reserved
+                          </Badge>
+                          <Badge
+                            variant="outline"
+                            className="border-emerald-500/30 text-emerald-600 dark:text-emerald-400 font-mono text-xs"
                           >
-                            <Icon className="w-5 h-5 text-muted-foreground/40" />
-                            <div>
-                              <div className="font-bold text-xs text-muted-foreground">{vt.label}</div>
-                              <div className="text-[10px] font-semibold text-rose-500">Not Available</div>
-                            </div>
-                          </button>
-                        );
-                      }
-
-                      return (
-                        <button
-                          key={vt.id}
-                          type="button"
-                          onClick={() => setVehicleType(vt.id)}
-                          className={`p-3 rounded-xl border text-left transition-all flex flex-col justify-between gap-2 ${
-                            isSelected
-                              ? 'border-primary bg-primary/10 text-primary shadow-xs ring-1 ring-primary'
-                              : 'border-border/80 bg-card/60 text-muted-foreground hover:border-border hover:text-foreground'
-                          }`}
-                        >
-                          <Icon className={`w-5 h-5 ${isSelected ? 'text-primary' : 'text-muted-foreground'}`} />
-                          <div>
-                            <div className="font-bold text-xs text-foreground">{vt.label}</div>
-                            <div className="text-[10px] text-muted-foreground">Rate: {vt.rateMul}x</div>
-                          </div>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-
-            {/* Step 2: Duration & Bay Allocation */}
-            <Card className="border-border/80 shadow-sm">
-              <CardHeader className="pb-3 border-b border-border/80">
-                <CardTitle className="text-base font-bold text-foreground flex items-center gap-2">
-                  <span className="w-6 h-6 rounded-full bg-primary/10 text-primary text-xs flex items-center justify-center font-bold">
-                    2
-                  </span>
-                  <span>Parking Duration & Slot Allocation</span>
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="p-5 space-y-5">
-                {/* Custom Time Range (From & To) */}
-                <div className="space-y-3">
-                  <div className="flex items-center justify-between">
-                    <Label className="text-xs font-semibold">Custom Parking Interval (From & To)</Label>
-                    <Badge variant="outline" className="text-xs font-mono font-bold text-primary border-primary/30 bg-primary/5">
-                      Duration: {formatDurationDisplay(durationHours)}
-                    </Badge>
-                  </div>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3.5 rounded-xl bg-muted/20 border border-border/70">
-                    <div className="space-y-1.5">
-                      <div className="flex items-center justify-between">
-                        <Label htmlFor="walkin-entry-time" className="text-xs font-medium flex items-center gap-1.5 text-foreground">
-                          <Clock className="w-3.5 h-3.5 text-primary" />
-                          <span>Time From (Entry)</span>
-                        </Label>
-                        <button
-                          type="button"
-                          onClick={() => handleEntryTimeChange(toDateTimeLocalString(new Date()))}
-                          className="text-[10px] text-primary hover:underline font-medium"
-                        >
-                          Set to Now
-                        </button>
-                      </div>
-                      <Input
-                        id="walkin-entry-time"
-                        type="datetime-local"
-                        value={entryTime}
-                        onChange={(e) => handleEntryTimeChange(e.target.value)}
-                        className="h-9 text-xs font-mono bg-card"
-                      />
-                    </div>
-
-                    <div className="space-y-1.5">
-                      <div className="flex items-center justify-between">
-                        <Label htmlFor="walkin-exit-time" className="text-xs font-medium flex items-center gap-1.5 text-foreground">
-                          <Clock className="w-3.5 h-3.5 text-muted-foreground" />
-                          <span>Time To (Expected Exit)</span>
-                        </Label>
-                        <span className="text-[10px] text-muted-foreground font-mono">
-                          +{formatDurationDisplay(durationHours)}
-                        </span>
-                      </div>
-                      <Input
-                        id="walkin-exit-time"
-                        type="datetime-local"
-                        value={exitTime}
-                        onChange={(e) => handleExitTimeChange(e.target.value)}
-                        className="h-9 text-xs font-mono bg-card"
-                      />
-                    </div>
-                  </div>
-                </div>
-
-                {/* Duration Quick Selector */}
-                <div className="space-y-2 pt-1 border-t border-border/60">
-                  <div className="flex items-center justify-between">
-                    <Label className="text-xs font-semibold">Or Quick Duration Presets</Label>
-                    <span className="text-xs text-muted-foreground">Clicking sets exit time automatically</span>
-                  </div>
-                  <div className="flex flex-wrap gap-2">
-                    {QUICK_DURATIONS.map((hrs) => (
-                      <Button
-                        key={hrs}
-                        type="button"
-                        variant={durationHours === hrs ? 'default' : 'outline'}
-                        size="sm"
-                        onClick={() => handleQuickDuration(hrs)}
-                        className="h-8 px-3 text-xs font-semibold"
-                      >
-                        {hrs}h
-                      </Button>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Allocation Mode Selector: Auto vs Manual */}
-                <div className="space-y-3 pt-2 border-t border-border/60">
-                  <div className="flex items-center justify-between">
-                    <Label className="text-xs font-semibold">Bay Allocation Method</Label>
-                    <div className="inline-flex rounded-lg border border-border/80 p-0.5 bg-muted/20">
-                      <button
-                        type="button"
-                        onClick={() => setSlotSelectionMode('AUTO')}
-                        className={`px-3 py-1 rounded-md text-xs font-semibold transition-colors ${
-                          slotSelectionMode === 'AUTO'
-                            ? 'bg-primary text-primary-foreground shadow-xs'
-                            : 'text-muted-foreground hover:text-foreground'
-                        }`}
-                      >
-                        Auto Assign
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setSlotSelectionMode('MANUAL')}
-                        className={`px-3 py-1 rounded-md text-xs font-semibold transition-colors ${
-                          slotSelectionMode === 'MANUAL'
-                            ? 'bg-primary text-primary-foreground shadow-xs'
-                            : 'text-muted-foreground hover:text-foreground'
-                        }`}
-                      >
-                        Manual Pick
-                      </button>
-                    </div>
-                  </div>
-
-                  {/* Mode A: Auto Assign Banner */}
-                  {slotSelectionMode === 'AUTO' && (
-                    <div className="p-3.5 rounded-xl border border-primary/20 bg-primary/5 flex items-center justify-between">
-                      <div className="space-y-0.5">
-                        <div className="text-xs font-bold text-foreground flex items-center gap-1.5">
-                          <CheckCircle2 className="w-4 h-4 text-primary" />
-                          <span>System Automated Bay Allocation</span>
+                            {confirmedBooking.receiptNumber}
+                          </Badge>
                         </div>
-                        <p className="text-[11px] text-muted-foreground">
-                          {availableSlotsData?.recommendedSlot
-                            ? `Optimal bay recommended: Bay ${availableSlotsData.recommendedSlot.slotNumber} (${availableSlotsData.recommendedSlot.floorName})`
-                            : 'No bays available for this vehicle type.'}
+                        <h2 className="text-2xl font-black text-foreground tracking-tight">
+                          Bay {confirmedBooking.slot.slotNumber} Reserved &bull;{' '}
+                          {confirmedBooking.vehicle.vehicleNumber}
+                        </h2>
+                        <p className="text-xs text-muted-foreground">
+                          Physical cash payment of{' '}
+                          <strong className="text-foreground font-bold">
+                            ₹{confirmedBooking.payment.amount}
+                          </strong>{' '}
+                          was confirmed. Customer must scan the QR at the entry gate, then at the
+                          bay barrier to occupy the bay.
                         </p>
                       </div>
-                      {availableSlotsData?.recommendedSlot && (
-                        <Badge className="bg-primary/20 text-primary border-primary/30 font-mono text-xs font-bold px-2.5 py-1">
-                          {availableSlotsData.recommendedSlot.slotNumber}
-                        </Badge>
-                      )}
                     </div>
-                  )}
 
-                  {/* Mode B: Manual Visual Slot Picker */}
-                  {slotSelectionMode === 'MANUAL' && (
-                    <div className="space-y-4 p-4 rounded-xl border border-border/80 bg-muted/10">
-                      <div className="flex items-center justify-between">
-                        <span className="text-xs font-semibold text-foreground">
-                          Available Bays ({availableSlotsData?.totalAvailableCount || 0} Open)
-                        </span>
-                        {isLoadingSlots && <RefreshCw className="w-3.5 h-3.5 animate-spin text-muted-foreground" />}
+                    {/* Action Buttons */}
+                    <div className="flex items-center gap-2 shrink-0">
+                      <Button
+                        onClick={handlePrintReceipt}
+                        variant="outline"
+                        size="sm"
+                        className="gap-2 text-xs h-9"
+                      >
+                        <Printer className="w-4 h-4" />
+                        <span>Print Receipt</span>
+                      </Button>
+                      <Button
+                        onClick={handlePrintReceipt}
+                        variant="outline"
+                        size="sm"
+                        className="gap-2 text-xs h-9"
+                      >
+                        <Download className="w-4 h-4" />
+                        <span>Download PDF</span>
+                      </Button>
+                      <Button
+                        onClick={handleResetForm}
+                        size="sm"
+                        className="gap-2 text-xs h-9 bg-primary text-primary-foreground font-bold shadow-sm"
+                      >
+                        <PlusCircle className="w-4 h-4" />
+                        <span>Register Another Walk-in</span>
+                      </Button>
+                    </div>
+                  </div>
+
+                  {/* Printable Ticket Card */}
+                  <div
+                    id="printable-receipt"
+                    className="mt-8 grid grid-cols-1 md:grid-cols-3 gap-6 p-6 rounded-2xl bg-card border border-border/80 shadow-inner"
+                  >
+                    {/* QR Pass Column */}
+                    <div className="flex flex-col items-center justify-center p-4 bg-muted/20 rounded-xl border border-border/60 text-center">
+                      <img
+                        src={confirmedBooking.qrCodeDataUrl}
+                        alt="Booking QR Pass"
+                        className="w-48 h-48 rounded-lg shadow-sm border border-border/80 bg-white p-2"
+                      />
+                      <div className="mt-3 font-mono font-bold text-xs text-foreground tracking-wide">
+                        {confirmedBooking.booking.bookingReference}
+                      </div>
+                      <p className="text-[11px] text-muted-foreground mt-0.5">
+                        Present this QR pass at the exit barrier upon departure
+                      </p>
+                    </div>
+
+                    {/* Bay & Facility Column */}
+                    <div className="space-y-4">
+                      <div className="p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-center">
+                        <div className="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 uppercase tracking-wider">
+                          Allocated Parking Bay
+                        </div>
+                        <div className="text-3xl font-black text-emerald-600 dark:text-emerald-400 mt-1">
+                          {confirmedBooking.slot.slotNumber}
+                        </div>
+                        <div className="text-xs text-muted-foreground mt-1">
+                          {confirmedBooking.slot.floorName} &bull; Zone{' '}
+                          {confirmedBooking.slot.zoneCode}
+                        </div>
                       </div>
 
-                      {availableSlotsData && availableSlotsData.groupedByFloor.length > 0 ? (
-                        <div className="space-y-4">
-                          {availableSlotsData.groupedByFloor.map((floor) => (
-                            <div key={floor.floorId} className="space-y-2">
-                              <div className="flex items-center gap-2 text-xs font-bold text-muted-foreground">
-                                <Layers className="w-3.5 h-3.5" />
-                                <span>{floor.floorName}</span>
-                              </div>
+                      <div className="p-3.5 rounded-xl bg-muted/30 border border-border/60 space-y-2 text-xs">
+                        <div className="flex justify-between items-center text-muted-foreground">
+                          <span>Facility:</span>
+                          <strong className="text-foreground">
+                            {confirmedBooking.parkingLot.parkingName}
+                          </strong>
+                        </div>
+                        <div className="flex justify-between items-center text-muted-foreground">
+                          <span>Customer:</span>
+                          <strong className="text-foreground">
+                            {confirmedBooking.customer.fullName}
+                          </strong>
+                        </div>
+                        <div className="flex justify-between items-center text-muted-foreground">
+                          <span>Mobile:</span>
+                          <strong className="text-foreground font-mono">
+                            {confirmedBooking.customer.mobileNumber}
+                          </strong>
+                        </div>
+                        <div className="flex justify-between items-center text-muted-foreground">
+                          <span>Vehicle:</span>
+                          <strong className="text-foreground font-mono">
+                            {confirmedBooking.vehicle.vehicleNumber} (
+                            {confirmedBooking.vehicle.vehicleType})
+                          </strong>
+                        </div>
+                      </div>
+                    </div>
 
-                              {floor.zones.map((zone) => (
-                                <div key={zone.zoneId} className="space-y-1.5 pl-4 border-l-2 border-border/60">
-                                  <span className="text-[11px] text-muted-foreground font-semibold">
-                                    Zone {zone.zoneCode} &bull; {zone.zoneName}
-                                  </span>
-                                  <div className="flex flex-wrap gap-2">
-                                    {zone.slots.map((slot) => {
-                                      const isPicked = selectedSlotId === slot.slotId;
-                                      return (
-                                        <button
-                                          key={slot.slotId}
-                                          type="button"
-                                          onClick={() => setSelectedSlotId(slot.slotId)}
-                                          className={`px-3 py-1.5 rounded-lg border text-xs font-mono font-bold transition-all ${
-                                            isPicked
-                                              ? 'border-emerald-500 bg-emerald-500 text-white shadow-sm ring-2 ring-emerald-500/40'
-                                              : 'border-border/80 bg-card hover:border-emerald-500/50 hover:text-emerald-500'
-                                          }`}
-                                        >
-                                          {slot.slotNumber}
-                                        </button>
-                                      );
-                                    })}
+                    {/* Timing & Payment Column */}
+                    <div className="space-y-4">
+                      <div className="p-4 rounded-xl bg-muted/30 border border-border/60 space-y-3 text-xs">
+                        <div className="flex justify-between items-center border-b border-border/60 pb-2">
+                          <span className="text-muted-foreground">Cash Paid:</span>
+                          <strong className="text-lg font-black text-emerald-500">
+                            ₹{confirmedBooking.payment.amount}
+                          </strong>
+                        </div>
+                        <div className="flex justify-between items-center text-muted-foreground">
+                          <span>Duration:</span>
+                          <strong className="text-foreground">
+                            {confirmedBooking.booking.durationHours} Hours
+                          </strong>
+                        </div>
+                        <div className="flex justify-between items-center text-muted-foreground">
+                          <span>Entry Time:</span>
+                          <strong className="text-foreground">
+                            {new Date(
+                              confirmedBooking.booking.scheduledEntryTime,
+                            ).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                          </strong>
+                        </div>
+                        <div className="flex justify-between items-center text-muted-foreground">
+                          <span>Valid Until:</span>
+                          <strong className="text-foreground">
+                            {new Date(
+                              confirmedBooking.booking.scheduledExitTime,
+                            ).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                          </strong>
+                        </div>
+                        <div className="flex justify-between items-center text-muted-foreground">
+                          <span>Grace Period:</span>
+                          <strong className="text-foreground">
+                            {confirmedBooking.booking.gracePeriodMinutes} mins
+                          </strong>
+                        </div>
+                      </div>
+
+                      <div className="p-3 rounded-lg border border-emerald-500/20 bg-emerald-500/10 text-[11px] text-emerald-600 dark:text-emerald-400 flex items-start gap-2">
+                        <ShieldCheck className="w-4 h-4 shrink-0 mt-0.5" />
+                        <span>
+                          Notice: Bay status is <strong>RESERVED</strong>. Customer must scan this
+                          QR at the entry gate and then at the bay barrier; keep it for exit
+                          clearance.
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Reset Trigger */}
+                  <div className="mt-6 flex justify-end">
+                    <Button onClick={handleResetForm} variant="outline" className="gap-2 text-xs">
+                      <RotateCcw className="w-4 h-4" />
+                      <span>Register Another Walk-in Driver</span>
+                    </Button>
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
+          ) : (
+            /* 3. WALK-IN REGISTRATION FORM */
+            <form
+              onSubmit={handleCreateWalkInBooking}
+              className="grid grid-cols-1 lg:grid-cols-3 gap-6"
+            >
+              {/* LEFT 2 COLUMNS: Registration Details & Bay Selection */}
+              <div className="lg:col-span-2 space-y-6">
+                {/* Step 1: Customer & Vehicle Information */}
+                <Card className="border-border/80 shadow-sm">
+                  <CardHeader className="pb-3 border-b border-border/80">
+                    <CardTitle className="text-base font-bold text-foreground flex items-center gap-2">
+                      <span className="w-6 h-6 rounded-full bg-primary/10 text-primary text-xs flex items-center justify-center font-bold">
+                        1
+                      </span>
+                      <span>Driver & Vehicle Details</span>
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent className="p-5 space-y-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      <div className="space-y-1.5">
+                        <Label htmlFor="custName" className="text-xs font-semibold">
+                          Customer Name <span className="text-rose-500">*</span>
+                        </Label>
+                        <Input
+                          id="custName"
+                          placeholder="e.g. Ramesh Patel"
+                          value={customerName}
+                          onChange={(e) => setCustomerName(e.target.value)}
+                          required
+                          className="h-9 text-xs"
+                        />
+                      </div>
+
+                      <div className="space-y-1.5">
+                        <Label htmlFor="custMobile" className="text-xs font-semibold">
+                          Mobile Number <span className="text-rose-500">*</span>
+                        </Label>
+                        <div className="relative">
+                          <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-mono text-muted-foreground">
+                            +91
+                          </span>
+                          <Input
+                            id="custMobile"
+                            placeholder="9876543210"
+                            value={customerMobile}
+                            onChange={(e) => setCustomerMobile(e.target.value)}
+                            required
+                            maxLength={10}
+                            className="h-9 text-xs pl-10 font-mono"
+                          />
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      <div className="space-y-1.5">
+                        <Label htmlFor="vehNum" className="text-xs font-semibold">
+                          Vehicle Registration Number <span className="text-rose-500">*</span>
+                        </Label>
+                        <Input
+                          id="vehNum"
+                          placeholder="e.g. MH02AB1234"
+                          value={vehicleNumber}
+                          onChange={(e) => setVehicleNumber(e.target.value.toUpperCase())}
+                          required
+                          className="h-9 text-xs font-mono uppercase tracking-wider"
+                        />
+                      </div>
+
+                      <div className="space-y-1.5">
+                        <Label htmlFor="custEmail" className="text-xs font-semibold">
+                          Email Address{' '}
+                          <span className="text-muted-foreground text-[10px]">
+                            (Optional for Receipt)
+                          </span>
+                        </Label>
+                        <Input
+                          id="custEmail"
+                          type="email"
+                          placeholder="driver@example.com"
+                          value={customerEmail}
+                          onChange={(e) => setCustomerEmail(e.target.value)}
+                          className="h-9 text-xs"
+                        />
+                      </div>
+                    </div>
+
+                    {/* Vehicle Type Cards */}
+                    <div className="space-y-2 pt-2">
+                      <Label className="text-xs font-semibold">Select Vehicle Type</Label>
+                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                        {VEHICLE_TYPES.map((vt) => {
+                          const Icon = vt.icon;
+                          const isEv = vt.id === 'EV';
+                          const isAvailable = isEv ? isEvAvailable : true;
+                          const isSelected = vehicleType === vt.id && isAvailable;
+
+                          if (!isAvailable) {
+                            return (
+                              <button
+                                key={vt.id}
+                                type="button"
+                                disabled
+                                className="p-3 rounded-xl border border-dashed border-border/60 bg-muted/20 text-muted-foreground/40 cursor-not-allowed opacity-50 select-none pointer-events-none flex flex-col justify-between gap-2"
+                              >
+                                <Icon className="w-5 h-5 text-muted-foreground/40" />
+                                <div>
+                                  <div className="font-bold text-xs text-muted-foreground">
+                                    {vt.label}
                                   </div>
+                                  <div className="text-[10px] font-semibold text-rose-500">
+                                    Not Available
+                                  </div>
+                                </div>
+                              </button>
+                            );
+                          }
+
+                          return (
+                            <button
+                              key={vt.id}
+                              type="button"
+                              onClick={() => setVehicleType(vt.id)}
+                              className={`p-3 rounded-xl border text-left transition-all flex flex-col justify-between gap-2 ${
+                                isSelected
+                                  ? 'border-primary bg-primary/10 text-primary shadow-xs ring-1 ring-primary'
+                                  : 'border-border/80 bg-card/60 text-muted-foreground hover:border-border hover:text-foreground'
+                              }`}
+                            >
+                              <Icon
+                                className={`w-5 h-5 ${isSelected ? 'text-primary' : 'text-muted-foreground'}`}
+                              />
+                              <div>
+                                <div className="font-bold text-xs text-foreground">{vt.label}</div>
+                                <div className="text-[10px] text-muted-foreground">
+                                  Rate: {vt.rateMul}x
+                                </div>
+                              </div>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+
+                {/* Step 2: Duration & Bay Allocation */}
+                <Card className="border-border/80 shadow-sm">
+                  <CardHeader className="pb-3 border-b border-border/80">
+                    <CardTitle className="text-base font-bold text-foreground flex items-center gap-2">
+                      <span className="w-6 h-6 rounded-full bg-primary/10 text-primary text-xs flex items-center justify-center font-bold">
+                        2
+                      </span>
+                      <span>Parking Duration & Slot Allocation</span>
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent className="p-5 space-y-5">
+                    {/* Custom Time Range (From & To) */}
+                    <div className="space-y-3">
+                      <div className="flex items-center justify-between">
+                        <Label className="text-xs font-semibold">
+                          Custom Parking Interval (From & To)
+                        </Label>
+                        <Badge
+                          variant="outline"
+                          className="text-xs font-mono font-bold text-primary border-primary/30 bg-primary/5"
+                        >
+                          Duration: {formatDurationDisplay(durationHours)}
+                        </Badge>
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3.5 rounded-xl bg-muted/20 border border-border/70">
+                        <div className="space-y-1.5">
+                          <div className="flex items-center justify-between">
+                            <Label
+                              htmlFor="walkin-entry-time"
+                              className="text-xs font-medium flex items-center gap-1.5 text-foreground"
+                            >
+                              <Clock className="w-3.5 h-3.5 text-primary" />
+                              <span>Time From (Entry)</span>
+                            </Label>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                handleEntryTimeChange(toDateTimeLocalString(new Date()))
+                              }
+                              className="text-[10px] text-primary hover:underline font-medium"
+                            >
+                              Set to Now
+                            </button>
+                          </div>
+                          <Input
+                            id="walkin-entry-time"
+                            type="datetime-local"
+                            value={entryTime}
+                            onChange={(e) => handleEntryTimeChange(e.target.value)}
+                            className="h-9 text-xs font-mono bg-card"
+                          />
+                        </div>
+
+                        <div className="space-y-1.5">
+                          <div className="flex items-center justify-between">
+                            <Label
+                              htmlFor="walkin-exit-time"
+                              className="text-xs font-medium flex items-center gap-1.5 text-foreground"
+                            >
+                              <Clock className="w-3.5 h-3.5 text-muted-foreground" />
+                              <span>Time To (Expected Exit)</span>
+                            </Label>
+                            <span className="text-[10px] text-muted-foreground font-mono">
+                              +{formatDurationDisplay(durationHours)}
+                            </span>
+                          </div>
+                          <Input
+                            id="walkin-exit-time"
+                            type="datetime-local"
+                            value={exitTime}
+                            onChange={(e) => handleExitTimeChange(e.target.value)}
+                            className="h-9 text-xs font-mono bg-card"
+                          />
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Duration Quick Selector */}
+                    <div className="space-y-2 pt-1 border-t border-border/60">
+                      <div className="flex items-center justify-between">
+                        <Label className="text-xs font-semibold">Or Quick Duration Presets</Label>
+                        <span className="text-xs text-muted-foreground">
+                          Clicking sets exit time automatically
+                        </span>
+                      </div>
+                      <div className="flex flex-wrap gap-2">
+                        {QUICK_DURATIONS.map((hrs) => (
+                          <Button
+                            key={hrs}
+                            type="button"
+                            variant={durationHours === hrs ? 'default' : 'outline'}
+                            size="sm"
+                            onClick={() => handleQuickDuration(hrs)}
+                            className="h-8 px-3 text-xs font-semibold"
+                          >
+                            {hrs}h
+                          </Button>
+                        ))}
+                      </div>
+                    </div>
+
+                    {/* Allocation Mode Selector: Auto vs Manual */}
+                    <div className="space-y-3 pt-2 border-t border-border/60">
+                      <div className="flex items-center justify-between">
+                        <Label className="text-xs font-semibold">Bay Allocation Method</Label>
+                        <div className="inline-flex rounded-lg border border-border/80 p-0.5 bg-muted/20">
+                          <button
+                            type="button"
+                            onClick={() => setSlotSelectionMode('AUTO')}
+                            className={`px-3 py-1 rounded-md text-xs font-semibold transition-colors ${
+                              slotSelectionMode === 'AUTO'
+                                ? 'bg-primary text-primary-foreground shadow-xs'
+                                : 'text-muted-foreground hover:text-foreground'
+                            }`}
+                          >
+                            Auto Assign
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setSlotSelectionMode('MANUAL')}
+                            className={`px-3 py-1 rounded-md text-xs font-semibold transition-colors ${
+                              slotSelectionMode === 'MANUAL'
+                                ? 'bg-primary text-primary-foreground shadow-xs'
+                                : 'text-muted-foreground hover:text-foreground'
+                            }`}
+                          >
+                            Manual Pick
+                          </button>
+                        </div>
+                      </div>
+
+                      {/* Mode A: Auto Assign Banner */}
+                      {slotSelectionMode === 'AUTO' && (
+                        <div className="p-3.5 rounded-xl border border-primary/20 bg-primary/5 flex items-center justify-between">
+                          <div className="space-y-0.5">
+                            <div className="text-xs font-bold text-foreground flex items-center gap-1.5">
+                              <CheckCircle2 className="w-4 h-4 text-primary" />
+                              <span>System Automated Bay Allocation</span>
+                            </div>
+                            <p className="text-[11px] text-muted-foreground">
+                              {availableSlotsData?.recommendedSlot
+                                ? `Optimal bay recommended: Bay ${availableSlotsData.recommendedSlot.slotNumber} (${availableSlotsData.recommendedSlot.floorName})`
+                                : 'No bays available for this vehicle type.'}
+                            </p>
+                          </div>
+                          {availableSlotsData?.recommendedSlot && (
+                            <Badge className="bg-primary/20 text-primary border-primary/30 font-mono text-xs font-bold px-2.5 py-1">
+                              {availableSlotsData.recommendedSlot.slotNumber}
+                            </Badge>
+                          )}
+                        </div>
+                      )}
+
+                      {/* Mode B: Manual Visual Slot Picker */}
+                      {slotSelectionMode === 'MANUAL' && (
+                        <div className="space-y-4 p-4 rounded-xl border border-border/80 bg-muted/10">
+                          <div className="flex items-center justify-between">
+                            <span className="text-xs font-semibold text-foreground">
+                              Available Bays ({availableSlotsData?.totalAvailableCount || 0} Open)
+                            </span>
+                            {isLoadingSlots && (
+                              <RefreshCw className="w-3.5 h-3.5 animate-spin text-muted-foreground" />
+                            )}
+                          </div>
+
+                          {availableSlotsData && availableSlotsData.groupedByFloor.length > 0 ? (
+                            <div className="space-y-4">
+                              {availableSlotsData.groupedByFloor.map((floor) => (
+                                <div key={floor.floorId} className="space-y-2">
+                                  <div className="flex items-center gap-2 text-xs font-bold text-muted-foreground">
+                                    <Layers className="w-3.5 h-3.5" />
+                                    <span>{floor.floorName}</span>
+                                  </div>
+
+                                  {floor.zones.map((zone) => (
+                                    <div
+                                      key={zone.zoneId}
+                                      className="space-y-1.5 pl-4 border-l-2 border-border/60"
+                                    >
+                                      <span className="text-[11px] text-muted-foreground font-semibold">
+                                        Zone {zone.zoneCode} &bull; {zone.zoneName}
+                                      </span>
+                                      <div className="flex flex-wrap gap-2">
+                                        {zone.slots.map((slot) => {
+                                          const isPicked = selectedSlotId === slot.slotId;
+                                          return (
+                                            <button
+                                              key={slot.slotId}
+                                              type="button"
+                                              onClick={() => setSelectedSlotId(slot.slotId)}
+                                              className={`px-3 py-1.5 rounded-lg border text-xs font-mono font-bold transition-all ${
+                                                isPicked
+                                                  ? 'border-emerald-500 bg-emerald-500 text-white shadow-sm ring-2 ring-emerald-500/40'
+                                                  : 'border-border/80 bg-card hover:border-emerald-500/50 hover:text-emerald-500'
+                                              }`}
+                                            >
+                                              {slot.slotNumber}
+                                            </button>
+                                          );
+                                        })}
+                                      </div>
+                                    </div>
+                                  ))}
                                 </div>
                               ))}
                             </div>
-                          ))}
-                        </div>
-                      ) : (
-                        <div className="p-4 text-center text-xs text-muted-foreground">
-                          No vacant bays available for {vehicleType} for the requested {durationHours} hour window.
+                          ) : (
+                            <div className="p-4 text-center text-xs text-muted-foreground">
+                              No vacant bays available for {vehicleType} for the requested{' '}
+                              {durationHours} hour window.
+                            </div>
+                          )}
                         </div>
                       )}
                     </div>
-                  )}
-                </div>
 
-                {/* Optional Staff Notes */}
-                <div className="space-y-1.5 pt-2">
-                  <Label htmlFor="notes" className="text-xs font-semibold">
-                    Operational Gate Notes <span className="text-muted-foreground text-[10px]">(Optional)</span>
-                  </Label>
-                  <Input
-                    id="notes"
-                    placeholder="e.g. VIP lane, customer paid with two 100rs notes, etc."
-                    value={staffNotes}
-                    onChange={(e) => setStaffNotes(e.target.value)}
-                    className="h-9 text-xs"
-                  />
-                </div>
-              </CardContent>
-            </Card>
-          </div>
-
-          {/* RIGHT COLUMN: Live Tariff Breakdown & Mandatory Cash-First Gate */}
-          <div className="space-y-6">
-            <Card className="border-border/80 shadow-sm sticky top-6">
-              <CardHeader className="pb-3 border-b border-border/80">
-                <CardTitle className="text-base font-bold text-foreground flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <Banknote className="w-4 h-4 text-emerald-500" />
-                    <span>Cash Payment & Tariff</span>
-                  </div>
-                  {isLoadingTariff && <RefreshCw className="w-3.5 h-3.5 animate-spin text-muted-foreground" />}
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="p-5 space-y-5">
-                {/* Live Amount Box */}
-                <div className="p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-center space-y-1">
-                  <span className="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 uppercase tracking-wider">
-                    Total Cash to Collect
-                  </span>
-                  <div className="text-4xl font-black text-emerald-600 dark:text-emerald-400">
-                    ₹{tariff?.totalAmount ?? 0}
-                  </div>
-                  <div className="text-[11px] text-muted-foreground">
-                    Tariff: ₹{tariff?.hourlyRate ?? 0}/hr &times; {formatDurationDisplay(durationHours)}
-                  </div>
-                </div>
-
-                {/* Tariff Breakdown Table */}
-                <div className="space-y-2 text-xs border-y border-border/60 py-3">
-                  <div className="flex justify-between items-center text-muted-foreground">
-                    <span>Base Hourly Rate:</span>
-                    <strong className="text-foreground">₹{tariff?.hourlyRate ?? 0}</strong>
-                  </div>
-                  <div className="flex justify-between items-center text-muted-foreground">
-                    <span>Selected Vehicle:</span>
-                    <strong className="text-foreground">{vehicleType}</strong>
-                  </div>
-                  <div className="flex justify-between items-center text-muted-foreground">
-                    <span>Parking Duration:</span>
-                    <strong className="text-foreground">{durationHours} Hours</strong>
-                  </div>
-                  <div className="flex justify-between items-center text-muted-foreground">
-                    <span>Scheduled Exit:</span>
-                    <strong className="text-foreground">
-                      {tariff?.scheduledExitTime
-                        ? new Date(tariff.scheduledExitTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-                        : '--:--'}
-                    </strong>
-                  </div>
-                  <div className="flex justify-between items-center text-muted-foreground">
-                    <span>Exit Grace Period:</span>
-                    <strong className="text-foreground">{tariff?.gracePeriodMinutes ?? 15} mins</strong>
-                  </div>
-                  {tariff && typeof tariff.platformBookingFee === 'number' && tariff.platformBookingFee > 0 && (
-                    <div className="flex justify-between items-center text-primary font-bold">
-                      <span>Platform Booking Fee:</span>
-                      <strong>₹{tariff.platformBookingFee}</strong>
+                    {/* Optional Staff Notes */}
+                    <div className="space-y-1.5 pt-2">
+                      <Label htmlFor="notes" className="text-xs font-semibold">
+                        Operational Gate Notes{' '}
+                        <span className="text-muted-foreground text-[10px]">(Optional)</span>
+                      </Label>
+                      <Input
+                        id="notes"
+                        placeholder="e.g. VIP lane, customer paid with two 100rs notes, etc."
+                        value={staffNotes}
+                        onChange={(e) => setStaffNotes(e.target.value)}
+                        className="h-9 text-xs"
+                      />
                     </div>
-                  )}
-                </div>
+                  </CardContent>
+                </Card>
+              </div>
 
-                {/* Mandatory Cash Confirmation Checkbox */}
-                <div className="p-3.5 rounded-xl border border-amber-500/30 bg-amber-500/10 space-y-3">
-                  <div className="flex items-start gap-2.5">
-                    <input
-                      type="checkbox"
-                      id="cashConfirmCheck"
-                      checked={cashConfirmed}
-                      onChange={(e) => setCashConfirmed(e.target.checked)}
-                      className="mt-0.5 h-4 w-4 rounded border-amber-500 text-primary focus:ring-primary cursor-pointer"
-                    />
-                    <label htmlFor="cashConfirmCheck" className="text-xs text-foreground leading-relaxed cursor-pointer font-medium select-none">
-                      I physically confirmed and collected{' '}
-                      <strong className="text-emerald-500 font-bold">₹{tariff?.totalAmount ?? 0} in CASH</strong> from the customer.
-                    </label>
-                  </div>
-                  <p className="text-[10px] text-muted-foreground pl-6">
-                    SRS Rule: No bay allocation or confirmation may proceed until cash has been verified in hand.
-                  </p>
-                </div>
+              {/* RIGHT COLUMN: Live Tariff Breakdown & Mandatory Cash-First Gate */}
+              <div className="space-y-6">
+                <Card className="border-border/80 shadow-sm sticky top-6">
+                  <CardHeader className="pb-3 border-b border-border/80">
+                    <CardTitle className="text-base font-bold text-foreground flex items-center justify-between">
+                      <div className="flex items-center gap-2">
+                        <Banknote className="w-4 h-4 text-emerald-500" />
+                        <span>Cash Payment & Tariff</span>
+                      </div>
+                      {isLoadingTariff && (
+                        <RefreshCw className="w-3.5 h-3.5 animate-spin text-muted-foreground" />
+                      )}
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent className="p-5 space-y-5">
+                    {/* Live Amount Box */}
+                    <div className="p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-center space-y-1">
+                      <span className="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 uppercase tracking-wider">
+                        Total Cash to Collect
+                      </span>
+                      <div className="text-4xl font-black text-emerald-600 dark:text-emerald-400">
+                        ₹{tariff?.totalAmount ?? 0}
+                      </div>
+                      <div className="text-[11px] text-muted-foreground">
+                        Tariff: ₹{tariff?.hourlyRate ?? 0}/hr &times;{' '}
+                        {formatDurationDisplay(durationHours)}
+                      </div>
+                    </div>
 
-                {/* Confirm and Reserve Button */}
-                <Button
-                  type="submit"
-                  disabled={!cashConfirmed || isSubmitting || !selectedLotId || (slotSelectionMode === 'MANUAL' && !selectedSlotId)}
-                  className="w-full h-11 text-xs font-bold gap-2 bg-emerald-600 hover:bg-emerald-700 text-white shadow-md disabled:opacity-50"
-                >
-                  {isSubmitting ? (
-                    <>
-                      <RefreshCw className="w-4 h-4 animate-spin" />
-                      <span>Confirming & Reserving Bay...</span>
-                    </>
-                  ) : (
-                    <>
-                      <CheckCircle2 className="w-4 h-4" />
-                      <span>Confirm Cash & Reserve Bay</span>
-                    </>
-                  )}
-                </Button>
-              </CardContent>
-            </Card>
-          </div>
-        </form>
-      )}
+                    {/* Tariff Breakdown Table */}
+                    <div className="space-y-2 text-xs border-y border-border/60 py-3">
+                      <div className="flex justify-between items-center text-muted-foreground">
+                        <span>Base Hourly Rate:</span>
+                        <strong className="text-foreground">₹{tariff?.hourlyRate ?? 0}</strong>
+                      </div>
+                      <div className="flex justify-between items-center text-muted-foreground">
+                        <span>Selected Vehicle:</span>
+                        <strong className="text-foreground">{vehicleType}</strong>
+                      </div>
+                      <div className="flex justify-between items-center text-muted-foreground">
+                        <span>Parking Duration:</span>
+                        <strong className="text-foreground">{durationHours} Hours</strong>
+                      </div>
+                      <div className="flex justify-between items-center text-muted-foreground">
+                        <span>Scheduled Exit:</span>
+                        <strong className="text-foreground">
+                          {tariff?.scheduledExitTime
+                            ? new Date(tariff.scheduledExitTime).toLocaleTimeString([], {
+                                hour: '2-digit',
+                                minute: '2-digit',
+                              })
+                            : '--:--'}
+                        </strong>
+                      </div>
+                      <div className="flex justify-between items-center text-muted-foreground">
+                        <span>Exit Grace Period:</span>
+                        <strong className="text-foreground">
+                          {tariff?.gracePeriodMinutes ?? 15} mins
+                        </strong>
+                      </div>
+                      {tariff &&
+                        typeof tariff.platformBookingFee === 'number' &&
+                        tariff.platformBookingFee > 0 && (
+                          <div className="flex justify-between items-center text-primary font-bold">
+                            <span>Platform Booking Fee:</span>
+                            <strong>₹{tariff.platformBookingFee}</strong>
+                          </div>
+                        )}
+                    </div>
+
+                    {/* Mandatory Cash Confirmation Checkbox */}
+                    <div className="p-3.5 rounded-xl border border-amber-500/30 bg-amber-500/10 space-y-3">
+                      <div className="flex items-start gap-2.5">
+                        <input
+                          type="checkbox"
+                          id="cashConfirmCheck"
+                          checked={cashConfirmed}
+                          onChange={(e) => setCashConfirmed(e.target.checked)}
+                          className="mt-0.5 h-4 w-4 rounded border-amber-500 text-primary focus:ring-primary cursor-pointer"
+                        />
+                        <label
+                          htmlFor="cashConfirmCheck"
+                          className="text-xs text-foreground leading-relaxed cursor-pointer font-medium select-none"
+                        >
+                          I physically confirmed and collected{' '}
+                          <strong className="text-emerald-500 font-bold">
+                            ₹{tariff?.totalAmount ?? 0} in CASH
+                          </strong>{' '}
+                          from the customer.
+                        </label>
+                      </div>
+                      <p className="text-[10px] text-muted-foreground pl-6">
+                        SRS Rule: No bay allocation or confirmation may proceed until cash has been
+                        verified in hand.
+                      </p>
+                    </div>
+
+                    {/* Confirm and Reserve Button */}
+                    <Button
+                      type="submit"
+                      disabled={
+                        !cashConfirmed ||
+                        isSubmitting ||
+                        !selectedLotId ||
+                        (slotSelectionMode === 'MANUAL' && !selectedSlotId)
+                      }
+                      className="w-full h-11 text-xs font-bold gap-2 bg-emerald-600 hover:bg-emerald-700 text-white shadow-md disabled:opacity-50"
+                    >
+                      {isSubmitting ? (
+                        <>
+                          <RefreshCw className="w-4 h-4 animate-spin" />
+                          <span>Confirming & Reserving Bay...</span>
+                        </>
+                      ) : (
+                        <>
+                          <CheckCircle2 className="w-4 h-4" />
+                          <span>Confirm Cash & Reserve Bay</span>
+                        </>
+                      )}
+                    </Button>
+                  </CardContent>
+                </Card>
+              </div>
+            </form>
+          )}
         </>
       )}
 
@@ -1562,7 +1687,10 @@ export const SecurityWalkInPage: React.FC = () => {
                       Session Extended by {extResult.additionalMinutes} Minutes
                     </h2>
                     <p className="text-xs text-muted-foreground">
-                      Booking Reference: <strong className="text-foreground font-mono">{extResult.bookingReference}</strong>
+                      Booking Reference:{' '}
+                      <strong className="text-foreground font-mono">
+                        {extResult.bookingReference}
+                      </strong>
                     </p>
                   </div>
                 </div>
@@ -1571,13 +1699,19 @@ export const SecurityWalkInPage: React.FC = () => {
                   <div>
                     <span className="text-muted-foreground">Previous Exit Time</span>
                     <p className="font-bold text-foreground font-mono mt-0.5">
-                      {new Date(extResult.previousExitTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                      {new Date(extResult.previousExitTime).toLocaleTimeString([], {
+                        hour: '2-digit',
+                        minute: '2-digit',
+                      })}
                     </p>
                   </div>
                   <div>
                     <span className="text-muted-foreground">New Authorized Exit Time</span>
                     <p className="font-bold text-emerald-600 dark:text-emerald-400 font-mono mt-0.5">
-                      {new Date(extResult.newExitTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                      {new Date(extResult.newExitTime).toLocaleTimeString([], {
+                        hour: '2-digit',
+                        minute: '2-digit',
+                      })}
                     </p>
                   </div>
                   <div>
@@ -1632,7 +1766,11 @@ export const SecurityWalkInPage: React.FC = () => {
                       disabled={isSearchingActive}
                       className="h-10 px-5 text-xs font-semibold gap-2 shrink-0 cursor-pointer"
                     >
-                      {isSearchingActive ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Search className="w-4 h-4" />}
+                      {isSearchingActive ? (
+                        <RefreshCw className="w-4 h-4 animate-spin" />
+                      ) : (
+                        <Search className="w-4 h-4" />
+                      )}
                       Find Booking
                     </Button>
                   </form>
@@ -1665,9 +1803,27 @@ export const SecurityWalkInPage: React.FC = () => {
                                 </Badge>
                               </div>
                               <div className="text-xs text-muted-foreground space-y-0.5">
-                                <p>Ref: <span className="font-mono text-foreground">{item.bookingReference}</span></p>
-                                <p>Driver: <span className="text-foreground">{item.customer.fullName} ({item.customer.mobileNumber || 'N/A'})</span></p>
-                                <p>Scheduled Exit: <span className="font-mono text-foreground font-semibold">{new Date(item.timing.scheduledExitTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span></p>
+                                <p>
+                                  Ref:{' '}
+                                  <span className="font-mono text-foreground">
+                                    {item.bookingReference}
+                                  </span>
+                                </p>
+                                <p>
+                                  Driver:{' '}
+                                  <span className="text-foreground">
+                                    {item.customer.fullName} ({item.customer.mobileNumber || 'N/A'})
+                                  </span>
+                                </p>
+                                <p>
+                                  Scheduled Exit:{' '}
+                                  <span className="font-mono text-foreground font-semibold">
+                                    {new Date(item.timing.scheduledExitTime).toLocaleTimeString(
+                                      [],
+                                      { hour: '2-digit', minute: '2-digit' },
+                                    )}
+                                  </span>
+                                </p>
                               </div>
                             </div>
                           );
@@ -1709,7 +1865,9 @@ export const SecurityWalkInPage: React.FC = () => {
                                     : 'bg-background hover:bg-muted/60 border-border text-foreground'
                                 }`}
                               >
-                                {mins < 60 ? `${mins} Mins` : `${mins / 60} Hour${mins > 60 ? 's' : ''}`}
+                                {mins < 60
+                                  ? `${mins} Mins`
+                                  : `${mins / 60} Hour${mins > 60 ? 's' : ''}`}
                               </button>
                             );
                           })}
@@ -1787,13 +1945,19 @@ export const SecurityWalkInPage: React.FC = () => {
                               <div className="flex justify-between">
                                 <span className="text-muted-foreground">Current Exit:</span>
                                 <span className="font-mono font-medium text-foreground">
-                                  {new Date(extQuote.currentExitTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                                  {new Date(extQuote.currentExitTime).toLocaleTimeString([], {
+                                    hour: '2-digit',
+                                    minute: '2-digit',
+                                  })}
                                 </span>
                               </div>
                               <div className="flex justify-between">
                                 <span className="text-muted-foreground">Proposed New Exit:</span>
                                 <span className="font-mono font-bold text-emerald-600 dark:text-emerald-400">
-                                  {new Date(extQuote.proposedExitTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                                  {new Date(extQuote.proposedExitTime).toLocaleTimeString([], {
+                                    hour: '2-digit',
+                                    minute: '2-digit',
+                                  })}
                                 </span>
                               </div>
                               <div className="flex justify-between">
@@ -1803,7 +1967,9 @@ export const SecurityWalkInPage: React.FC = () => {
                                 </span>
                               </div>
                               <div className="pt-2 border-t border-border/60 flex justify-between items-center">
-                                <span className="font-bold text-foreground">Extension Cash Due:</span>
+                                <span className="font-bold text-foreground">
+                                  Extension Cash Due:
+                                </span>
                                 <span className="text-lg font-black text-primary font-mono">
                                   ₹{extQuote.extensionCharge.toFixed(2)}
                                 </span>

@@ -77,7 +77,9 @@ export const SecurityMovementLogsPage: React.FC = () => {
     denied: 0,
     vehiclesInside: 0,
   });
-  const [staffList, setStaffList] = useState<Array<{ staffId: string; staffName: string; employeeId: string | null }>>([]);
+  const [staffList, setStaffList] = useState<
+    Array<{ staffId: string; staffName: string; employeeId: string | null }>
+  >([]);
 
   // Pagination
   const [currentPage, setCurrentPage] = useState<number>(1);
@@ -190,9 +192,12 @@ export const SecurityMovementLogsPage: React.FC = () => {
   }, [fetchMovementLogs, selectedLotId]);
 
   // Real-time silent background sync without ghost reload
-  useLiveSync(() => {
-    if (selectedLotId) void fetchMovementLogs(currentPage, true);
-  }, { enabled: Boolean(selectedLotId) });
+  useLiveSync(
+    () => {
+      if (selectedLotId) void fetchMovementLogs(currentPage, true);
+    },
+    { enabled: Boolean(selectedLotId) },
+  );
 
   // 3. Fetch Single Log Details for Modal
   const handleOpenDetail = async (logId: string) => {
@@ -910,12 +915,16 @@ export const SecurityMovementLogsPage: React.FC = () => {
               <h1 className="text-2xl font-bold tracking-tight text-foreground">
                 Vehicle Movement Logs
               </h1>
-              <Badge variant="outline" className="border-primary/30 bg-primary/10 text-primary text-xs font-semibold">
+              <Badge
+                variant="outline"
+                className="border-primary/30 bg-primary/10 text-primary text-xs font-semibold"
+              >
                 Ledger
               </Badge>
             </div>
             <p className="text-xs text-muted-foreground mt-0.5">
-              Historical ledger of physical vehicle arrivals, departures, denied attempts, and stay durations.
+              Historical ledger of physical vehicle arrivals, departures, denied attempts, and stay
+              durations.
             </p>
           </div>
         </div>
@@ -961,7 +970,9 @@ export const SecurityMovementLogsPage: React.FC = () => {
           <CardContent className="p-4 sm:p-5 flex items-center justify-between">
             <div className="space-y-1">
               <p className="text-xs font-medium text-muted-foreground">Total Movements</p>
-              <h3 className="text-2xl font-black tracking-tight text-foreground">{summary.total}</h3>
+              <h3 className="text-2xl font-black tracking-tight text-foreground">
+                {summary.total}
+              </h3>
             </div>
             <div className="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center">
               <Layers className="w-5 h-5" />
@@ -973,7 +984,9 @@ export const SecurityMovementLogsPage: React.FC = () => {
           <CardContent className="p-4 sm:p-5 flex items-center justify-between">
             <div className="space-y-1">
               <p className="text-xs font-medium text-muted-foreground">Vehicles Inside</p>
-              <h3 className="text-2xl font-black tracking-tight text-emerald-500">{summary.vehiclesInside}</h3>
+              <h3 className="text-2xl font-black tracking-tight text-emerald-500">
+                {summary.vehiclesInside}
+              </h3>
             </div>
             <div className="w-10 h-10 rounded-xl bg-emerald-500/10 text-emerald-500 flex items-center justify-center">
               <Car className="w-5 h-5" />
@@ -1036,11 +1049,21 @@ export const SecurityMovementLogsPage: React.FC = () => {
                   <SelectValue placeholder="Movement Type" />
                 </SelectTrigger>
                 <SelectContent className="z-[250]">
-                  <SelectItem value="ALL" className="text-xs">All Movement Types</SelectItem>
-                  <SelectItem value="Entry" className="text-xs">Entry (Active / Inside)</SelectItem>
-                  <SelectItem value="Exit" className="text-xs">Exit (Completed)</SelectItem>
-                  <SelectItem value="Entry Denied" className="text-xs">Entry Denied</SelectItem>
-                  <SelectItem value="Exit Denied" className="text-xs">Exit Denied</SelectItem>
+                  <SelectItem value="ALL" className="text-xs">
+                    All Movement Types
+                  </SelectItem>
+                  <SelectItem value="Entry" className="text-xs">
+                    Entry (Active / Inside)
+                  </SelectItem>
+                  <SelectItem value="Exit" className="text-xs">
+                    Exit (Completed)
+                  </SelectItem>
+                  <SelectItem value="Entry Denied" className="text-xs">
+                    Entry Denied
+                  </SelectItem>
+                  <SelectItem value="Exit Denied" className="text-xs">
+                    Exit Denied
+                  </SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -1052,7 +1075,9 @@ export const SecurityMovementLogsPage: React.FC = () => {
                   <SelectValue placeholder="Security Staff" />
                 </SelectTrigger>
                 <SelectContent className="z-[250]">
-                  <SelectItem value="ALL" className="text-xs">All Staff Members</SelectItem>
+                  <SelectItem value="ALL" className="text-xs">
+                    All Staff Members
+                  </SelectItem>
                   {staffList.map((s) => (
                     <SelectItem key={s.staffId} value={s.staffId} className="text-xs">
                       {s.staffName} {s.employeeId ? `(${s.employeeId})` : ''}
@@ -1122,7 +1147,8 @@ export const SecurityMovementLogsPage: React.FC = () => {
 
             <div className="flex items-center gap-2">
               <span className="text-muted-foreground">
-                Showing <strong className="text-foreground">{logs.length}</strong> of {totalCount} records
+                Showing <strong className="text-foreground">{logs.length}</strong> of {totalCount}{' '}
+                records
               </span>
             </div>
           </div>
@@ -1151,16 +1177,36 @@ export const SecurityMovementLogsPage: React.FC = () => {
               {isLoadingLogs ? (
                 Array.from({ length: 6 }).map((_, idx) => (
                   <tr key={idx} className="animate-pulse">
-                    <td className="py-3.5 px-4"><Skeleton className="h-4 w-20" /></td>
-                    <td className="py-3.5 px-4"><Skeleton className="h-4 w-24" /></td>
-                    <td className="py-3.5 px-4"><Skeleton className="h-4 w-28" /></td>
-                    <td className="py-3.5 px-4"><Skeleton className="h-4 w-32" /></td>
-                    <td className="py-3.5 px-4"><Skeleton className="h-4 w-16" /></td>
-                    <td className="py-3.5 px-4"><Skeleton className="h-4 w-20" /></td>
-                    <td className="py-3.5 px-4"><Skeleton className="h-4 w-24" /></td>
-                    <td className="py-3.5 px-4"><Skeleton className="h-4 w-24" /></td>
-                    <td className="py-3.5 px-4"><Skeleton className="h-4 w-16" /></td>
-                    <td className="py-3.5 px-4 text-right"><Skeleton className="h-8 w-16 ml-auto" /></td>
+                    <td className="py-3.5 px-4">
+                      <Skeleton className="h-4 w-20" />
+                    </td>
+                    <td className="py-3.5 px-4">
+                      <Skeleton className="h-4 w-24" />
+                    </td>
+                    <td className="py-3.5 px-4">
+                      <Skeleton className="h-4 w-28" />
+                    </td>
+                    <td className="py-3.5 px-4">
+                      <Skeleton className="h-4 w-32" />
+                    </td>
+                    <td className="py-3.5 px-4">
+                      <Skeleton className="h-4 w-16" />
+                    </td>
+                    <td className="py-3.5 px-4">
+                      <Skeleton className="h-4 w-20" />
+                    </td>
+                    <td className="py-3.5 px-4">
+                      <Skeleton className="h-4 w-24" />
+                    </td>
+                    <td className="py-3.5 px-4">
+                      <Skeleton className="h-4 w-24" />
+                    </td>
+                    <td className="py-3.5 px-4">
+                      <Skeleton className="h-4 w-16" />
+                    </td>
+                    <td className="py-3.5 px-4 text-right">
+                      <Skeleton className="h-8 w-16 ml-auto" />
+                    </td>
                   </tr>
                 ))
               ) : logs.length === 0 ? (
@@ -1178,7 +1224,12 @@ export const SecurityMovementLogsPage: React.FC = () => {
                       </p>
                     </div>
                     {hasActiveFilters && (
-                      <Button variant="outline" size="sm" onClick={handleClearFilters} className="text-xs">
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={handleClearFilters}
+                        className="text-xs"
+                      >
                         Clear All Filters
                       </Button>
                     )}
@@ -1215,7 +1266,9 @@ export const SecurityMovementLogsPage: React.FC = () => {
 
                       {/* Vehicle Number */}
                       <td className="py-3 px-4">
-                        <div className="font-mono font-bold text-foreground">{log.vehicleNumber}</div>
+                        <div className="font-mono font-bold text-foreground">
+                          {log.vehicleNumber}
+                        </div>
                         <div className="text-[11px] text-muted-foreground">
                           {log.vehicleType} {log.vehicleBrand ? `• ${log.vehicleBrand}` : ''}
                         </div>
@@ -1224,17 +1277,20 @@ export const SecurityMovementLogsPage: React.FC = () => {
                       {/* Customer */}
                       <td className="py-3 px-4">
                         <div className="font-medium text-foreground">{log.customerName}</div>
-                        <div className="text-[11px] font-mono text-muted-foreground">{log.customerMobile}</div>
+                        <div className="text-[11px] font-mono text-muted-foreground">
+                          {log.customerMobile}
+                        </div>
                       </td>
 
                       {/* Parking Lot */}
-                      <td className="py-3 px-4 text-foreground font-medium">
-                        {log.parkingName}
-                      </td>
+                      <td className="py-3 px-4 text-foreground font-medium">{log.parkingName}</td>
 
                       {/* Slot */}
                       <td className="py-3 px-4">
-                        <Badge variant="outline" className="font-mono font-bold text-xs bg-muted/40">
+                        <Badge
+                          variant="outline"
+                          className="font-mono font-bold text-xs bg-muted/40"
+                        >
                           {log.slotNumber}
                         </Badge>
                         <div className="text-[10px] text-muted-foreground mt-0.5">
@@ -1243,9 +1299,7 @@ export const SecurityMovementLogsPage: React.FC = () => {
                       </td>
 
                       {/* Movement Type */}
-                      <td className="py-3 px-4">
-                        {getMovementBadge(log.movementType)}
-                      </td>
+                      <td className="py-3 px-4">{getMovementBadge(log.movementType)}</td>
 
                       {/* Security Staff */}
                       <td className="py-3 px-4">
@@ -1255,7 +1309,10 @@ export const SecurityMovementLogsPage: React.FC = () => {
                             : log.verifiedByName || 'Gate Staff'}
                         </div>
                         <div className="text-[10px] text-muted-foreground">
-                          Method: {log.movementType === 'Exit' ? log.exitMethod || log.entryMethod : log.entryMethod}
+                          Method:{' '}
+                          {log.movementType === 'Exit'
+                            ? log.exitMethod || log.entryMethod
+                            : log.entryMethod}
                         </div>
                       </td>
 
@@ -1326,7 +1383,10 @@ export const SecurityMovementLogsPage: React.FC = () => {
       </Card>
 
       {/* 5. Detailed Movement Inspection Dialog */}
-      <Dialog open={Boolean(selectedLogId)} onOpenChange={(open) => !open && setSelectedLogId(null)}>
+      <Dialog
+        open={Boolean(selectedLogId)}
+        onOpenChange={(open) => !open && setSelectedLogId(null)}
+      >
         <DialogContent className="sm:max-w-3xl max-h-[90vh] overflow-y-auto z-[250]">
           <DialogHeader className="border-b border-border/80 pb-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
@@ -1374,7 +1434,9 @@ export const SecurityMovementLogsPage: React.FC = () => {
                     <Car className="w-3.5 h-3.5 text-primary" />
                     <span>Vehicle Profile</span>
                   </div>
-                  <div className="text-base font-black font-mono text-foreground">{logDetail.vehicleNumber}</div>
+                  <div className="text-base font-black font-mono text-foreground">
+                    {logDetail.vehicleNumber}
+                  </div>
                   <div className="text-muted-foreground">
                     {logDetail.vehicleType}
                     {logDetail.vehicleBrand ? ` • ${logDetail.vehicleBrand}` : ''}
@@ -1388,9 +1450,13 @@ export const SecurityMovementLogsPage: React.FC = () => {
                     <User className="w-3.5 h-3.5 text-primary" />
                     <span>Customer Details</span>
                   </div>
-                  <div className="text-base font-bold text-foreground">{logDetail.customerName}</div>
+                  <div className="text-base font-bold text-foreground">
+                    {logDetail.customerName}
+                  </div>
                   <div className="font-mono text-muted-foreground">{logDetail.customerMobile}</div>
-                  <div className="text-[11px] text-muted-foreground truncate">{logDetail.customerEmail}</div>
+                  <div className="text-[11px] text-muted-foreground truncate">
+                    {logDetail.customerEmail}
+                  </div>
                 </div>
 
                 {/* Location Card */}
@@ -1428,29 +1494,45 @@ export const SecurityMovementLogsPage: React.FC = () => {
                   </div>
                   <div>
                     <span className="text-muted-foreground block text-[11px]">Entry Guard:</span>
-                    <strong className="text-foreground">{logDetail.verifiedByName || 'Gate Staff'}</strong>
+                    <strong className="text-foreground">
+                      {logDetail.verifiedByName || 'Gate Staff'}
+                    </strong>
                   </div>
                   <div>
                     <span className="text-muted-foreground block text-[11px]">Exit Method:</span>
-                    <strong className="text-foreground">{logDetail.exitMethod || 'Pending Exit'}</strong>
+                    <strong className="text-foreground">
+                      {logDetail.exitMethod || 'Pending Exit'}
+                    </strong>
                   </div>
                   <div>
                     <span className="text-muted-foreground block text-[11px]">Exit Time:</span>
                     <strong className="text-foreground font-mono">
-                      {logDetail.exitTime ? new Date(logDetail.exitTime).toLocaleString() : 'Currently Inside'}
+                      {logDetail.exitTime
+                        ? new Date(logDetail.exitTime).toLocaleString()
+                        : 'Currently Inside'}
                     </strong>
                   </div>
                   <div>
                     <span className="text-muted-foreground block text-[11px]">Exit Guard:</span>
-                    <strong className="text-foreground">{logDetail.exitVerifiedByName || 'N/A'}</strong>
+                    <strong className="text-foreground">
+                      {logDetail.exitVerifiedByName || 'N/A'}
+                    </strong>
                   </div>
                   <div>
                     <span className="text-muted-foreground block text-[11px]">Stay Duration:</span>
-                    <strong className="text-foreground font-mono">{logDetail.formattedDuration}</strong>
+                    <strong className="text-foreground font-mono">
+                      {logDetail.formattedDuration}
+                    </strong>
                   </div>
                   <div>
-                    <span className="text-muted-foreground block text-[11px]">Overstay Minutes:</span>
-                    <strong className={logDetail.overstayMinutes > 0 ? 'text-red-500 font-bold' : 'text-foreground'}>
+                    <span className="text-muted-foreground block text-[11px]">
+                      Overstay Minutes:
+                    </span>
+                    <strong
+                      className={
+                        logDetail.overstayMinutes > 0 ? 'text-red-500 font-bold' : 'text-foreground'
+                      }
+                    >
                       {logDetail.overstayMinutes} mins
                     </strong>
                   </div>
@@ -1485,7 +1567,9 @@ export const SecurityMovementLogsPage: React.FC = () => {
                   </div>
                   <div>
                     <span className="text-muted-foreground block text-[11px]">Total Paid:</span>
-                    <strong className="text-emerald-500 font-bold text-sm">₹{logDetail.booking.totalAmount}</strong>
+                    <strong className="text-emerald-500 font-bold text-sm">
+                      ₹{logDetail.booking.totalAmount}
+                    </strong>
                   </div>
                   <div>
                     <span className="text-muted-foreground block text-[11px]">Overstay Fee:</span>
@@ -1513,11 +1597,16 @@ export const SecurityMovementLogsPage: React.FC = () => {
                             <td className="py-2 px-3">{p.paymentType}</td>
                             <td className="py-2 px-3">{p.paymentMethod}</td>
                             <td className="py-2 px-3">
-                              <Badge variant="outline" className="text-[10px] border-emerald-500/30 text-emerald-500">
+                              <Badge
+                                variant="outline"
+                                className="text-[10px] border-emerald-500/30 text-emerald-500"
+                              >
                                 {p.paymentStatus}
                               </Badge>
                             </td>
-                            <td className="py-2 px-3 text-right font-bold text-foreground">₹{p.amount}</td>
+                            <td className="py-2 px-3 text-right font-bold text-foreground">
+                              ₹{p.amount}
+                            </td>
                           </tr>
                         ))}
                       </tbody>
@@ -1538,12 +1627,19 @@ export const SecurityMovementLogsPage: React.FC = () => {
                       <div key={event._id} className="relative text-xs space-y-0.5">
                         <div className="w-2.5 h-2.5 rounded-full bg-primary absolute -left-[21px] top-1" />
                         <div className="flex items-center justify-between gap-2">
-                          <strong className="text-foreground">{event.eventTitle || event.eventType}</strong>
+                          <strong className="text-foreground">
+                            {event.eventTitle || event.eventType}
+                          </strong>
                           <span className="text-[10px] text-muted-foreground font-mono">
-                            {new Date(event.eventTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                            {new Date(event.eventTime).toLocaleTimeString([], {
+                              hour: '2-digit',
+                              minute: '2-digit',
+                            })}
                           </span>
                         </div>
-                        <p className="text-[11px] text-muted-foreground">{event.eventDescription}</p>
+                        <p className="text-[11px] text-muted-foreground">
+                          {event.eventDescription}
+                        </p>
                       </div>
                     ))}
                   </div>
@@ -1574,12 +1670,17 @@ export const SecurityMovementLogsPage: React.FC = () => {
           }
         }
       `}</style>
-      <div id="printable-manifest" className="hidden print:block space-y-6 p-6 bg-white text-black text-xs">
+      <div
+        id="printable-manifest"
+        className="hidden print:block space-y-6 p-6 bg-white text-black text-xs"
+      >
         <div className="border-b pb-4">
           <div className="flex justify-between items-start">
             <div>
               <h1 className="text-2xl font-black">ParkEase &bull; Vehicle Movement Manifest</h1>
-              <p className="text-sm font-semibold">{selectedFacility?.parkingName || 'Parking Facility'}</p>
+              <p className="text-sm font-semibold">
+                {selectedFacility?.parkingName || 'Parking Facility'}
+              </p>
               <p className="text-xs text-gray-600">Generated on: {new Date().toLocaleString()}</p>
             </div>
             <div className="text-right">
@@ -1608,16 +1709,28 @@ export const SecurityMovementLogsPage: React.FC = () => {
             {logs.map((log) => (
               <tr key={log._id} className="border-b border-gray-200">
                 <td className="p-2 border border-gray-300 font-mono">{log.movementReference}</td>
-                <td className="p-2 border border-gray-300 font-mono font-bold">{log.vehicleNumber}</td>
+                <td className="p-2 border border-gray-300 font-mono font-bold">
+                  {log.vehicleNumber}
+                </td>
                 <td className="p-2 border border-gray-300">{log.customerName}</td>
                 <td className="p-2 border border-gray-300 font-mono">{log.slotNumber}</td>
                 <td className="p-2 border border-gray-300">{log.movementType}</td>
                 <td className="p-2 border border-gray-300">{log.verifiedByName || 'Staff'}</td>
                 <td className="p-2 border border-gray-300 font-mono">
-                  {log.entryTime ? new Date(log.entryTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'N/A'}
+                  {log.entryTime
+                    ? new Date(log.entryTime).toLocaleTimeString([], {
+                        hour: '2-digit',
+                        minute: '2-digit',
+                      })
+                    : 'N/A'}
                 </td>
                 <td className="p-2 border border-gray-300 font-mono">
-                  {log.exitTime ? new Date(log.exitTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'Inside'}
+                  {log.exitTime
+                    ? new Date(log.exitTime).toLocaleTimeString([], {
+                        hour: '2-digit',
+                        minute: '2-digit',
+                      })
+                    : 'Inside'}
                 </td>
                 <td className="p-2 border border-gray-300 font-mono">{log.formattedDuration}</td>
               </tr>

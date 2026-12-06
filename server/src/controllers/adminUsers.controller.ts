@@ -19,17 +19,8 @@ export async function getCustomers(
   next: NextFunction,
 ): Promise<void> {
   try {
-    const {
-      page,
-      limit,
-      search,
-      status,
-      bookingActivity,
-      dateFrom,
-      dateTo,
-      sortBy,
-      sortOrder,
-    } = req.query;
+    const { page, limit, search, status, bookingActivity, dateFrom, dateTo, sortBy, sortOrder } =
+      req.query;
 
     const result = await adminUsersService.listCustomers({
       page: page ? Number(page) : undefined,
@@ -157,12 +148,7 @@ export async function suspendCustomer(
       throw new AppError('Unauthorized admin request.', 401, 'E006');
     }
 
-    const user = await adminUsersService.suspendCustomer(
-      id,
-      reason,
-      req.userId,
-      req.roleId,
-    );
+    const user = await adminUsersService.suspendCustomer(id, reason, req.userId, req.roleId);
 
     res.status(200).json({
       success: true,
@@ -191,12 +177,7 @@ export async function activateCustomer(
       throw new AppError('Unauthorized admin request.', 401, 'E006');
     }
 
-    const user = await adminUsersService.activateCustomer(
-      id,
-      remarks,
-      req.userId,
-      req.roleId,
-    );
+    const user = await adminUsersService.activateCustomer(id, remarks, req.userId, req.roleId);
 
     res.status(200).json({
       success: true,
@@ -224,11 +205,7 @@ export async function deleteCustomer(
       throw new AppError('Unauthorized admin request.', 401, 'E006');
     }
 
-    const result = await adminUsersService.deleteCustomer(
-      id,
-      req.userId,
-      req.roleId,
-    );
+    const result = await adminUsersService.deleteCustomer(id, req.userId, req.roleId);
 
     res.status(200).json({
       success: true,

@@ -84,7 +84,9 @@ export const UserManagementPage: React.FC = () => {
     return () => clearTimeout(timer);
   }, [searchInput]);
   const [statusFilter, setStatusFilter] = useState<string>('ALL');
-  const [bookingActivityFilter, setBookingActivityFilter] = useState<'ALL' | 'HAS_BOOKINGS' | 'NO_BOOKINGS'>('ALL');
+  const [bookingActivityFilter, setBookingActivityFilter] = useState<
+    'ALL' | 'HAS_BOOKINGS' | 'NO_BOOKINGS'
+  >('ALL');
   const [dateFrom, setDateFrom] = useState<string>('');
   const [dateTo, setDateTo] = useState<string>('');
 
@@ -129,32 +131,35 @@ export const UserManagementPage: React.FC = () => {
   // -------------------------------------------------------------------------
   // Fetch Directory
   // -------------------------------------------------------------------------
-  const fetchCustomers = useCallback(async (isSilent = false) => {
-    try {
-      if (!isSilent) setLoading(true);
-      const res = await adminUsersApi.getCustomers({
-        page,
-        limit,
-        search: search || undefined,
-        status: statusFilter !== 'ALL' ? statusFilter : undefined,
-        bookingActivity: bookingActivityFilter !== 'ALL' ? bookingActivityFilter : undefined,
-        dateFrom: dateFrom || undefined,
-        dateTo: dateTo || undefined,
-      });
+  const fetchCustomers = useCallback(
+    async (isSilent = false) => {
+      try {
+        if (!isSilent) setLoading(true);
+        const res = await adminUsersApi.getCustomers({
+          page,
+          limit,
+          search: search || undefined,
+          status: statusFilter !== 'ALL' ? statusFilter : undefined,
+          bookingActivity: bookingActivityFilter !== 'ALL' ? bookingActivityFilter : undefined,
+          dateFrom: dateFrom || undefined,
+          dateTo: dateTo || undefined,
+        });
 
-      setCustomers(res.users);
-      setSummary(res.summary);
-      setTotal(res.pagination.total);
-      setTotalPages(res.pagination.totalPages);
-    } catch (err: unknown) {
-      if (!isSilent) {
-        const msg = err instanceof Error ? err.message : 'Failed to retrieve customers';
-        toast.error(msg);
+        setCustomers(res.users);
+        setSummary(res.summary);
+        setTotal(res.pagination.total);
+        setTotalPages(res.pagination.totalPages);
+      } catch (err: unknown) {
+        if (!isSilent) {
+          const msg = err instanceof Error ? err.message : 'Failed to retrieve customers';
+          toast.error(msg);
+        }
+      } finally {
+        if (!isSilent) setLoading(false);
       }
-    } finally {
-      if (!isSilent) setLoading(false);
-    }
-  }, [page, limit, search, statusFilter, bookingActivityFilter, dateFrom, dateTo]);
+    },
+    [page, limit, search, statusFilter, bookingActivityFilter, dateFrom, dateTo],
+  );
 
   useEffect(() => {
     fetchCustomers();
@@ -248,7 +253,9 @@ export const UserManagementPage: React.FC = () => {
         fetchCustomerDetails(editingCustomer._id);
       }
     } catch (err: unknown) {
-      const msg = (err as any)?.response?.data?.message || (err instanceof Error ? err.message : 'Failed to update profile');
+      const msg =
+        (err as any)?.response?.data?.message ||
+        (err instanceof Error ? err.message : 'Failed to update profile');
       toast.error(msg);
     } finally {
       setEditSaving(false);
@@ -279,7 +286,9 @@ export const UserManagementPage: React.FC = () => {
         fetchCustomerDetails(suspendingCustomer._id);
       }
     } catch (err: unknown) {
-      const msg = (err as any)?.response?.data?.message || (err instanceof Error ? err.message : 'Failed to suspend account');
+      const msg =
+        (err as any)?.response?.data?.message ||
+        (err instanceof Error ? err.message : 'Failed to suspend account');
       toast.error(msg);
     } finally {
       setSuspendSubmitting(false);
@@ -305,7 +314,9 @@ export const UserManagementPage: React.FC = () => {
         fetchCustomerDetails(activatingCustomer._id);
       }
     } catch (err: unknown) {
-      const msg = (err as any)?.response?.data?.message || (err instanceof Error ? err.message : 'Failed to reactivate account');
+      const msg =
+        (err as any)?.response?.data?.message ||
+        (err instanceof Error ? err.message : 'Failed to reactivate account');
       toast.error(msg);
     } finally {
       setActivateSubmitting(false);
@@ -330,7 +341,9 @@ export const UserManagementPage: React.FC = () => {
       }
       fetchCustomers();
     } catch (err: unknown) {
-      const msg = (err as any)?.response?.data?.message || (err instanceof Error ? err.message : 'Failed to delete account');
+      const msg =
+        (err as any)?.response?.data?.message ||
+        (err instanceof Error ? err.message : 'Failed to delete account');
       toast.error(msg);
     } finally {
       setDeleteSubmitting(false);
@@ -350,19 +363,28 @@ export const UserManagementPage: React.FC = () => {
         );
       case 'Suspended':
         return (
-          <Badge variant="destructive" className="bg-rose-500/15 text-rose-600 dark:text-rose-400 border-rose-500/20 font-medium">
+          <Badge
+            variant="destructive"
+            className="bg-rose-500/15 text-rose-600 dark:text-rose-400 border-rose-500/20 font-medium"
+          >
             Suspended
           </Badge>
         );
       case 'Deactivated':
         return (
-          <Badge variant="secondary" className="bg-zinc-500/15 text-zinc-600 dark:text-zinc-400 border-zinc-500/20 font-medium">
+          <Badge
+            variant="secondary"
+            className="bg-zinc-500/15 text-zinc-600 dark:text-zinc-400 border-zinc-500/20 font-medium"
+          >
             Deactivated
           </Badge>
         );
       case 'Pending Verification':
         return (
-          <Badge variant="outline" className="bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/20 font-medium">
+          <Badge
+            variant="outline"
+            className="bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/20 font-medium"
+          >
             Pending
           </Badge>
         );
@@ -393,7 +415,8 @@ export const UserManagementPage: React.FC = () => {
                 Customer Directory
               </h1>
               <p className="text-sm text-muted-foreground">
-                Manage customer accounts, inspect booking engagement, and enforce account governance.
+                Manage customer accounts, inspect booking engagement, and enforce account
+                governance.
               </p>
             </div>
           </div>
@@ -557,7 +580,11 @@ export const UserManagementPage: React.FC = () => {
                   }}
                   className="h-8 text-xs flex-1"
                 />
-                {(search || statusFilter !== 'ALL' || bookingActivityFilter !== 'ALL' || dateFrom || dateTo) && (
+                {(search ||
+                  statusFilter !== 'ALL' ||
+                  bookingActivityFilter !== 'ALL' ||
+                  dateFrom ||
+                  dateTo) && (
                   <Button
                     type="button"
                     variant="ghost"
@@ -637,10 +664,7 @@ export const UserManagementPage: React.FC = () => {
                       : 'U';
 
                     return (
-                      <tr
-                        key={user._id}
-                        className="hover:bg-muted/30 transition-colors"
-                      >
+                      <tr key={user._id} className="hover:bg-muted/30 transition-colors">
                         {/* Name & Initials */}
                         <td className="px-4 py-3">
                           <div className="flex items-center gap-3">
@@ -648,7 +672,10 @@ export const UserManagementPage: React.FC = () => {
                               {initials}
                             </div>
                             <div>
-                              <p className="font-semibold text-foreground hover:underline cursor-pointer" onClick={() => openCustomerDrawer(user)}>
+                              <p
+                                className="font-semibold text-foreground hover:underline cursor-pointer"
+                                onClick={() => openCustomerDrawer(user)}
+                              >
                                 {user.fullName}
                               </p>
                               <p className="text-xs text-muted-foreground font-mono">
@@ -665,7 +692,10 @@ export const UserManagementPage: React.FC = () => {
                               <Mail className="h-3 w-3 text-muted-foreground" />
                               <span>{user.email}</span>
                               {user.emailVerified && (
-                                <Badge variant="outline" className="text-[10px] px-1 py-0 border-emerald-500/30 text-emerald-600 dark:text-emerald-400">
+                                <Badge
+                                  variant="outline"
+                                  className="text-[10px] px-1 py-0 border-emerald-500/30 text-emerald-600 dark:text-emerald-400"
+                                >
                                   verified
                                 </Badge>
                               )}
@@ -674,7 +704,10 @@ export const UserManagementPage: React.FC = () => {
                               <Phone className="h-3 w-3" />
                               <span>{user.mobileNumber}</span>
                               {user.mobileVerified && (
-                                <Badge variant="outline" className="text-[10px] px-1 py-0 border-emerald-500/30 text-emerald-600 dark:text-emerald-400">
+                                <Badge
+                                  variant="outline"
+                                  className="text-[10px] px-1 py-0 border-emerald-500/30 text-emerald-600 dark:text-emerald-400"
+                                >
                                   verified
                                 </Badge>
                               )}
@@ -690,9 +723,7 @@ export const UserManagementPage: React.FC = () => {
                         </td>
 
                         {/* Account Status */}
-                        <td className="px-4 py-3">
-                          {renderStatusBadge(user.accountStatus)}
-                        </td>
+                        <td className="px-4 py-3">{renderStatusBadge(user.accountStatus)}</td>
 
                         {/* Registration Date */}
                         <td className="px-4 py-3 text-xs text-muted-foreground">
@@ -701,12 +732,12 @@ export const UserManagementPage: React.FC = () => {
 
                         {/* Actions */}
                         <td className="px-4 py-3 text-right">
-                          <div className="flex items-center justify-end gap-1">
+                          <div className="flex items-center justify-end gap-1.5">
                             {/* View Details Drawer */}
                             <Button
                               variant="ghost"
                               size="icon"
-                              className="h-8 w-8 text-muted-foreground hover:text-foreground"
+                              className="h-8 w-8 rounded-lg border border-sky-500/20 bg-sky-500/10 text-sky-600 hover:bg-sky-500/20 hover:text-sky-500 dark:text-sky-400 dark:hover:text-sky-300"
                               title="View Customer Details"
                               onClick={() => openCustomerDrawer(user)}
                             >
@@ -717,7 +748,7 @@ export const UserManagementPage: React.FC = () => {
                             <Button
                               variant="ghost"
                               size="icon"
-                              className="h-8 w-8 text-muted-foreground hover:text-foreground"
+                              className="h-8 w-8 rounded-lg border border-amber-500/20 bg-amber-500/10 text-amber-600 hover:bg-amber-500/20 hover:text-amber-500 dark:text-amber-400 dark:hover:text-amber-300"
                               title="Edit Customer Profile"
                               onClick={() => openEditModal(user)}
                             >
@@ -729,7 +760,7 @@ export const UserManagementPage: React.FC = () => {
                               <Button
                                 variant="ghost"
                                 size="icon"
-                                className="h-8 w-8 text-emerald-600 hover:text-emerald-700 hover:bg-emerald-50 dark:hover:bg-emerald-950/30"
+                                className="h-8 w-8 rounded-lg border border-emerald-500/20 bg-emerald-500/10 text-emerald-600 hover:bg-emerald-500/20 hover:text-emerald-500 dark:text-emerald-400 dark:hover:text-emerald-300"
                                 title="Reactivate Account"
                                 onClick={() => openActivateModal(user)}
                               >
@@ -739,7 +770,7 @@ export const UserManagementPage: React.FC = () => {
                               <Button
                                 variant="ghost"
                                 size="icon"
-                                className="h-8 w-8 text-rose-500 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/30"
+                                className="h-8 w-8 rounded-lg border border-rose-500/20 bg-rose-500/10 text-rose-600 hover:bg-rose-500/20 hover:text-rose-500 dark:text-rose-400 dark:hover:text-rose-300"
                                 title="Suspend Account"
                                 onClick={() => openSuspendModal(user)}
                               >
@@ -751,7 +782,7 @@ export const UserManagementPage: React.FC = () => {
                             <Button
                               variant="ghost"
                               size="icon"
-                              className="h-8 w-8 text-muted-foreground hover:text-rose-600"
+                              className="h-8 w-8 rounded-lg border border-red-500/20 bg-red-500/10 text-red-600 hover:bg-red-500/20 hover:text-red-500 dark:text-red-400 dark:hover:text-red-300"
                               title="Delete Account"
                               onClick={() => openDeleteModal(user)}
                             >
@@ -889,27 +920,39 @@ export const UserManagementPage: React.FC = () => {
                     <div className="grid grid-cols-3 gap-2.5">
                       <div className="p-3 bg-muted/40 rounded-lg border border-border">
                         <p className="text-[11px] text-muted-foreground">Total</p>
-                        <p className="text-lg font-bold">{customerDetails.bookingSummary.totalBookings}</p>
+                        <p className="text-lg font-bold">
+                          {customerDetails.bookingSummary.totalBookings}
+                        </p>
                       </div>
                       <div className="p-3 bg-muted/40 rounded-lg border border-border">
                         <p className="text-[11px] text-muted-foreground">Active</p>
-                        <p className="text-lg font-bold text-primary">{customerDetails.bookingSummary.activeBookings}</p>
+                        <p className="text-lg font-bold text-primary">
+                          {customerDetails.bookingSummary.activeBookings}
+                        </p>
                       </div>
                       <div className="p-3 bg-muted/40 rounded-lg border border-border">
                         <p className="text-[11px] text-muted-foreground">Completed</p>
-                        <p className="text-lg font-bold text-emerald-600">{customerDetails.bookingSummary.completedBookings}</p>
+                        <p className="text-lg font-bold text-emerald-600">
+                          {customerDetails.bookingSummary.completedBookings}
+                        </p>
                       </div>
                       <div className="p-3 bg-muted/40 rounded-lg border border-border">
                         <p className="text-[11px] text-muted-foreground">Cancelled</p>
-                        <p className="text-lg font-bold text-zinc-500">{customerDetails.bookingSummary.cancelledBookings}</p>
+                        <p className="text-lg font-bold text-zinc-500">
+                          {customerDetails.bookingSummary.cancelledBookings}
+                        </p>
                       </div>
                       <div className="p-3 bg-muted/40 rounded-lg border border-border">
                         <p className="text-[11px] text-muted-foreground">No Show</p>
-                        <p className="text-lg font-bold text-amber-500">{customerDetails.bookingSummary.noShowBookings}</p>
+                        <p className="text-lg font-bold text-amber-500">
+                          {customerDetails.bookingSummary.noShowBookings}
+                        </p>
                       </div>
                       <div className="p-3 bg-muted/40 rounded-lg border border-border">
                         <p className="text-[11px] text-muted-foreground">Overstay</p>
-                        <p className="text-lg font-bold text-rose-500">{customerDetails.bookingSummary.overstayBookings}</p>
+                        <p className="text-lg font-bold text-rose-500">
+                          {customerDetails.bookingSummary.overstayBookings}
+                        </p>
                       </div>
                     </div>
                   </div>
@@ -922,34 +965,48 @@ export const UserManagementPage: React.FC = () => {
                     <div className="rounded-lg border border-border divide-y divide-border text-xs">
                       <div className="p-2.5 flex justify-between">
                         <span className="text-muted-foreground">Email Address</span>
-                        <span className="font-medium text-foreground">{customerDetails.user.email}</span>
+                        <span className="font-medium text-foreground">
+                          {customerDetails.user.email}
+                        </span>
                       </div>
                       <div className="p-2.5 flex justify-between">
                         <span className="text-muted-foreground">Mobile Number</span>
-                        <span className="font-medium text-foreground">{customerDetails.user.mobileNumber}</span>
+                        <span className="font-medium text-foreground">
+                          {customerDetails.user.mobileNumber}
+                        </span>
                       </div>
                       <div className="p-2.5 flex justify-between">
                         <span className="text-muted-foreground">Gender</span>
-                        <span className="font-medium text-foreground">{customerDetails.user.gender}</span>
+                        <span className="font-medium text-foreground">
+                          {customerDetails.user.gender}
+                        </span>
                       </div>
                       <div className="p-2.5 flex justify-between">
                         <span className="text-muted-foreground">Language</span>
-                        <span className="font-medium text-foreground">{customerDetails.user.preferredLanguage}</span>
+                        <span className="font-medium text-foreground">
+                          {customerDetails.user.preferredLanguage}
+                        </span>
                       </div>
                       <div className="p-2.5 flex justify-between">
                         <span className="text-muted-foreground">Timezone</span>
-                        <span className="font-medium text-foreground">{customerDetails.user.timezone}</span>
+                        <span className="font-medium text-foreground">
+                          {customerDetails.user.timezone}
+                        </span>
                       </div>
                       <div className="p-2.5 flex justify-between">
                         <span className="text-muted-foreground">Registration Date</span>
                         <span className="font-medium text-foreground">
-                          {customerDetails.user.createdAt ? format(new Date(customerDetails.user.createdAt), 'PPpp') : '—'}
+                          {customerDetails.user.createdAt
+                            ? format(new Date(customerDetails.user.createdAt), 'PPpp')
+                            : '—'}
                         </span>
                       </div>
                       <div className="p-2.5 flex justify-between">
                         <span className="text-muted-foreground">Last Login</span>
                         <span className="font-medium text-foreground">
-                          {customerDetails.user.lastLogin ? format(new Date(customerDetails.user.lastLogin), 'PPpp') : 'Never'}
+                          {customerDetails.user.lastLogin
+                            ? format(new Date(customerDetails.user.lastLogin), 'PPpp')
+                            : 'Never'}
                         </span>
                       </div>
                     </div>
@@ -963,7 +1020,9 @@ export const UserManagementPage: React.FC = () => {
                       </h3>
                     </div>
                     {customerDetails.vehicles.length === 0 ? (
-                      <p className="text-xs text-muted-foreground italic">No vehicles registered yet.</p>
+                      <p className="text-xs text-muted-foreground italic">
+                        No vehicles registered yet.
+                      </p>
                     ) : (
                       <div className="space-y-2">
                         {customerDetails.vehicles.map((v) => (
@@ -1060,10 +1119,13 @@ export const UserManagementPage: React.FC = () => {
 
                           <div className="text-muted-foreground space-y-0.5">
                             <p className="font-medium text-foreground">
-                              {b.parkingLotId?.facilityName || b.parkingLotId?.parkingName || 'Facility'}
+                              {b.parkingLotId?.facilityName ||
+                                b.parkingLotId?.parkingName ||
+                                'Facility'}
                             </p>
                             <p>
-                              Vehicle: {b.vehicleId?.vehicleNumber || '—'} ({b.vehicleId?.vehicleModel || ''})
+                              Vehicle: {b.vehicleId?.vehicleNumber || '—'} (
+                              {b.vehicleId?.vehicleModel || ''})
                               {b.slotId && <span> • Bay: {b.slotId.slotNumber}</span>}
                             </p>
                             <p>
@@ -1090,7 +1152,9 @@ export const UserManagementPage: React.FC = () => {
                             variant="outline"
                             size="sm"
                             disabled={bookingsPage <= 1 || bookingsLoading}
-                            onClick={() => fetchCustomerBookings(customerDetails.user._id, bookingsPage - 1)}
+                            onClick={() =>
+                              fetchCustomerBookings(customerDetails.user._id, bookingsPage - 1)
+                            }
                             className="h-7 text-xs"
                           >
                             Prev
@@ -1102,7 +1166,9 @@ export const UserManagementPage: React.FC = () => {
                             variant="outline"
                             size="sm"
                             disabled={bookingsPage >= bookingsTotalPages || bookingsLoading}
-                            onClick={() => fetchCustomerBookings(customerDetails.user._id, bookingsPage + 1)}
+                            onClick={() =>
+                              fetchCustomerBookings(customerDetails.user._id, bookingsPage + 1)
+                            }
                             className="h-7 text-xs"
                           >
                             Next
@@ -1126,7 +1192,8 @@ export const UserManagementPage: React.FC = () => {
           <DialogHeader>
             <DialogTitle>Edit Customer Profile</DialogTitle>
             <DialogDescription>
-              Update permitted customer identity information. Transaction history and emails cannot be modified here.
+              Update permitted customer identity information. Transaction history and emails cannot
+              be modified here.
             </DialogDescription>
           </DialogHeader>
 
@@ -1172,7 +1239,9 @@ export const UserManagementPage: React.FC = () => {
                 <select
                   id="edit-language"
                   value={editForm.preferredLanguage}
-                  onChange={(e) => setEditForm({ ...editForm, preferredLanguage: e.target.value as any })}
+                  onChange={(e) =>
+                    setEditForm({ ...editForm, preferredLanguage: e.target.value as any })
+                  }
                   className="w-full text-sm rounded-md border border-input bg-background px-3 py-2 shadow-xs"
                 >
                   <option value="English">English</option>
@@ -1278,7 +1347,8 @@ export const UserManagementPage: React.FC = () => {
 
           <div className="space-y-4 py-2">
             <p className="text-xs text-muted-foreground">
-              Reactivating this account will clear active suspension restrictions. The customer will be notified via email and in-app alert that they may log in and make bookings.
+              Reactivating this account will clear active suspension restrictions. The customer will
+              be notified via email and in-app alert that they may log in and make bookings.
             </p>
 
             <div>
@@ -1332,11 +1402,14 @@ export const UserManagementPage: React.FC = () => {
             <div className="p-3 rounded-lg bg-amber-500/10 border border-amber-500/20 text-amber-700 dark:text-amber-300 space-y-1">
               <p className="font-semibold">Compliance & Audit Protection Rule:</p>
               <p>
-                Platform policy strictly forbids deleting any customer account that has active bookings or past financial transaction history. If this customer has existing records, the system will reject deletion and advise suspension instead.
+                Platform policy strictly forbids deleting any customer account that has active
+                bookings or past financial transaction history. If this customer has existing
+                records, the system will reject deletion and advise suspension instead.
               </p>
             </div>
             <p>
-              Only unutilized customer accounts (0 bookings and 0 payments) can be permanently removed from the database.
+              Only unutilized customer accounts (0 bookings and 0 payments) can be permanently
+              removed from the database.
             </p>
           </div>
 
@@ -1348,11 +1421,7 @@ export const UserManagementPage: React.FC = () => {
             >
               Cancel
             </Button>
-            <Button
-              variant="destructive"
-              onClick={handleConfirmDelete}
-              disabled={deleteSubmitting}
-            >
+            <Button variant="destructive" onClick={handleConfirmDelete} disabled={deleteSubmitting}>
               {deleteSubmitting ? 'Deleting...' : 'Proceed with Deletion'}
             </Button>
           </DialogFooter>

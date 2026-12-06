@@ -23,9 +23,9 @@ class SmsService {
   public isConfigured(): boolean {
     return Boolean(
       process.env.SMS_PROVIDER &&
-        (process.env.TWILIO_ACCOUNT_SID ||
-          process.env.MSG91_AUTH_KEY ||
-          process.env.FAST2SMS_API_KEY),
+      (process.env.TWILIO_ACCOUNT_SID ||
+        process.env.MSG91_AUTH_KEY ||
+        process.env.FAST2SMS_API_KEY),
     );
   }
 
@@ -69,4 +69,3 @@ class SmsService {
 }
 
 export const smsService = new SmsService();
-

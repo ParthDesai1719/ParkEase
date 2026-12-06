@@ -1,10 +1,6 @@
 import React, { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import {
-  Car,
-  Plus,
-  ShieldCheck,
-} from 'lucide-react';
+import { Car, Plus, ShieldCheck } from 'lucide-react';
 import { toast } from 'sonner';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -21,6 +17,7 @@ import { profileApi } from '@/api/profile.api';
 import { ProfileAvatarUpload } from '@/components/profile/ProfileAvatarUpload';
 import { ProfilePersonalForm } from '@/components/profile/ProfilePersonalForm';
 import { ProfileContactCard } from '@/components/profile/ProfileContactCard';
+import { MotionPage } from '@/components/common/MotionPrimitives';
 
 export const CustomerProfilePage: React.FC = () => {
   const { user, updateUser } = useAuthStore();
@@ -96,11 +93,14 @@ export const CustomerProfilePage: React.FC = () => {
   if (!activeUser) return null;
 
   return (
-    <div className="mx-auto w-full max-w-6xl space-y-6 px-4 py-6 sm:px-6 lg:px-8">
+    <MotionPage className="mx-auto w-full max-w-6xl space-y-6 px-4 py-6 sm:px-6 lg:px-8">
       {/* Header */}
       <div>
         <div className="flex items-center gap-2">
-          <Badge variant="outline" className="border-primary/30 bg-primary/5 text-primary text-xs font-semibold">
+          <Badge
+            variant="outline"
+            className="border-primary/30 bg-primary/5 text-primary text-xs font-semibold"
+          >
             Customer Profile
           </Badge>
           <Badge
@@ -115,14 +115,18 @@ export const CustomerProfilePage: React.FC = () => {
           Account Settings & Vehicles
         </h1>
         <p className="mt-1 text-xs text-muted-foreground sm:text-sm">
-          Manage your personal information, verified contact channels, and registered vehicles for rapid parking bookings.
+          Manage your personal information, verified contact channels, and registered vehicles for
+          rapid parking bookings.
         </p>
       </div>
 
       {/* Avatar & Identity Banner */}
       <Card className="border-border/70 shadow-xs">
         <CardContent className="p-6">
-          <ProfileAvatarUpload user={activeUser} onAvatarUpdated={(url) => updateUser({ ...activeUser, profileImage: url })} />
+          <ProfileAvatarUpload
+            user={activeUser}
+            onAvatarUpdated={(url) => updateUser({ ...activeUser, profileImage: url })}
+          />
         </CardContent>
       </Card>
 
@@ -258,7 +262,7 @@ export const CustomerProfilePage: React.FC = () => {
               {vehiclesQuery.data.map((veh) => (
                 <div
                   key={veh._id}
-                  className="flex items-center justify-between rounded-xl border border-border/60 bg-muted/20 p-3.5 transition-all hover:border-primary/30"
+                  className="parkease-interactive-card flex items-center justify-between rounded-xl border border-border/60 bg-muted/20 p-3.5 transition-all hover:border-primary/30"
                 >
                   <div className="flex items-center gap-3">
                     <div className="rounded-lg bg-primary/10 p-2 text-primary">
@@ -283,6 +287,6 @@ export const CustomerProfilePage: React.FC = () => {
           )}
         </CardContent>
       </Card>
-    </div>
+    </MotionPage>
   );
 };

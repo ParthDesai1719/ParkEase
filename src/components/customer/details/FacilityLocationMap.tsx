@@ -1,15 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
-import {
-  MapPin,
-  Navigation,
-  Compass,
-  ExternalLink,
-  Phone,
-  Mail,
-  Building,
-} from 'lucide-react';
+import { MapPin, Navigation, Compass, ExternalLink, Phone, Mail, Building } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import type { CustomerParkingLotResult } from '@/api/customerParking.api';
@@ -18,9 +10,7 @@ interface FacilityLocationMapProps {
   facility: CustomerParkingLotResult;
 }
 
-export const FacilityLocationMap: React.FC<FacilityLocationMapProps> = ({
-  facility,
-}) => {
+export const FacilityLocationMap: React.FC<FacilityLocationMapProps> = ({ facility }) => {
   const mapContainerRef = useRef<HTMLDivElement>(null);
   const mapInstanceRef = useRef<L.Map | null>(null);
 
@@ -75,8 +65,7 @@ export const FacilityLocationMap: React.FC<FacilityLocationMapProps> = ({
     });
 
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      attribution:
-        '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
       maxZoom: 19,
     }).addTo(map);
 
@@ -198,9 +187,7 @@ export const FacilityLocationMap: React.FC<FacilityLocationMapProps> = ({
               <MapPin className="h-3.5 w-3.5 text-primary" />
               <span>Full Facility Address</span>
             </div>
-            <p className="text-xs sm:text-sm text-foreground/90 font-medium">
-              {address}
-            </p>
+            <p className="text-xs sm:text-sm text-foreground/90 font-medium">{address}</p>
             <p className="text-xs text-muted-foreground">
               {city}, {state} {postalCode}, {country}
             </p>

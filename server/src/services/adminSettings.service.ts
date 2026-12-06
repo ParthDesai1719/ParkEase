@@ -4,52 +4,64 @@ import { SystemSettingsModel, type SystemSettings } from '../models/SystemSettin
 import { auditService } from './audit.service.js';
 import { AppError } from '../utils/AppError.js';
 
-export const updateSettingsSchema = z.object({
-  applicationName: z.string().trim().min(1).max(100).optional(),
-  platformLogoUrl: z.string().trim().optional(),
-  timezone: z.string().trim().min(1).optional(),
-  defaultCurrency: z.string().trim().min(1).max(10).optional(),
+export const updateSettingsSchema = z
+  .object({
+    applicationName: z.string().trim().min(1).max(100).optional(),
+    platformLogoUrl: z.string().trim().optional(),
+    timezone: z.string().trim().min(1).optional(),
+    defaultCurrency: z.string().trim().min(1).max(10).optional(),
 
-  // Booking Rules
-  bookingGracePeriodMinutes: z.number().min(0, 'Grace period cannot be negative').optional(),
-  minimumBookingDurationHours: z.number().min(1, 'Minimum booking duration must be at least 1 hour').optional(),
-  maximumBookingDurationHours: z.number().min(1, 'Maximum booking duration must be at least 1 hour').optional(),
-  allowOnlineBookings: z.boolean().optional(),
-  allowWalkInBookings: z.boolean().optional(),
-  allowBookingExtensions: z.boolean().optional(),
-  bookingAdvanceLimitDays: z.number().min(1).optional(),
+    // Booking Rules
+    bookingGracePeriodMinutes: z.number().min(0, 'Grace period cannot be negative').optional(),
+    minimumBookingDurationHours: z
+      .number()
+      .min(1, 'Minimum booking duration must be at least 1 hour')
+      .optional(),
+    maximumBookingDurationHours: z
+      .number()
+      .min(1, 'Maximum booking duration must be at least 1 hour')
+      .optional(),
+    allowOnlineBookings: z.boolean().optional(),
+    allowWalkInBookings: z.boolean().optional(),
+    allowBookingExtensions: z.boolean().optional(),
+    bookingAdvanceLimitDays: z.number().min(1).optional(),
 
-  // Owner Onboarding
-  ownerRegistrationFee: z.number().min(0, 'Owner registration fee cannot be negative').optional(),
-  ownerRegistrationEnabled: z.boolean().optional(),
-  ownerReviewSlaDays: z.number().min(1, 'Review SLA must be at least 1 day').optional(),
-  refundPolicyDescription: z.string().trim().max(1000).optional(),
-  refundPolicyEnabled: z.boolean().optional(),
+    // Owner Onboarding
+    ownerRegistrationFee: z.number().min(0, 'Owner registration fee cannot be negative').optional(),
+    ownerRegistrationEnabled: z.boolean().optional(),
+    ownerReviewSlaDays: z.number().min(1, 'Review SLA must be at least 1 day').optional(),
+    refundPolicyDescription: z.string().trim().max(1000).optional(),
+    refundPolicyEnabled: z.boolean().optional(),
 
-  // Financial & Platform Fee
-  taxRatePercentage: z.number().min(0, 'Tax rate cannot be negative').max(100, 'Tax rate cannot exceed 100%').optional(),
-  platformBookingFee: z.number().min(0, 'Platform booking fee cannot be negative').optional(),
+    // Financial & Platform Fee
+    taxRatePercentage: z
+      .number()
+      .min(0, 'Tax rate cannot be negative')
+      .max(100, 'Tax rate cannot exceed 100%')
+      .optional(),
+    platformBookingFee: z.number().min(0, 'Platform booking fee cannot be negative').optional(),
 
-  // Maintenance & System
-  maintenanceMode: z.boolean().optional(),
-  sessionTimeoutMinutes: z.number().min(5).optional(),
-  noShowThresholdPercentage: z.number().min(1).max(100).optional(),
-  noShowRefundPercentage: z.number().min(0).max(100).optional(),
-}).refine(
-  (data) => {
-    if (
-      data.minimumBookingDurationHours !== undefined &&
-      data.maximumBookingDurationHours !== undefined
-    ) {
-      return data.maximumBookingDurationHours >= data.minimumBookingDurationHours;
-    }
-    return true;
-  },
-  {
-    message: 'Maximum booking duration must be greater than or equal to minimum booking duration',
-    path: ['maximumBookingDurationHours'],
-  }
-);
+    // Maintenance & System
+    maintenanceMode: z.boolean().optional(),
+    sessionTimeoutMinutes: z.number().min(5).optional(),
+    noShowThresholdPercentage: z.number().min(1).max(100).optional(),
+    noShowRefundPercentage: z.number().min(0).max(100).optional(),
+  })
+  .refine(
+    (data) => {
+      if (
+        data.minimumBookingDurationHours !== undefined &&
+        data.maximumBookingDurationHours !== undefined
+      ) {
+        return data.maximumBookingDurationHours >= data.minimumBookingDurationHours;
+      }
+      return true;
+    },
+    {
+      message: 'Maximum booking duration must be greater than or equal to minimum booking duration',
+      path: ['maximumBookingDurationHours'],
+    },
+  );
 
 export type UpdateSettingsInput = z.infer<typeof updateSettingsSchema>;
 
@@ -64,7 +76,9 @@ export class AdminSettingsService {
       .exec();
 
     if (!settings) {
-      const created = await (SystemSettingsModel as unknown as mongoose.Model<SystemSettings>).create({
+      const created = await (
+        SystemSettingsModel as unknown as mongoose.Model<SystemSettings>
+      ).create({
         singletonKey: 'GLOBAL',
         applicationName: 'ParkEase',
         platformLogoUrl: '',
@@ -73,7 +87,8 @@ export class AdminSettingsService {
         ownerRegistrationFee: 999,
         ownerRegistrationEnabled: true,
         ownerReviewSlaDays: 3,
-        refundPolicyDescription: 'Full refund if cancelled before booking start time minus grace period.',
+        refundPolicyDescription:
+          'Full refund if cancelled before booking start time minus grace period.',
         taxRatePercentage: 18,
         platformBookingFee: 0,
         allowOnlineBookings: true,
@@ -105,7 +120,7 @@ export class AdminSettingsService {
   public async updateSettings(
     rawInput: unknown,
     adminUserId?: string,
-    roleId?: string
+    roleId?: string,
   ): Promise<SystemSettings> {
     const parseResult = updateSettingsSchema.safeParse(rawInput);
     if (!parseResult.success) {
@@ -115,7 +130,7 @@ export class AdminSettingsService {
 
     const validatedData = parseResult.data;
     const cleanedData = Object.fromEntries(
-      Object.entries(validatedData).filter(([_, v]) => v !== undefined)
+      Object.entries(validatedData).filter(([_, v]) => v !== undefined),
     );
 
     // Fetch existing settings for audit diff
@@ -125,11 +140,16 @@ export class AdminSettingsService {
 
     if (!settingsDoc) {
       // Initialize if not present
-      settingsDoc = await (SystemSettingsModel as unknown as mongoose.Model<SystemSettings>).create({
-        singletonKey: 'GLOBAL',
-        ...cleanedData,
-        lastModifiedBy: adminUserId && mongoose.isValidObjectId(adminUserId) ? new mongoose.Types.ObjectId(adminUserId) : null,
-      } as any);
+      settingsDoc = await (SystemSettingsModel as unknown as mongoose.Model<SystemSettings>).create(
+        {
+          singletonKey: 'GLOBAL',
+          ...cleanedData,
+          lastModifiedBy:
+            adminUserId && mongoose.isValidObjectId(adminUserId)
+              ? new mongoose.Types.ObjectId(adminUserId)
+              : null,
+        } as any,
+      );
     } else {
       const oldState = settingsDoc.toObject();
 
@@ -143,7 +163,7 @@ export class AdminSettingsService {
         throw new AppError(
           'Maximum booking duration must be greater than or equal to minimum booking duration.',
           400,
-          'INVALID_DURATION_RANGE'
+          'INVALID_DURATION_RANGE',
         );
       }
 
@@ -155,8 +175,12 @@ export class AdminSettingsService {
 
       // Audit Log
       await auditService.log({
-        userId: adminUserId && mongoose.isValidObjectId(adminUserId) ? new mongoose.Types.ObjectId(adminUserId) : null,
-        roleId: roleId && mongoose.isValidObjectId(roleId) ? new mongoose.Types.ObjectId(roleId) : null,
+        userId:
+          adminUserId && mongoose.isValidObjectId(adminUserId)
+            ? new mongoose.Types.ObjectId(adminUserId)
+            : null,
+        roleId:
+          roleId && mongoose.isValidObjectId(roleId) ? new mongoose.Types.ObjectId(roleId) : null,
         actionCode: 'SETTINGS_UPDATED',
         module: 'System Configuration',
         actionTitle: 'Platform Settings Updated',

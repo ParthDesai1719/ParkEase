@@ -3,6 +3,33 @@ import mongoose from 'mongoose';
 import nodemailer from 'nodemailer';
 import { env } from '../config/env.js';
 import { EmailLogModel } from '../models/EmailLog.js';
+import { RoleModel, type Role } from '../models/Role.js';
+import { UserModel, type User } from '../models/User.js';
+
+export async function getActiveAdminEmails(): Promise<string[]> {
+  try {
+    const adminRole = await (RoleModel as mongoose.Model<Role>)
+      .findOne({ roleCode: 'ADMIN' })
+      .select('_id')
+      .lean()
+      .exec();
+    if (!adminRole) return [];
+
+    const admins = await (UserModel as mongoose.Model<User>)
+      .find({ roleId: adminRole._id, accountStatus: 'Active' })
+      .select('email')
+      .lean()
+      .exec();
+
+    return Array.from(
+      new Set(
+        admins.map((a) => (typeof a.email === 'string' ? a.email.trim() : '')).filter(Boolean),
+      ),
+    );
+  } catch {
+    return [];
+  }
+}
 
 export interface SendMailOptions {
   to: string | string[];
@@ -28,7 +55,8 @@ export interface SendMailOptions {
   senderId?: mongoose.Types.ObjectId | null;
   source?: 'System' | 'Owner' | 'Admin';
   recipientIds?: mongoose.Types.ObjectId[] | undefined;
-  recipientCategory?: 'ALL_OWNERS' | 'ALL_CUSTOMERS' | 'SPECIFIC_OWNER' | 'SPECIFIC_CUSTOMER' | 'OTHER' | undefined;
+  recipientCategory?:
+    'ALL_OWNERS' | 'ALL_CUSTOMERS' | 'SPECIFIC_OWNER' | 'SPECIFIC_CUSTOMER' | 'OTHER' | undefined;
   recipientCount?: number | undefined;
   htmlBody?: string | undefined;
   parkingLotId?: mongoose.Types.ObjectId | null | undefined;
@@ -382,7 +410,8 @@ class EmailService {
           <strong>Security Notice:</strong> This code is valid for <strong>5 minutes</strong>. Never share this code with anyone. ParkEase staff will never ask for your verification code.
         </div>
       `,
-      footerNotice: 'If you did not request this verification code, please ignore this email or contact security support immediately.',
+      footerNotice:
+        'If you did not request this verification code, please ignore this email or contact security support immediately.',
     });
 
     return this.sendEmail({
@@ -1197,8 +1226,14 @@ Support: support@parkease.com | Website: www.parkease.com`;
       text,
       html,
       emailType: 'PAYMENT_RECEIVED',
-      bookingId: params.bookingId && mongoose.isValidObjectId(params.bookingId) ? new mongoose.Types.ObjectId(params.bookingId) : undefined,
-      parkingLotId: params.parkingLotId && mongoose.isValidObjectId(params.parkingLotId) ? new mongoose.Types.ObjectId(params.parkingLotId) : undefined,
+      bookingId:
+        params.bookingId && mongoose.isValidObjectId(params.bookingId)
+          ? new mongoose.Types.ObjectId(params.bookingId)
+          : undefined,
+      parkingLotId:
+        params.parkingLotId && mongoose.isValidObjectId(params.parkingLotId)
+          ? new mongoose.Types.ObjectId(params.parkingLotId)
+          : undefined,
     });
   }
 
@@ -1297,12 +1332,16 @@ Support: support@parkease.com | Website: www.parkease.com`;
               <td style="padding: 6px 0; color: #64748b;">Total Stay Duration:</td>
               <td style="padding: 6px 0; font-weight: 700; color: #0f172a;">${durationText}</td>
             </tr>
-            ${params.totalAmount !== undefined ? `
+            ${
+              params.totalAmount !== undefined
+                ? `
             <tr style="border-top: 1px dashed #cbd5e1;">
               <td style="padding: 8px 0 4px 0; font-weight: 700; color: #0f172a;">Total Paid:</td>
               <td style="padding: 8px 0 4px 0; font-weight: 800; color: #ea580c; font-size: 15px;">₹${params.totalAmount}</td>
             </tr>
-            ` : ''}
+            `
+                : ''
+            }
           </table>
         </div>
 

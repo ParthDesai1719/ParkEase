@@ -45,7 +45,11 @@ export async function getDashboardStats(
     }
 
     if (!parkingLotId) {
-      throw new AppError('Parking lot ID is required for facility dashboard statistics.', 400, 'PARKING_LOT_REQUIRED');
+      throw new AppError(
+        'Parking lot ID is required for facility dashboard statistics.',
+        400,
+        'PARKING_LOT_REQUIRED',
+      );
     }
 
     const stats = await securityService.getSecurityDashboardStats(userId, parkingLotId);
@@ -135,7 +139,6 @@ export async function recordVehicleEntry(
   }
 }
 
-
 /**
  * Controller to fetch available non-conflicting slots for walk-in registration.
  */
@@ -179,7 +182,6 @@ export async function completeVehicleExit(
   }
 }
 
-
 /**
  * Controller to fetch available non-conflicting slots for walk-in registration.
  */
@@ -190,7 +192,11 @@ export async function collectOverstayCash(
 ): Promise<void> {
   try {
     const userId = req.userId;
-    const parkingLotId = req.parkingLotId || req.body.parkingLotId || (req.headers['x-parking-lot-id'] as string) || (req.query.parkingLotId as string);
+    const parkingLotId =
+      req.parkingLotId ||
+      req.body.parkingLotId ||
+      (req.headers['x-parking-lot-id'] as string) ||
+      (req.query.parkingLotId as string);
     const { bookingId, amount, notes } = req.body as {
       bookingId?: string;
       amount?: number;
@@ -226,7 +232,6 @@ export async function collectOverstayCash(
     next(error);
   }
 }
-
 
 /**
  * Controller to fetch available non-conflicting slots for walk-in registration.
@@ -743,7 +748,11 @@ export async function createIncident(
     };
 
     if (!title || !description || !incidentType) {
-      throw new AppError('Title, description, and incident type are mandatory.', 400, 'FIELDS_REQUIRED');
+      throw new AppError(
+        'Title, description, and incident type are mandatory.',
+        400,
+        'FIELDS_REQUIRED',
+      );
     }
 
     const result = await securityService.createIncident({
@@ -778,7 +787,8 @@ export async function updateIncidentStatus(
     const rawId = req.params.id;
     const incidentId = Array.isArray(rawId) ? rawId[0] : rawId;
     const { status, resolutionNotes } = req.body as {
-      status?: 'Open' | 'Under Investigation' | 'Resolved' | 'Closed' | 'Pending' | 'Resolving' | string;
+      status?:
+        'Open' | 'Under Investigation' | 'Resolved' | 'Closed' | 'Pending' | 'Resolving' | string;
       resolutionNotes?: string;
     };
 
@@ -1020,7 +1030,10 @@ export async function exportMovementLogsCsv(
     });
 
     res.setHeader('Content-Type', 'text/csv');
-    res.setHeader('Content-Disposition', `attachment; filename="movement-logs-${parkingLotId}-${Date.now()}.csv"`);
+    res.setHeader(
+      'Content-Disposition',
+      `attachment; filename="movement-logs-${parkingLotId}-${Date.now()}.csv"`,
+    );
     res.status(200).send(csvContent);
   } catch (error) {
     next(error);
@@ -1037,9 +1050,14 @@ export async function confirmCashExtensionPayment(
 ): Promise<void> {
   try {
     const userId = req.userId;
-    const parkingLotId = req.parkingLotId || req.body.parkingLotId || (req.headers['x-parking-lot-id'] as string) || (req.query.parkingLotId as string);
+    const parkingLotId =
+      req.parkingLotId ||
+      req.body.parkingLotId ||
+      (req.headers['x-parking-lot-id'] as string) ||
+      (req.query.parkingLotId as string);
     const rawBookingParam = req.params.bookingId;
-    const bookingId = (Array.isArray(rawBookingParam) ? rawBookingParam[0] : rawBookingParam) || req.body.bookingId;
+    const bookingId =
+      (Array.isArray(rawBookingParam) ? rawBookingParam[0] : rawBookingParam) || req.body.bookingId;
     const { paymentId, notes } = req.body as { paymentId?: string; notes?: string };
 
     if (!userId) {
@@ -1080,9 +1098,14 @@ export async function settleExitCash(
 ): Promise<void> {
   try {
     const userId = req.userId;
-    const parkingLotId = req.parkingLotId || req.body.parkingLotId || (req.headers['x-parking-lot-id'] as string) || (req.query.parkingLotId as string);
+    const parkingLotId =
+      req.parkingLotId ||
+      req.body.parkingLotId ||
+      (req.headers['x-parking-lot-id'] as string) ||
+      (req.query.parkingLotId as string);
     const rawBookingParam = req.params.bookingId;
-    const bookingId = (Array.isArray(rawBookingParam) ? rawBookingParam[0] : rawBookingParam) || req.body.bookingId;
+    const bookingId =
+      (Array.isArray(rawBookingParam) ? rawBookingParam[0] : rawBookingParam) || req.body.bookingId;
     const { notes } = req.body as { notes?: string };
 
     if (!userId) {
@@ -1122,7 +1145,8 @@ export async function recordUnpaidCashExtension(
     const userId = req.userId;
     const parkingLotId = req.parkingLotId;
     const rawBookingParam = req.params.bookingId;
-    const bookingId = (Array.isArray(rawBookingParam) ? rawBookingParam[0] : rawBookingParam) || req.body.bookingId;
+    const bookingId =
+      (Array.isArray(rawBookingParam) ? rawBookingParam[0] : rawBookingParam) || req.body.bookingId;
     const { notes } = req.body as { notes?: string };
 
     if (!userId) {
@@ -1162,7 +1186,9 @@ export async function getWalkInExtensionQuote(
     const userId = req.userId;
     const parkingLotId = req.parkingLotId;
     const rawBookingParam = req.params.bookingId;
-    const bookingId = (Array.isArray(rawBookingParam) ? rawBookingParam[0] : rawBookingParam) || (req.query.bookingId as string);
+    const bookingId =
+      (Array.isArray(rawBookingParam) ? rawBookingParam[0] : rawBookingParam) ||
+      (req.query.bookingId as string);
     const additionalMinutes = Number(req.query.additionalMinutes);
 
     if (!userId) {
@@ -1206,7 +1232,8 @@ export async function processWalkInExtension(
     const userId = req.userId;
     const parkingLotId = req.parkingLotId;
     const rawBookingParam = req.params.bookingId;
-    const bookingId = (Array.isArray(rawBookingParam) ? rawBookingParam[0] : rawBookingParam) || req.body.bookingId;
+    const bookingId =
+      (Array.isArray(rawBookingParam) ? rawBookingParam[0] : rawBookingParam) || req.body.bookingId;
     const { additionalMinutes, amountCollected, confirmCashReceived, notes } = req.body as {
       additionalMinutes?: number;
       amountCollected?: number;
@@ -1235,7 +1262,11 @@ export async function processWalkInExtension(
     }
 
     if (!confirmCashReceived) {
-      throw new AppError('Confirmation of physical cash collection is required.', 400, 'CASH_NOT_CONFIRMED');
+      throw new AppError(
+        'Confirmation of physical cash collection is required.',
+        400,
+        'CASH_NOT_CONFIRMED',
+      );
     }
 
     const result = await securityService.processWalkInExtension({
@@ -1253,5 +1284,3 @@ export async function processWalkInExtension(
     next(error);
   }
 }
-
-

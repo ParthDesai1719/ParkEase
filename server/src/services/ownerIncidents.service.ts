@@ -79,7 +79,10 @@ export class OwnerIncidentsService {
   /**
    * Helper: verify lot ownership for the authenticated owner
    */
-  private async getAuthorizedLotIds(ownerId: string, parkingLotId?: string | undefined): Promise<{
+  private async getAuthorizedLotIds(
+    ownerId: string,
+    parkingLotId?: string | undefined,
+  ): Promise<{
     ownerLots: Array<{ _id: string; parkingName: string; address?: string }>;
     targetLotIds: mongoose.Types.ObjectId[];
   }> {
@@ -116,18 +119,32 @@ export class OwnerIncidentsService {
    * Helper: map raw mongoose incident doc to standard response item
    */
   private mapIncidentItem(inc: any): OwnerIncidentItem {
-    const lotId = inc.parkingLotId?._id ? inc.parkingLotId._id.toString() : inc.parkingLotId?.toString();
+    const lotId = inc.parkingLotId?._id
+      ? inc.parkingLotId._id.toString()
+      : inc.parkingLotId?.toString();
     return {
       _id: inc._id.toString(),
       incidentReference: inc.incidentReference,
       parkingLotId: lotId,
       parkingName: inc.parkingLotId?.parkingName || 'Assigned Parking Facility',
-      bookingId: inc.bookingId?._id ? inc.bookingId._id.toString() : inc.bookingId ? inc.bookingId.toString() : null,
+      bookingId: inc.bookingId?._id
+        ? inc.bookingId._id.toString()
+        : inc.bookingId
+          ? inc.bookingId.toString()
+          : null,
       bookingReference: inc.bookingId?.bookingReference || null,
-      vehicleId: inc.vehicleId?._id ? inc.vehicleId._id.toString() : inc.vehicleId ? inc.vehicleId.toString() : null,
+      vehicleId: inc.vehicleId?._id
+        ? inc.vehicleId._id.toString()
+        : inc.vehicleId
+          ? inc.vehicleId.toString()
+          : null,
       vehicleNumber: inc.vehicleId?.vehicleNumber || null,
       vehicleType: inc.vehicleId?.vehicleType || null,
-      customerId: inc.customerId?._id ? inc.customerId._id.toString() : inc.customerId ? inc.customerId.toString() : null,
+      customerId: inc.customerId?._id
+        ? inc.customerId._id.toString()
+        : inc.customerId
+          ? inc.customerId.toString()
+          : null,
       customerName: inc.customerId?.fullName || null,
       customerMobile: inc.customerId?.mobileNumber || null,
       reportedBy: {
@@ -177,7 +194,8 @@ export class OwnerIncidentsService {
     page?: number | undefined;
     limit?: number | undefined;
   }): Promise<OwnerIncidentListResult> {
-    const { ownerId, parkingLotId, status, severity, incidentType, search, dateFrom, dateTo } = params;
+    const { ownerId, parkingLotId, status, severity, incidentType, search, dateFrom, dateTo } =
+      params;
     const page = Math.max(1, Number(params.page) || 1);
     const limit = Math.min(100, Math.max(1, Number(params.limit) || 20));
     const skip = (page - 1) * limit;
@@ -188,7 +206,14 @@ export class OwnerIncidentsService {
       return {
         incidents: [],
         pagination: { totalCount: 0, totalPages: 0, currentPage: page, limit },
-        summary: { total: 0, open: 0, underInvestigation: 0, resolved: 0, closed: 0, criticalOrHigh: 0 },
+        summary: {
+          total: 0,
+          open: 0,
+          underInvestigation: 0,
+          resolved: 0,
+          closed: 0,
+          criticalOrHigh: 0,
+        },
         ownerLots: [],
       };
     }
@@ -254,7 +279,9 @@ export class OwnerIncidentsService {
             _id: null,
             total: { $sum: 1 },
             open: { $sum: { $cond: [{ $eq: ['$incidentStatus', 'Open'] }, 1, 0] } },
-            underInvestigation: { $sum: { $cond: [{ $eq: ['$incidentStatus', 'Under Investigation'] }, 1, 0] } },
+            underInvestigation: {
+              $sum: { $cond: [{ $eq: ['$incidentStatus', 'Under Investigation'] }, 1, 0] },
+            },
             resolved: { $sum: { $cond: [{ $eq: ['$incidentStatus', 'Resolved'] }, 1, 0] } },
             closed: { $sum: { $cond: [{ $eq: ['$incidentStatus', 'Closed'] }, 1, 0] } },
             criticalOrHigh: {
@@ -321,7 +348,9 @@ export class OwnerIncidentsService {
       throw new AppError('Incident report not found.', 404, 'INCIDENT_NOT_FOUND');
     }
 
-    const lotId = inc.parkingLotId?._id ? inc.parkingLotId._id.toString() : inc.parkingLotId.toString();
+    const lotId = inc.parkingLotId?._id
+      ? inc.parkingLotId._id.toString()
+      : inc.parkingLotId.toString();
     const isOwned = await (ParkingLotModel as mongoose.Model<ParkingLot>).exists({
       _id: new mongoose.Types.ObjectId(lotId),
       ownerId: new mongoose.Types.ObjectId(ownerId),
@@ -351,7 +380,11 @@ export class OwnerIncidentsService {
 
     const cleanMessage = (message || '').trim();
     if (cleanMessage.length < 1 || cleanMessage.length > 2000) {
-      throw new AppError('Response message must be between 1 and 2000 characters.', 400, 'INVALID_MESSAGE');
+      throw new AppError(
+        'Response message must be between 1 and 2000 characters.',
+        400,
+        'INVALID_MESSAGE',
+      );
     }
 
     const inc = await (IncidentModel as any).findById(incidentId).exec();
@@ -370,7 +403,11 @@ export class OwnerIncidentsService {
     }
 
     if (inc.incidentStatus === 'Closed') {
-      throw new AppError('Cannot add response to a closed incident.', 400, 'INCIDENT_ALREADY_CLOSED');
+      throw new AppError(
+        'Cannot add response to a closed incident.',
+        400,
+        'INCIDENT_ALREADY_CLOSED',
+      );
     }
 
     const ownerUser = await (UserModel as mongoose.Model<User>).findById(ownerId).lean().exec();
@@ -420,7 +457,11 @@ export class OwnerIncidentsService {
           message: `Facility Owner ${ownerUser.fullName} responded: "${cleanMessage.slice(0, 100)}..."`,
           priority: 'Normal',
           actionUrl: `/security/incidents`,
-          metadata: { incidentId: inc._id.toString(), incidentReference: inc.incidentReference, parkingLotId: lotId },
+          metadata: {
+            incidentId: inc._id.toString(),
+            incidentReference: inc.incidentReference,
+            parkingLotId: lotId,
+          },
         });
         emitNewNotification(inc.reportedBy.toString(), notif);
       }
@@ -464,7 +505,11 @@ export class OwnerIncidentsService {
 
     const allowedStatuses = ['Open', 'Under Investigation', 'Resolved', 'Closed'];
     if (!allowedStatuses.includes(status)) {
-      throw new AppError(`Invalid status. Must be one of: ${allowedStatuses.join(', ')}`, 400, 'INVALID_STATUS');
+      throw new AppError(
+        `Invalid status. Must be one of: ${allowedStatuses.join(', ')}`,
+        400,
+        'INVALID_STATUS',
+      );
     }
 
     const inc = await (IncidentModel as any).findById(incidentId).exec();
@@ -485,15 +530,31 @@ export class OwnerIncidentsService {
     const prevStatus = inc.incidentStatus;
 
     if (prevStatus === 'Closed') {
-      throw new AppError('Closed incidents are historically finalized and cannot be modified.', 400, 'INCIDENT_ALREADY_CLOSED');
+      throw new AppError(
+        'Closed incidents are historically finalized and cannot be modified.',
+        400,
+        'INCIDENT_ALREADY_CLOSED',
+      );
     }
 
     if (status === 'Closed' && prevStatus !== 'Resolved') {
-      throw new AppError('An incident must be marked Resolved before it can be Closed.', 400, 'CANNOT_CLOSE_UNRESOLVED');
+      throw new AppError(
+        'An incident must be marked Resolved before it can be Closed.',
+        400,
+        'CANNOT_CLOSE_UNRESOLVED',
+      );
     }
 
-    if (status === 'Resolved' && (!resolutionNotes || resolutionNotes.trim().length === 0) && !inc.resolutionNotes) {
-      throw new AppError('Resolution notes are required when resolving an incident.', 400, 'RESOLUTION_NOTES_REQUIRED');
+    if (
+      status === 'Resolved' &&
+      (!resolutionNotes || resolutionNotes.trim().length === 0) &&
+      !inc.resolutionNotes
+    ) {
+      throw new AppError(
+        'Resolution notes are required when resolving an incident.',
+        400,
+        'RESOLUTION_NOTES_REQUIRED',
+      );
     }
 
     const ownerUser = await (UserModel as mongoose.Model<User>).findById(ownerId).lean().exec();
@@ -541,7 +602,11 @@ export class OwnerIncidentsService {
           message: `Facility Owner ${ownerUser.fullName} updated incident status to ${status}.`,
           priority: inc.severity === 'Critical' || inc.severity === 'High' ? 'Critical' : 'Normal',
           actionUrl: `/security/incidents`,
-          metadata: { incidentId: inc._id.toString(), incidentReference: inc.incidentReference, parkingLotId: lotId },
+          metadata: {
+            incidentId: inc._id.toString(),
+            incidentReference: inc.incidentReference,
+            parkingLotId: lotId,
+          },
         });
         emitNewNotification(inc.reportedBy.toString(), notif);
       }

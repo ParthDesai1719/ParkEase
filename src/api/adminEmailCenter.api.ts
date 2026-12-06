@@ -1,10 +1,7 @@
 import { apiClient } from './client';
 
 export type RecipientCategory =
-  | 'ALL_OWNERS'
-  | 'ALL_CUSTOMERS'
-  | 'SPECIFIC_OWNER'
-  | 'SPECIFIC_CUSTOMER';
+  'ALL_OWNERS' | 'ALL_CUSTOMERS' | 'SPECIFIC_OWNER' | 'SPECIFIC_CUSTOMER';
 
 export interface RecipientOption {
   _id: string;
@@ -34,11 +31,14 @@ export interface EmailCenterOverview {
     source: string;
     sentAt: string | null;
     createdAt: string;
-    sender?: {
-      _id: string;
-      fullName: string;
-      email: string;
-    } | null | undefined;
+    sender?:
+      | {
+          _id: string;
+          fullName: string;
+          email: string;
+        }
+      | null
+      | undefined;
   }>;
 }
 
@@ -77,18 +77,23 @@ export interface EmailHistoryItem {
   failureReason?: string | null | undefined;
   sentAt?: string | null | undefined;
   createdAt: string;
-  sender?: {
-    _id: string;
-    fullName: string;
-    email: string;
-  } | null | undefined;
-  recipients?: Array<{
-    _id: string;
-    fullName: string;
-    email: string;
-    mobileNumber?: string | undefined;
-    accountStatus?: string | undefined;
-  }> | undefined;
+  sender?:
+    | {
+        _id: string;
+        fullName: string;
+        email: string;
+      }
+    | null
+    | undefined;
+  recipients?:
+    | Array<{
+        _id: string;
+        fullName: string;
+        email: string;
+        mobileNumber?: string | undefined;
+        accountStatus?: string | undefined;
+      }>
+    | undefined;
 }
 
 export interface EmailHistoryResponse {

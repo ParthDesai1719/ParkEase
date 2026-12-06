@@ -1,10 +1,5 @@
 export type RoleCode =
-  | 'CUSTOMER'
-  | 'PARKING_OWNER'
-  | 'OWNER'
-  | 'SECURITY_STAFF'
-  | 'SECURITY'
-  | 'ADMIN';
+  'CUSTOMER' | 'PARKING_OWNER' | 'OWNER' | 'SECURITY_STAFF' | 'SECURITY' | 'ADMIN';
 
 export interface Role {
   _id: string;

@@ -64,10 +64,17 @@ export interface OfficialParkingLot {
   closingTime?: string;
   pricingModel?: string;
   hourlyRate?: number;
+  vehiclePricing?: {
+    carHourlyRate?: number | null;
+    suvHourlyRate?: number | null;
+    bikeHourlyRate?: number | null;
+    evChargingRatePerHour?: number | null;
+  };
   amenities?: string[];
   parkingStatus: string;
   isVerified?: boolean;
-  layoutReviewStatus?: 'Draft' | 'Pending Owner Review' | 'Owner Changes Requested' | 'Owner Confirmed';
+  layoutReviewStatus?:
+    'Draft' | 'Pending Owner Review' | 'Owner Changes Requested' | 'Owner Confirmed';
   layoutReviewNotes?: string | null;
   layoutReviewFloorId?: string | null;
   layoutReviewFloorName?: string | null;
@@ -82,7 +89,14 @@ export interface OfficialHierarchySlot {
   slotLabel: string;
   slotType: 'Standard' | 'EV Charging' | 'Accessible' | 'VIP' | 'Large Vehicle' | 'Compact';
   supportedVehicleType: 'Two-Wheeler' | 'Car' | 'Bus/Truck';
-  slotStatus: 'Available' | 'Occupied' | 'Reserved' | 'Out of Service' | 'Under Maintenance' | 'Overstay' | 'Barrier Open';
+  slotStatus:
+    | 'Available'
+    | 'Occupied'
+    | 'Reserved'
+    | 'Out of Service'
+    | 'Under Maintenance'
+    | 'Overstay'
+    | 'Barrier Open';
   qrIdentifier: string;
   remarks?: string | null;
   isOverflow?: boolean;
@@ -187,7 +201,14 @@ export interface LayoutElementData {
   // Customer Booking Mode dynamic fields
   slotType?: string | null;
   supportedVehicleType?: 'Bike' | 'Car' | 'SUV' | 'EV' | string | null;
-  effectiveStatus?: 'Available' | 'Reserved' | 'Occupied' | 'Under Maintenance' | 'Overstay' | 'Barrier Open' | null;
+  effectiveStatus?:
+    | 'Available'
+    | 'Reserved'
+    | 'Occupied'
+    | 'Under Maintenance'
+    | 'Overstay'
+    | 'Barrier Open'
+    | null;
   isVehicleCompatible?: boolean;
   isEligible?: boolean;
   ineligibilityReason?: string | null;
@@ -463,10 +484,9 @@ export async function updateFacilityCanvasBoundary(
   lotId: string,
   data: { width: number; height: number },
 ): Promise<ApiResponse<{ width: number; height: number; message: string }>> {
-  const response = await apiClient.patch<ApiResponse<{ width: number; height: number; message: string }>>(
-    `/admin/parking-lots/${lotId}/layout/canvas-boundary`,
-    data,
-  );
+  const response = await apiClient.patch<
+    ApiResponse<{ width: number; height: number; message: string }>
+  >(`/admin/parking-lots/${lotId}/layout/canvas-boundary`, data);
   return response.data;
 }
 
@@ -562,6 +582,3 @@ export async function activateFacility(
   const response = await apiClient.post<ApiResponse<OfficialParkingLot>>(endpoint);
   return response.data;
 }
-
-
-

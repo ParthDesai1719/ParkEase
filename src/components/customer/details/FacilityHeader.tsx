@@ -63,9 +63,9 @@ export const FacilityHeader: React.FC<FacilityHeaderProps> = ({ facility }) => {
         {isVerified && (
           <Badge
             variant="outline"
-            className="bg-emerald-50 text-emerald-700 border-emerald-200 font-semibold gap-1 px-2.5 py-0.5 rounded-full"
+            className="bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-500/15 dark:text-emerald-300 dark:border-emerald-500/30 font-semibold gap-1 px-2.5 py-0.5 rounded-full"
           >
-            <ShieldCheck className="h-3 w-3 text-emerald-600" />
+            <ShieldCheck className="h-3 w-3 text-emerald-600 dark:text-emerald-400" />
             <span>Verified Facility</span>
           </Badge>
         )}
@@ -73,9 +73,9 @@ export const FacilityHeader: React.FC<FacilityHeaderProps> = ({ facility }) => {
         {isOpen24Hours ? (
           <Badge
             variant="outline"
-            className="bg-sky-50 text-sky-700 border-sky-200 font-semibold gap-1 px-2.5 py-0.5 rounded-full"
+            className="bg-sky-50 text-sky-700 border-sky-200 dark:bg-sky-500/15 dark:text-sky-300 dark:border-sky-500/30 font-semibold gap-1 px-2.5 py-0.5 rounded-full"
           >
-            <Clock className="h-3 w-3 text-sky-600" />
+            <Clock className="h-3 w-3 text-sky-600 dark:text-sky-400" />
             <span>Open 24/7</span>
           </Badge>
         ) : (
@@ -83,8 +83,8 @@ export const FacilityHeader: React.FC<FacilityHeaderProps> = ({ facility }) => {
             variant="outline"
             className={`font-semibold gap-1 px-2.5 py-0.5 rounded-full ${
               isOpenNow
-                ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                : 'bg-rose-50 text-rose-700 border-rose-200'
+                ? 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-500/15 dark:text-emerald-300 dark:border-emerald-500/30'
+                : 'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-500/15 dark:text-rose-300 dark:border-rose-500/30'
             }`}
           >
             <span
@@ -122,9 +122,11 @@ export const FacilityHeader: React.FC<FacilityHeaderProps> = ({ facility }) => {
           <div className="flex flex-wrap items-center gap-y-1.5 gap-x-3 text-sm text-muted-foreground">
             {/* Rating */}
             <div className="flex items-center gap-1.5 font-semibold text-foreground">
-              <span className="flex items-center gap-0.5 text-amber-500 bg-amber-50 px-2 py-0.5 rounded-md border border-amber-200/60">
+              <span className="flex items-center gap-0.5 text-amber-500 bg-amber-50 dark:bg-amber-500/15 px-2 py-0.5 rounded-md border border-amber-200/60 dark:border-amber-500/30">
                 <Star className="h-3.5 w-3.5 fill-amber-500 text-amber-500" />
-                <span className="text-xs font-bold">{averageRating > 0 ? averageRating.toFixed(1) : 'New'}</span>
+                <span className="text-xs font-bold">
+                  {averageRating > 0 ? averageRating.toFixed(1) : 'New'}
+                </span>
               </span>
               <span className="text-xs text-muted-foreground">
                 ({totalReviews} {totalReviews === 1 ? 'review' : 'reviews'})

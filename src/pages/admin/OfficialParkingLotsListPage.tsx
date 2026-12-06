@@ -16,10 +16,7 @@ import {
   MessageSquare,
 } from 'lucide-react';
 import { format } from 'date-fns';
-import {
-  getOfficialParkingLots,
-  type OfficialParkingLot,
-} from '@/api/parkingLot.api';
+import { getOfficialParkingLots, type OfficialParkingLot } from '@/api/parkingLot.api';
 import { useLiveSync } from '@/hooks/useLiveSync';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -44,42 +41,45 @@ export const OfficialParkingLotsListPage: React.FC = () => {
   const [totalPages, setTotalPages] = useState<number>(1);
   const [totalCount, setTotalCount] = useState<number>(0);
 
-  const loadParkingLots = useCallback(async (isSilent = false) => {
-    try {
-      if (!isSilent) {
-        setLoading(true);
-        setError(null);
-      }
+  const loadParkingLots = useCallback(
+    async (isSilent = false) => {
+      try {
+        if (!isSilent) {
+          setLoading(true);
+          setError(null);
+        }
 
-      const res = await getOfficialParkingLots({
-        status: currentStatus !== 'All' ? currentStatus : undefined,
-        search: currentSearch || undefined,
-        ownerId: currentOwnerId || undefined,
-        page: currentPage,
-        limit: 10,
-      });
+        const res = await getOfficialParkingLots({
+          status: currentStatus !== 'All' ? currentStatus : undefined,
+          search: currentSearch || undefined,
+          ownerId: currentOwnerId || undefined,
+          page: currentPage,
+          limit: 10,
+        });
 
-      if (res.success && res.data) {
-        setParkingLots(res.data.parkingLots);
-        setTotalPages(res.data.totalPages);
-        setTotalCount(res.data.total);
-      } else if (!isSilent) {
-        setError(res.message || 'Failed to retrieve official parking lots.');
+        if (res.success && res.data) {
+          setParkingLots(res.data.parkingLots);
+          setTotalPages(res.data.totalPages);
+          setTotalCount(res.data.total);
+        } else if (!isSilent) {
+          setError(res.message || 'Failed to retrieve official parking lots.');
+        }
+      } catch (err: unknown) {
+        if (!isSilent) {
+          setError(
+            err instanceof Error
+              ? err.message
+              : 'Unable to connect to the server. Please check your network.',
+          );
+        }
+      } finally {
+        if (!isSilent) {
+          setLoading(false);
+        }
       }
-    } catch (err: unknown) {
-      if (!isSilent) {
-        setError(
-          err instanceof Error
-            ? err.message
-            : 'Unable to connect to the server. Please check your network.',
-        );
-      }
-    } finally {
-      if (!isSilent) {
-        setLoading(false);
-      }
-    }
-  }, [currentStatus, currentSearch, currentOwnerId, currentPage]);
+    },
+    [currentStatus, currentSearch, currentOwnerId, currentPage],
+  );
 
   useEffect(() => {
     void loadParkingLots();
@@ -207,7 +207,8 @@ export const OfficialParkingLotsListPage: React.FC = () => {
             </Badge>
           </div>
           <p className="mt-1 text-sm text-muted-foreground max-w-3xl">
-            Official ParkEase parking lots, floor hierarchies, zone allocations, and parking slot inventories generated from approved facility submissions.
+            Official ParkEase parking lots, floor hierarchies, zone allocations, and parking slot
+            inventories generated from approved facility submissions.
           </p>
         </div>
 
@@ -330,7 +331,9 @@ export const OfficialParkingLotsListPage: React.FC = () => {
           <Card className="border-destructive/40 bg-destructive/5 p-6 text-center space-y-3">
             <ShieldAlert className="h-8 w-8 text-destructive mx-auto" />
             <div className="space-y-1">
-              <h3 className="text-sm font-semibold text-destructive">Failed to Load Parking Lots</h3>
+              <h3 className="text-sm font-semibold text-destructive">
+                Failed to Load Parking Lots
+              </h3>
               <p className="text-xs text-muted-foreground">{error}</p>
             </div>
             <Button size="sm" variant="outline" onClick={() => void loadParkingLots()}>
@@ -435,8 +438,17 @@ export const OfficialParkingLotsListPage: React.FC = () => {
                         <span className="flex items-center gap-1">
                           <MapPin className="h-3.5 w-3.5 text-primary shrink-0" />
                           {typeof lot.address === 'object' && lot.address !== null
-                            ? [lot.address.street, lot.address.city, lot.address.state, lot.address.postalCode].filter(Boolean).join(', ')
-                            : (lot.address ? [lot.address, lot.city, lot.state].filter(Boolean).join(', ') : 'Address Specified')}
+                            ? [
+                                lot.address.street,
+                                lot.address.city,
+                                lot.address.state,
+                                lot.address.postalCode,
+                              ]
+                                .filter(Boolean)
+                                .join(', ')
+                            : lot.address
+                              ? [lot.address, lot.city, lot.state].filter(Boolean).join(', ')
+                              : 'Address Specified'}
                         </span>
                         {ownerInfo && (
                           <span className="font-medium text-foreground">
@@ -463,25 +475,39 @@ export const OfficialParkingLotsListPage: React.FC = () => {
                         </span>
                       </div>
 
-                      {lot.layoutReviewStatus === 'Owner Changes Requested' && lot.layoutReviewNotes && (
-                        <div className="mt-3 p-3 rounded-lg bg-rose-500/10 border border-rose-500/30 text-xs text-rose-800 dark:text-rose-300 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-                          <div className="flex items-start gap-2">
-                            <MessageSquare className="h-4 w-4 text-rose-600 shrink-0 mt-0.5" />
-                            <div>
-                              <span className="font-bold text-rose-700 dark:text-rose-300">
-                                Revision Requested by Owner{lot.layoutReviewFloorName ? ` for ${lot.layoutReviewFloorName}` : ''}:
-                              </span>{' '}
-                              <span className="italic font-medium">"{lot.layoutReviewNotes}"</span>
+                      {lot.layoutReviewStatus === 'Owner Changes Requested' &&
+                        lot.layoutReviewNotes && (
+                          <div className="mt-3 p-3 rounded-lg bg-rose-500/10 border border-rose-500/30 text-xs text-rose-800 dark:text-rose-300 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                            <div className="flex items-start gap-2">
+                              <MessageSquare className="h-4 w-4 text-rose-600 shrink-0 mt-0.5" />
+                              <div>
+                                <span className="font-bold text-rose-700 dark:text-rose-300">
+                                  Revision Requested by Owner
+                                  {lot.layoutReviewFloorName
+                                    ? ` for ${lot.layoutReviewFloorName}`
+                                    : ''}
+                                  :
+                                </span>{' '}
+                                <span className="italic font-medium">
+                                  "{lot.layoutReviewNotes}"
+                                </span>
+                              </div>
                             </div>
+                            <Button
+                              asChild
+                              size="sm"
+                              variant="outline"
+                              className="h-7 text-xs border-rose-500/40 text-rose-700 dark:text-rose-300 hover:bg-rose-500/10 gap-1 shrink-0"
+                            >
+                              <Link
+                                to={`/admin/parking-lots/${lot._id}/layout${lot.layoutReviewFloorId ? `?floorId=${lot.layoutReviewFloorId}` : ''}`}
+                              >
+                                <Layers className="h-3 w-3" />
+                                Revise in 2D Designer
+                              </Link>
+                            </Button>
                           </div>
-                          <Button asChild size="sm" variant="outline" className="h-7 text-xs border-rose-500/40 text-rose-700 dark:text-rose-300 hover:bg-rose-500/10 gap-1 shrink-0">
-                            <Link to={`/admin/parking-lots/${lot._id}/layout${lot.layoutReviewFloorId ? `?floorId=${lot.layoutReviewFloorId}` : ''}`}>
-                              <Layers className="h-3 w-3" />
-                              Revise in 2D Designer
-                            </Link>
-                          </Button>
-                        </div>
-                      )}
+                        )}
                     </div>
 
                     {/* Actions Column */}
@@ -493,7 +519,12 @@ export const OfficialParkingLotsListPage: React.FC = () => {
                         </Link>
                       </Button>
                       {submissionInfo && (
-                        <Button asChild variant="outline" size="sm" className="gap-1 text-xs text-muted-foreground">
+                        <Button
+                          asChild
+                          variant="outline"
+                          size="sm"
+                          className="gap-1 text-xs text-muted-foreground"
+                        >
                           <Link to={`/admin/facilities/${submissionInfo._id}`}>
                             <Eye className="h-3.5 w-3.5" />
                             Source Submission

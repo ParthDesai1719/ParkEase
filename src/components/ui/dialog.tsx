@@ -19,10 +19,7 @@ function DialogClose({ ...props }: React.ComponentProps<typeof RadixDialog.Close
   return <RadixDialog.Close data-slot="dialog-close" {...props} />;
 }
 
-function DialogOverlay({
-  className,
-  ...props
-}: React.ComponentProps<typeof RadixDialog.Overlay>) {
+function DialogOverlay({ className, ...props }: React.ComponentProps<typeof RadixDialog.Overlay>) {
   return (
     <RadixDialog.Overlay
       data-slot="dialog-overlay"

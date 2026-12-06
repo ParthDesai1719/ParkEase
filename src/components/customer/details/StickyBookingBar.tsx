@@ -1,11 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import {
-  Sparkles,
-  ArrowRight,
-  ShieldCheck,
-  CheckCircle,
-} from 'lucide-react';
+import { Sparkles, ArrowRight, ShieldCheck, CheckCircle } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -16,13 +11,7 @@ interface StickyBookingBarProps {
 }
 
 export const StickyBookingBar: React.FC<StickyBookingBarProps> = ({ facility }) => {
-  const {
-    _id,
-    hourlyRate,
-    availableSlots,
-    gracePeriodMinutes,
-    pricing,
-  } = facility;
+  const { _id, hourlyRate, availableSlots, gracePeriodMinutes, pricing } = facility;
 
   const carRate = pricing?.carHourlyRate ?? hourlyRate;
   const isAvailable = availableSlots > 0;
@@ -39,12 +28,8 @@ export const StickyBookingBar: React.FC<StickyBookingBarProps> = ({ facility }) 
                   Starting From
                 </span>
                 <div className="flex items-baseline gap-1 mt-0.5">
-                  <span className="text-3xl font-black text-foreground">
-                    ₹{carRate}
-                  </span>
-                  <span className="text-xs font-medium text-muted-foreground">
-                    / hour
-                  </span>
+                  <span className="text-3xl font-black text-foreground">₹{carRate}</span>
+                  <span className="text-xs font-medium text-muted-foreground">/ hour</span>
                 </div>
               </div>
 
@@ -52,8 +37,8 @@ export const StickyBookingBar: React.FC<StickyBookingBarProps> = ({ facility }) 
                 variant="outline"
                 className={`text-xs font-bold px-2.5 py-1 rounded-full ${
                   isAvailable
-                    ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                    : 'bg-rose-50 text-rose-700 border-rose-200'
+                    ? 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-500/15 dark:text-emerald-300 dark:border-emerald-500/30'
+                    : 'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-500/15 dark:text-rose-300 dark:border-rose-500/30'
                 }`}
               >
                 {isAvailable ? `${availableSlots} spots free` : 'Sold Out'}
@@ -110,7 +95,8 @@ export const StickyBookingBar: React.FC<StickyBookingBarProps> = ({ facility }) 
             <span>ParkEase Verified Guarantee</span>
           </div>
           <p className="text-[11px] leading-relaxed">
-            Every booking is backed by live on-site barrier sync. If you encounter any arrival issue, our 24/7 support line will assist you immediately.
+            Every booking is backed by live on-site barrier sync. If you encounter any arrival
+            issue, our 24/7 support line will assist you immediately.
           </p>
         </div>
       </div>

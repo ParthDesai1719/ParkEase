@@ -67,7 +67,9 @@ async function runTests() {
       });
     }
 
-    let securityRole = await RoleModel.findOne({ roleCode: { $in: ['SECURITY', 'SECURITY_STAFF'] } });
+    let securityRole = await RoleModel.findOne({
+      roleCode: { $in: ['SECURITY', 'SECURITY_STAFF'] },
+    });
     if (!securityRole) {
       securityRole = await RoleModel.create({
         roleCode: 'SECURITY',
@@ -129,7 +131,9 @@ async function runTests() {
       occupiedSlots: 0,
       reservedSlots: 0,
       availableSlots: 50,
-      pricingPlans: [{ planName: 'Standard', vehicleType: 'Four Wheeler', hourlyRate: 30, dailyRate: 200 }],
+      pricingPlans: [
+        { planName: 'Standard', vehicleType: 'Four Wheeler', hourlyRate: 30, dailyRate: 200 },
+      ],
       parkingStatus: 'Active',
       operationalStatus: 'Open',
       latitude: 23.0225,
@@ -164,7 +168,9 @@ async function runTests() {
       occupiedSlots: 0,
       reservedSlots: 0,
       availableSlots: 80,
-      pricingPlans: [{ planName: 'Standard', vehicleType: 'Four Wheeler', hourlyRate: 40, dailyRate: 250 }],
+      pricingPlans: [
+        { planName: 'Standard', vehicleType: 'Four Wheeler', hourlyRate: 40, dailyRate: 250 },
+      ],
       parkingStatus: 'Active',
       operationalStatus: 'Open',
       latitude: 23.2156,
@@ -179,7 +185,10 @@ async function runTests() {
     console.log('\n--- Test 1: Staff KPI Overview ---');
     const overviewBefore = await adminStaffService.getStaffOverview();
     console.log('Current overview:', overviewBefore);
-    if (typeof overviewBefore.totalSecurityStaff !== 'number' || typeof overviewBefore.activeSecurityStaff !== 'number') {
+    if (
+      typeof overviewBefore.totalSecurityStaff !== 'number' ||
+      typeof overviewBefore.activeSecurityStaff !== 'number'
+    ) {
       throw new Error('Test 1 Failed: Staff overview KPI counts must be numeric.');
     }
     console.log('✓ Test 1 Passed: KPI overview returns valid numeric metrics.');
@@ -200,10 +209,22 @@ async function runTests() {
       assignmentReason: 'Lead gate security officer for Alpha lot',
     });
     cleanupIds.users.push(new mongoose.Types.ObjectId(createdStaff._id));
-    console.log('Created staff:', createdStaff.fullName, '| ID:', createdStaff._id, '| Lot:', createdStaff.parkingLot?.parkingName);
+    console.log(
+      'Created staff:',
+      createdStaff.fullName,
+      '| ID:',
+      createdStaff._id,
+      '| Lot:',
+      createdStaff.parkingLot?.parkingName,
+    );
 
-    if (createdStaff.role !== 'Security Staff' || createdStaff.parkingLot?._id !== lotA._id.toString()) {
-      throw new Error('Test 2 Failed: Staff role must be Security Staff and facility must be Lot Alpha.');
+    if (
+      createdStaff.role !== 'Security Staff' ||
+      createdStaff.parkingLot?._id !== lotA._id.toString()
+    ) {
+      throw new Error(
+        'Test 2 Failed: Staff role must be Security Staff and facility must be Lot Alpha.',
+      );
     }
 
     // Verify assignment document created
@@ -216,12 +237,16 @@ async function runTests() {
       throw new Error('Test 2 Failed: Active SecurityStaffAssignment document not found.');
     }
     cleanupIds.assignments.push(assignmentDoc._id);
-    console.log('✓ Test 2 Passed: Security staff account and active assignment created successfully.');
+    console.log(
+      '✓ Test 2 Passed: Security staff account and active assignment created successfully.',
+    );
 
     // -------------------------------------------------------------
     // TEST 3: Security Validation: Lot Mismatched with Owner
     // -------------------------------------------------------------
-    console.log('\n--- Test 3: Owner -> Facility Relationship Validation (Cross-Owner Attack Protection) ---');
+    console.log(
+      '\n--- Test 3: Owner -> Facility Relationship Validation (Cross-Owner Attack Protection) ---',
+    );
     let crossOwnerBlocked = false;
     try {
       // Manipulated request: sending Lot B (belongs to Owner B) with Owner A!
@@ -243,7 +268,9 @@ async function runTests() {
     if (!crossOwnerBlocked) {
       throw new Error('Test 3 Failed: Server allowed assigning Lot B to Owner A!');
     }
-    console.log('✓ Test 3 Passed: Server strictly rejected mismatched Owner -> Lot pairing (E006).');
+    console.log(
+      '✓ Test 3 Passed: Server strictly rejected mismatched Owner -> Lot pairing (E006).',
+    );
 
     // -------------------------------------------------------------
     // TEST 4: Role Isolation: Existing Non-Security Account Conflict
@@ -280,7 +307,9 @@ async function runTests() {
       }
     }
     if (!roleConflictBlocked) {
-      throw new Error('Test 4 Failed: Server allowed converting Customer to Security Staff through staff creation!');
+      throw new Error(
+        'Test 4 Failed: Server allowed converting Customer to Security Staff through staff creation!',
+      );
     }
     console.log('✓ Test 4 Passed: Server strictly prevented unauthorized role mutations.');
 
@@ -289,10 +318,20 @@ async function runTests() {
     // -------------------------------------------------------------
     console.log('\n--- Test 5: View Staff Details & Historical Timeline ---');
     const staffDetail = await adminStaffService.getStaffById(createdStaff._id);
-    console.log('Staff detail retrieved:', staffDetail.staff.fullName, '| Status:', staffDetail.staff.accountStatus);
+    console.log(
+      'Staff detail retrieved:',
+      staffDetail.staff.fullName,
+      '| Status:',
+      staffDetail.staff.accountStatus,
+    );
     console.log('Current assignment lot:', staffDetail.currentAssignment?.parkingLotId.parkingName);
-    if (!staffDetail.currentAssignment || staffDetail.currentAssignment.parkingLotId._id !== lotA._id.toString()) {
-      throw new Error('Test 5 Failed: View staff must display current active assignment for Lot Alpha.');
+    if (
+      !staffDetail.currentAssignment ||
+      staffDetail.currentAssignment.parkingLotId._id !== lotA._id.toString()
+    ) {
+      throw new Error(
+        'Test 5 Failed: View staff must display current active assignment for Lot Alpha.',
+      );
     }
     console.log('✓ Test 5 Passed: Detailed staff profile and assignment context retrieved.');
 
@@ -313,10 +352,14 @@ async function runTests() {
     // TEST 7: Edit Permitted Profile Fields
     // -------------------------------------------------------------
     console.log('\n--- Test 7: Edit Permitted Profile Fields ---');
-    const updatedStaff = await adminStaffService.updateStaff(adminUser._id.toString(), createdStaff._id, {
-      fullName: `Chief Officer Sharma ${timestamp}`,
-      employeeId: `EMP-CHIEF-${timestamp.toString().slice(-4)}`,
-    });
+    const updatedStaff = await adminStaffService.updateStaff(
+      adminUser._id.toString(),
+      createdStaff._id,
+      {
+        fullName: `Chief Officer Sharma ${timestamp}`,
+        employeeId: `EMP-CHIEF-${timestamp.toString().slice(-4)}`,
+      },
+    );
     if (updatedStaff.fullName !== `Chief Officer Sharma ${timestamp}`) {
       throw new Error('Test 7 Failed: Full name was not updated.');
     }
@@ -355,16 +398,26 @@ async function runTests() {
 
     // Verify session revoked
     const revokedSession = await SessionModel.findById(sessionDoc._id);
-    if (revokedSession?.sessionStatus !== 'Revoked' || revokedSession?.logoutReason !== 'Account Suspended') {
-      throw new Error('Test 8 Failed: Active session was not revoked with Account Suspended reason.');
+    if (
+      revokedSession?.sessionStatus !== 'Revoked' ||
+      revokedSession?.logoutReason !== 'Account Suspended'
+    ) {
+      throw new Error(
+        'Test 8 Failed: Active session was not revoked with Account Suspended reason.',
+      );
     }
-    console.log('✓ Test 8 Passed: Staff suspended, active sessions revoked, and notification dispatched.');
+    console.log(
+      '✓ Test 8 Passed: Staff suspended, active sessions revoked, and notification dispatched.',
+    );
 
     // -------------------------------------------------------------
     // TEST 9: Reactivate Staff Account
     // -------------------------------------------------------------
     console.log('\n--- Test 9: Reactivate Staff Account ---');
-    const reactivateRes = await adminStaffService.activateStaff(adminUser._id.toString(), createdStaff._id);
+    const reactivateRes = await adminStaffService.activateStaff(
+      adminUser._id.toString(),
+      createdStaff._id,
+    );
     console.log('Reactivation result:', reactivateRes.message);
 
     const reactivatedUser = await UserModel.findById(createdStaff._id);
@@ -377,13 +430,20 @@ async function runTests() {
     // TEST 10: Transfer Facility (Owner A/Lot A -> Owner B/Lot B)
     // -------------------------------------------------------------
     console.log('\n--- Test 10: Facility Assignment Transfer ---');
-    const transferDetail = await adminStaffService.transferStaff(adminUser._id.toString(), createdStaff._id, {
-      newOwnerId: ownerB._id.toString(),
-      newParkingLotId: lotB._id.toString(),
-      transferReason: 'Promoted and transferred to Gandhinagar Beta facility',
-    });
+    const transferDetail = await adminStaffService.transferStaff(
+      adminUser._id.toString(),
+      createdStaff._id,
+      {
+        newOwnerId: ownerB._id.toString(),
+        newParkingLotId: lotB._id.toString(),
+        transferReason: 'Promoted and transferred to Gandhinagar Beta facility',
+      },
+    );
 
-    console.log('Transferred staff to:', transferDetail.currentAssignment?.parkingLotId.parkingName);
+    console.log(
+      'Transferred staff to:',
+      transferDetail.currentAssignment?.parkingLotId.parkingName,
+    );
     if (transferDetail.currentAssignment?.parkingLotId._id !== lotB._id.toString()) {
       throw new Error('Test 10 Failed: Transferred staff active assignment must be Lot Beta.');
     }
@@ -396,7 +456,9 @@ async function runTests() {
     if (prevAssignment?.assignmentStatus !== 'Inactive') {
       throw new Error('Test 10 Failed: Previous assignment was not marked Inactive.');
     }
-    console.log('✓ Test 10 Passed: Previous assignment deactivated and new active assignment established.');
+    console.log(
+      '✓ Test 10 Passed: Previous assignment deactivated and new active assignment established.',
+    );
 
     // -------------------------------------------------------------
     // TEST 11: Deletion Dependency Safeguard (Operational History Safety)
@@ -419,7 +481,12 @@ async function runTests() {
     try {
       await adminStaffService.deleteStaff(adminUser._id.toString(), createdStaff._id);
     } catch (err: any) {
-      if (err.statusCode === 409 || err.message?.includes('Cannot delete security staff member with recorded operational history')) {
+      if (
+        err.statusCode === 409 ||
+        err.message?.includes(
+          'Cannot delete security staff member with recorded operational history',
+        )
+      ) {
         deleteBlocked = true;
         console.log('Caught expected deletion block:', err.message);
       } else {
@@ -427,14 +494,21 @@ async function runTests() {
       }
     }
     if (!deleteBlocked) {
-      throw new Error('Test 11 Failed: Server allowed deleting staff with existing operational history!');
+      throw new Error(
+        'Test 11 Failed: Server allowed deleting staff with existing operational history!',
+      );
     }
-    console.log('✓ Test 11 Passed: Deletion safely blocked (409 Conflict) when operational records exist.');
+    console.log(
+      '✓ Test 11 Passed: Deletion safely blocked (409 Conflict) when operational records exist.',
+    );
 
     // Clean up incident log to test safe deletion of unutilized staff
     await IncidentModel.deleteOne({ _id: incidentDoc._id });
     console.log('Testing safe deletion on unutilized staff...');
-    const deleteRes = await adminStaffService.deleteStaff(adminUser._id.toString(), createdStaff._id);
+    const deleteRes = await adminStaffService.deleteStaff(
+      adminUser._id.toString(),
+      createdStaff._id,
+    );
     console.log('Safe deletion result:', deleteRes.message);
 
     const deletedUser = await UserModel.findById(createdStaff._id);

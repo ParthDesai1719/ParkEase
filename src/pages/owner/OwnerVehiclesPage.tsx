@@ -1,14 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import {
-  Car,
-  Search,
-  Download,
-  Building2,
-  AlertTriangle,
-  Navigation,
-} from 'lucide-react';
+import { Car, Search, Download, Building2, AlertTriangle, Navigation } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -90,7 +83,16 @@ export const OwnerVehiclesPage: React.FC = () => {
     isLoading: isLoadingList,
     refetch: refetchList,
   } = useQuery({
-    queryKey: ['owner-vehicles-list', selectedLotId, movementStatus, vehicleType, search, dateFrom, dateTo, page],
+    queryKey: [
+      'owner-vehicles-list',
+      selectedLotId,
+      movementStatus,
+      vehicleType,
+      search,
+      dateFrom,
+      dateTo,
+      page,
+    ],
     queryFn: () => getOwnerVehiclesList(listParams),
   });
 
@@ -148,7 +150,10 @@ export const OwnerVehiclesPage: React.FC = () => {
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.setAttribute('href', url);
-    link.setAttribute('download', `ParkEase_Vehicle_Logs_${new Date().toISOString().slice(0, 10)}.csv`);
+    link.setAttribute(
+      'download',
+      `ParkEase_Vehicle_Logs_${new Date().toISOString().slice(0, 10)}.csv`,
+    );
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -183,7 +188,8 @@ export const OwnerVehiclesPage: React.FC = () => {
             </Badge>
           </div>
           <p className="text-xs sm:text-sm text-muted-foreground mt-1">
-            Monitor real-time vehicle movements, customer stay durations, overstays, and entry/exit audit logs.
+            Monitor real-time vehicle movements, customer stay durations, overstays, and entry/exit
+            audit logs.
           </p>
         </div>
 
@@ -236,7 +242,9 @@ export const OwnerVehiclesPage: React.FC = () => {
           <p className="text-2xl font-extrabold text-emerald-700 dark:text-emerald-300 mt-1">
             {isLoadingOverview ? <Skeleton className="h-7 w-16" /> : kpis?.vehiclesInside || 0}
           </p>
-          <span className="text-[10px] text-emerald-600/80 dark:text-emerald-400">Parked in bay</span>
+          <span className="text-[10px] text-emerald-600/80 dark:text-emerald-400">
+            Parked in bay
+          </span>
         </Card>
 
         {/* Expected / In Transit */}
@@ -261,7 +269,9 @@ export const OwnerVehiclesPage: React.FC = () => {
           <p className="text-2xl font-extrabold text-amber-700 dark:text-amber-300 mt-1">
             {isLoadingOverview ? <Skeleton className="h-7 w-16" /> : kpis?.vehiclesOverstaying || 0}
           </p>
-          <span className="text-[10px] text-amber-600/80 dark:text-amber-400">Exceeded grace period</span>
+          <span className="text-[10px] text-amber-600/80 dark:text-amber-400">
+            Exceeded grace period
+          </span>
         </Card>
 
         {/* Departed */}
@@ -404,16 +414,22 @@ export const OwnerVehiclesPage: React.FC = () => {
 
                     {/* Info */}
                     <td className="px-4 py-3 text-foreground">
-                      <span className="font-semibold block">{v.vehicleBrand} {v.vehicleModel}</span>
+                      <span className="font-semibold block">
+                        {v.vehicleBrand} {v.vehicleModel}
+                      </span>
                       {v.vehicleColor && (
-                        <span className="text-[10px] text-muted-foreground block">{v.vehicleColor}</span>
+                        <span className="text-[10px] text-muted-foreground block">
+                          {v.vehicleColor}
+                        </span>
                       )}
                     </td>
 
                     {/* Customer */}
                     <td className="px-4 py-3 text-foreground">
                       <span className="font-semibold block">{v.customerName}</span>
-                      <span className="text-[10px] text-muted-foreground block">{v.customerPhone || v.customerEmail || ''}</span>
+                      <span className="text-[10px] text-muted-foreground block">
+                        {v.customerPhone || v.customerEmail || ''}
+                      </span>
                     </td>
 
                     {/* Booking */}
@@ -474,11 +490,16 @@ export const OwnerVehiclesPage: React.FC = () => {
                       <Badge
                         className={cn(
                           'text-[10px] font-bold uppercase py-0.5',
-                          v.movementStatus === 'Vehicle Inside' && 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30',
-                          v.movementStatus === 'Entry Pending' && 'bg-blue-500/15 text-blue-700 dark:text-blue-300 border-blue-500/30',
-                          v.movementStatus === 'Overstayed' && 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30',
-                          v.movementStatus === 'Vehicle Exited' && 'bg-slate-500/15 text-slate-700 dark:text-slate-300 border-slate-500/30',
-                          v.movementStatus === 'Cancelled' && 'bg-destructive/15 text-destructive border-destructive/30',
+                          v.movementStatus === 'Vehicle Inside' &&
+                            'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30',
+                          v.movementStatus === 'Entry Pending' &&
+                            'bg-blue-500/15 text-blue-700 dark:text-blue-300 border-blue-500/30',
+                          v.movementStatus === 'Overstayed' &&
+                            'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30',
+                          v.movementStatus === 'Vehicle Exited' &&
+                            'bg-slate-500/15 text-slate-700 dark:text-slate-300 border-slate-500/30',
+                          v.movementStatus === 'Cancelled' &&
+                            'bg-destructive/15 text-destructive border-destructive/30',
                         )}
                       >
                         {v.movementStatus}
@@ -488,10 +509,17 @@ export const OwnerVehiclesPage: React.FC = () => {
                 ))
               ) : (
                 <tr>
-                  <td colSpan={9} className="px-4 py-12 text-center text-muted-foreground space-y-2">
+                  <td
+                    colSpan={9}
+                    className="px-4 py-12 text-center text-muted-foreground space-y-2"
+                  >
                     <Car className="h-8 w-8 mx-auto text-muted-foreground/40" />
-                    <p className="text-sm font-semibold text-foreground">No Vehicle Movement Records</p>
-                    <p className="text-xs">No active or historical vehicles found matching your active filter criteria.</p>
+                    <p className="text-sm font-semibold text-foreground">
+                      No Vehicle Movement Records
+                    </p>
+                    <p className="text-xs">
+                      No active or historical vehicles found matching your active filter criteria.
+                    </p>
                   </td>
                 </tr>
               )}
@@ -503,7 +531,8 @@ export const OwnerVehiclesPage: React.FC = () => {
         {listData && listData.totalPages > 1 && (
           <div className="p-4 border-t border-border/60 flex items-center justify-between text-xs text-muted-foreground">
             <span>
-              Showing {(page - 1) * limit + 1} to {Math.min(page * limit, listData.total)} of {listData.total} vehicles
+              Showing {(page - 1) * limit + 1} to {Math.min(page * limit, listData.total)} of{' '}
+              {listData.total} vehicles
             </span>
             <div className="flex items-center gap-1.5">
               <Button

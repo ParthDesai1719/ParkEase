@@ -25,7 +25,8 @@ export async function getOwnerApplications(
   next: NextFunction,
 ): Promise<void> {
   try {
-    const { status, search, page, limit, feeStatus, accountStatus, approvedFrom, approvedTo } = req.query;
+    const { status, search, page, limit, feeStatus, accountStatus, approvedFrom, approvedTo } =
+      req.query;
     const filter: import('../services/admin.service.js').GetOwnerApplicationsFilter = {};
     if (typeof status === 'string') filter.status = status;
     if (typeof search === 'string') filter.search = search;
@@ -292,7 +293,8 @@ export async function getFacilitySubmissions(
 ): Promise<void> {
   try {
     const { status, search, page, limit, sortBy, sortOrder, ownerId } = req.query;
-    const filter: import('../services/facilitySubmission.service.js').GetAdminFacilitySubmissionsFilter = {};
+    const filter: import('../services/facilitySubmission.service.js').GetAdminFacilitySubmissionsFilter =
+      {};
     if (typeof status === 'string') filter.status = status;
     if (typeof search === 'string') filter.search = search;
     if (typeof ownerId === 'string') filter.ownerId = ownerId;

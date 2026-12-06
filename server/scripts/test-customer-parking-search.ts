@@ -182,7 +182,12 @@ async function runCustomerSearchTestSuite() {
       slotStatus: 'Available',
       qrIdentifier: `PK-${Date.now()}-A4`,
     });
-    cleanupIds.slotIds.push(slotA1._id as mongoose.Types.ObjectId, slotA2._id as mongoose.Types.ObjectId, slotA3._id as mongoose.Types.ObjectId, slotA4._id as mongoose.Types.ObjectId);
+    cleanupIds.slotIds.push(
+      slotA1._id as mongoose.Types.ObjectId,
+      slotA2._id as mongoose.Types.ObjectId,
+      slotA3._id as mongoose.Types.ObjectId,
+      slotA4._id as mongoose.Types.ObjectId,
+    );
 
     // Published 2D Layout for Lot A
     const layoutA = await ParkingLayoutModel.create({
@@ -312,9 +317,9 @@ async function runCustomerSearchTestSuite() {
       city: 'Ahmedabad',
       state: 'Gujarat',
       postalCode: '380015',
-      latitude: 23.0350,
-      longitude: 72.5280,
-      location: { type: 'Point', coordinates: [72.5280, 23.0350] },
+      latitude: 23.035,
+      longitude: 72.528,
+      location: { type: 'Point', coordinates: [72.528, 23.035] },
       contactNumber: '9898000004',
       hourlyRate: 35,
       totalFloors: 1,
@@ -358,18 +363,26 @@ async function runCustomerSearchTestSuite() {
     const returnedLotIds = allSearchResults.parkingLots.map((l) => l._id);
 
     if (!returnedLotIds.includes(lotA._id.toString())) {
-      throw new Error('Test 1 Failed: Active lot with published layout (Lot A) was omitted from results.');
+      throw new Error(
+        'Test 1 Failed: Active lot with published layout (Lot A) was omitted from results.',
+      );
     }
     if (!returnedLotIds.includes(lotB._id.toString())) {
-      throw new Error('Test 1 Failed: Active lot with published layout (Lot B) was omitted from results.');
+      throw new Error(
+        'Test 1 Failed: Active lot with published layout (Lot B) was omitted from results.',
+      );
     }
     if (returnedLotIds.includes(lotC._id.toString())) {
       throw new Error('Test 1 Failed: Inactive lot (Lot C) leaked into customer search results!');
     }
     if (returnedLotIds.includes(lotD._id.toString())) {
-      throw new Error('Test 1 Failed: Lot with unpublished draft layout (Lot D) leaked into customer search results!');
+      throw new Error(
+        'Test 1 Failed: Lot with unpublished draft layout (Lot D) leaked into customer search results!',
+      );
     }
-    console.log('✓ Critical visibility rules strictly verified: Only active, verified lots with published 2D layouts are returned.\n');
+    console.log(
+      '✓ Critical visibility rules strictly verified: Only active, verified lots with published 2D layouts are returned.\n',
+    );
 
     // =========================================================================
     // TEST 2: Text Search Matching (Name, City, Address)
@@ -399,8 +412,8 @@ async function runCustomerSearchTestSuite() {
     // =========================================================================
     console.log('[TEST 3] Geolocation & Proximity Radius Filtering');
     // User located near Prahlad Nagar (23.0130, 72.5120), very close to Lot A (< 0.2km)
-    const userLat = 23.0130;
-    const userLng = 72.5120;
+    const userLat = 23.013;
+    const userLng = 72.512;
 
     const nearbySearch = await customerParkingService.searchParkingLots({
       latitude: userLat,
@@ -409,7 +422,9 @@ async function runCustomerSearchTestSuite() {
 
     const lotAResult = nearbySearch.parkingLots.find((l) => l._id === lotA._id.toString());
     if (!lotAResult || lotAResult.distanceKm == null || lotAResult.distanceKm > 1.0) {
-      throw new Error(`Test 3 Failed: Haversine distance for Lot A is incorrect: ${lotAResult?.distanceKm} km.`);
+      throw new Error(
+        `Test 3 Failed: Haversine distance for Lot A is incorrect: ${lotAResult?.distanceKm} km.`,
+      );
     }
 
     // Test max distance radius filter: within 2 km should include Lot A but NOT Lot B (~6.5 km away)
@@ -435,16 +450,24 @@ async function runCustomerSearchTestSuite() {
     // Lot A has: 1 Available Car, 1 Occupied Car, 1 Available Bike, 1 Available EV (Total: 4 slots, 3 available)
     const lotADetails = await customerParkingService.getParkingLotDetails(lotA._id.toString());
     if (lotADetails.totalSlots !== 4 || lotADetails.availableSlots !== 3) {
-      throw new Error(`Test 4 Failed: Slot count mismatch for Lot A. Expected 4 total, 3 available. Got: ${lotADetails.totalSlots} total, ${lotADetails.availableSlots} available.`);
+      throw new Error(
+        `Test 4 Failed: Slot count mismatch for Lot A. Expected 4 total, 3 available. Got: ${lotADetails.totalSlots} total, ${lotADetails.availableSlots} available.`,
+      );
     }
     if (lotADetails.vehicleAvailability.car.available !== 1) {
-      throw new Error(`Test 4 Failed: Car availability mismatch. Expected 1, got ${lotADetails.vehicleAvailability.car.available}.`);
+      throw new Error(
+        `Test 4 Failed: Car availability mismatch. Expected 1, got ${lotADetails.vehicleAvailability.car.available}.`,
+      );
     }
     if (lotADetails.vehicleAvailability.bike.available !== 1) {
-      throw new Error(`Test 4 Failed: Bike availability mismatch. Expected 1, got ${lotADetails.vehicleAvailability.bike.available}.`);
+      throw new Error(
+        `Test 4 Failed: Bike availability mismatch. Expected 1, got ${lotADetails.vehicleAvailability.bike.available}.`,
+      );
     }
     if (lotADetails.vehicleAvailability.ev.available !== 1) {
-      throw new Error(`Test 4 Failed: EV availability mismatch. Expected 1, got ${lotADetails.vehicleAvailability.ev.available}.`);
+      throw new Error(
+        `Test 4 Failed: EV availability mismatch. Expected 1, got ${lotADetails.vehicleAvailability.ev.available}.`,
+      );
     }
 
     // Filter by EV vehicle type: Lot A has EV, Lot B does NOT
@@ -465,7 +488,10 @@ async function runCustomerSearchTestSuite() {
     // 24x7 filter: Lot B is 24x7, Lot A is not
     const roundTheClockSearch = await customerParkingService.searchParkingLots({ is24x7: true });
     const roundClockIds = roundTheClockSearch.parkingLots.map((l) => l._id);
-    if (!roundClockIds.includes(lotB._id.toString()) || roundClockIds.includes(lotA._id.toString())) {
+    if (
+      !roundClockIds.includes(lotB._id.toString()) ||
+      roundClockIds.includes(lotA._id.toString())
+    ) {
       throw new Error('Test 5 Failed: 24x7 filter failed.');
     }
 
@@ -716,10 +742,27 @@ async function runCustomerSearchTestSuite() {
       isValidated: true,
       createdBy: testOwner._id,
       lastModifiedBy: testOwner._id,
-      canvasConfig: { width: 1200, height: 800, scale: 1, gridSnap: 20, backgroundColor: '#ffffff' },
-      boundary: { width: 1000, height: 600, wallThickness: 20, entryGateWidth: 80, exitGateWidth: 80 },
+      canvasConfig: {
+        width: 1200,
+        height: 800,
+        scale: 1,
+        gridSnap: 20,
+        backgroundColor: '#ffffff',
+      },
+      boundary: {
+        width: 1000,
+        height: 600,
+        wallThickness: 20,
+        entryGateWidth: 80,
+        exitGateWidth: 80,
+      },
       elements: [],
-      metadata: { lastSavedBy: testOwner._id, publishedBy: testOwner._id, publishedAt: new Date(), notes: '' },
+      metadata: {
+        lastSavedBy: testOwner._id,
+        publishedBy: testOwner._id,
+        publishedAt: new Date(),
+        notes: '',
+      },
     });
     cleanupIds.layoutIds.push(layoutNoFloors._id as mongoose.Types.ObjectId);
 
@@ -773,10 +816,27 @@ async function runCustomerSearchTestSuite() {
       isValidated: true,
       createdBy: testOwner._id,
       lastModifiedBy: testOwner._id,
-      canvasConfig: { width: 1200, height: 800, scale: 1, gridSnap: 20, backgroundColor: '#ffffff' },
-      boundary: { width: 1000, height: 600, wallThickness: 20, entryGateWidth: 80, exitGateWidth: 80 },
+      canvasConfig: {
+        width: 1200,
+        height: 800,
+        scale: 1,
+        gridSnap: 20,
+        backgroundColor: '#ffffff',
+      },
+      boundary: {
+        width: 1000,
+        height: 600,
+        wallThickness: 20,
+        entryGateWidth: 80,
+        exitGateWidth: 80,
+      },
       elements: [],
-      metadata: { lastSavedBy: testOwner._id, publishedBy: testOwner._id, publishedAt: new Date(), notes: '' },
+      metadata: {
+        lastSavedBy: testOwner._id,
+        publishedBy: testOwner._id,
+        publishedAt: new Date(),
+        notes: '',
+      },
     });
     cleanupIds.layoutIds.push(layoutNoSlots._id as mongoose.Types.ObjectId);
 
@@ -825,10 +885,27 @@ async function runCustomerSearchTestSuite() {
       isValidated: true,
       createdBy: testOwner._id,
       lastModifiedBy: testOwner._id,
-      canvasConfig: { width: 1200, height: 800, scale: 1, gridSnap: 20, backgroundColor: '#ffffff' },
-      boundary: { width: 1000, height: 600, wallThickness: 20, entryGateWidth: 80, exitGateWidth: 80 },
+      canvasConfig: {
+        width: 1200,
+        height: 800,
+        scale: 1,
+        gridSnap: 20,
+        backgroundColor: '#ffffff',
+      },
+      boundary: {
+        width: 1000,
+        height: 600,
+        wallThickness: 20,
+        entryGateWidth: 80,
+        exitGateWidth: 80,
+      },
       elements: [],
-      metadata: { lastSavedBy: testOwner._id, publishedBy: testOwner._id, publishedAt: new Date(), notes: '' },
+      metadata: {
+        lastSavedBy: testOwner._id,
+        publishedBy: testOwner._id,
+        publishedAt: new Date(),
+        notes: '',
+      },
     });
     cleanupIds.layoutIds.push(layoutCorrupt._id as mongoose.Types.ObjectId);
 
@@ -854,10 +931,14 @@ async function runCustomerSearchTestSuite() {
       throw new Error('Test 8 Failed: Facility with no official floors was returned in search!');
     }
     if (foundLotIds.includes(lotNoSlots._id.toString())) {
-      throw new Error('Test 8 Failed: Ghost facility with no physical slots was returned in search!');
+      throw new Error(
+        'Test 8 Failed: Ghost facility with no physical slots was returned in search!',
+      );
     }
     if (foundLotIds.includes(lotCorruptFloor._id.toString())) {
-      throw new Error('Test 8 Failed: Facility with corrupted slot floor reference was returned in search!');
+      throw new Error(
+        'Test 8 Failed: Facility with corrupted slot floor reference was returned in search!',
+      );
     }
     console.log('✓ Priority 2 & 3: Ghost slots eliminated and structural hierarchy validated!\n');
 
@@ -923,10 +1004,27 @@ async function runCustomerSearchTestSuite() {
       isValidated: true,
       createdBy: testOwner._id,
       lastModifiedBy: testOwner._id,
-      canvasConfig: { width: 1200, height: 800, scale: 1, gridSnap: 20, backgroundColor: '#ffffff' },
-      boundary: { width: 1000, height: 600, wallThickness: 20, entryGateWidth: 80, exitGateWidth: 80 },
+      canvasConfig: {
+        width: 1200,
+        height: 800,
+        scale: 1,
+        gridSnap: 20,
+        backgroundColor: '#ffffff',
+      },
+      boundary: {
+        width: 1000,
+        height: 600,
+        wallThickness: 20,
+        entryGateWidth: 80,
+        exitGateWidth: 80,
+      },
       elements: [],
-      metadata: { lastSavedBy: testOwner._id, publishedBy: testOwner._id, publishedAt: new Date(), notes: '' },
+      metadata: {
+        lastSavedBy: testOwner._id,
+        publishedBy: testOwner._id,
+        publishedAt: new Date(),
+        notes: '',
+      },
     });
     cleanupIds.layoutIds.push(layoutAllOcc._id as mongoose.Types.ObjectId);
 
@@ -952,21 +1050,36 @@ async function runCustomerSearchTestSuite() {
       slotStatus: 'Occupied',
       qrIdentifier: `PK-OCC-${Date.now()}-2`,
     });
-    cleanupIds.slotIds.push(occSlot1._id as mongoose.Types.ObjectId, occSlot2._id as mongoose.Types.ObjectId);
+    cleanupIds.slotIds.push(
+      occSlot1._id as mongoose.Types.ObjectId,
+      occSlot2._id as mongoose.Types.ObjectId,
+    );
 
     // Filter availability: 'Available'
-    const availSearchResult = await customerParkingService.searchParkingLots({ availability: 'Available' });
+    const availSearchResult = await customerParkingService.searchParkingLots({
+      availability: 'Available',
+    });
     const availLotIds = availSearchResult.parkingLots.map((l) => l._id);
 
     if (availLotIds.includes(lotAllOccupied._id.toString())) {
-      throw new Error('Test 9 Failed: Lot with 0 live available slots passed Available filter due to stale lot count!');
+      throw new Error(
+        'Test 9 Failed: Lot with 0 live available slots passed Available filter due to stale lot count!',
+      );
     }
 
     // When availability: 'All', it should appear with availableSlots = 0 and occupancyPercentage = 100%
     const allSearchResult = await customerParkingService.searchParkingLots({ availability: 'All' });
-    const foundOccLot = allSearchResult.parkingLots.find((l) => l._id === lotAllOccupied._id.toString());
-    if (!foundOccLot || foundOccLot.availableSlots !== 0 || foundOccLot.occupancyPercentage !== 100) {
-      throw new Error('Test 9 Failed: Full lot did not report 0 available slots and 100% occupancy.');
+    const foundOccLot = allSearchResult.parkingLots.find(
+      (l) => l._id === lotAllOccupied._id.toString(),
+    );
+    if (
+      !foundOccLot ||
+      foundOccLot.availableSlots !== 0 ||
+      foundOccLot.occupancyPercentage !== 100
+    ) {
+      throw new Error(
+        'Test 9 Failed: Full lot did not report 0 available slots and 100% occupancy.',
+      );
     }
     console.log('✓ Priority 4: Authoritative live slot availability filtering verified!\n');
 
@@ -1030,10 +1143,27 @@ async function runCustomerSearchTestSuite() {
       isValidated: true,
       createdBy: testOwner._id,
       lastModifiedBy: testOwner._id,
-      canvasConfig: { width: 1200, height: 800, scale: 1, gridSnap: 20, backgroundColor: '#ffffff' },
-      boundary: { width: 1000, height: 600, wallThickness: 20, entryGateWidth: 80, exitGateWidth: 80 },
+      canvasConfig: {
+        width: 1200,
+        height: 800,
+        scale: 1,
+        gridSnap: 20,
+        backgroundColor: '#ffffff',
+      },
+      boundary: {
+        width: 1000,
+        height: 600,
+        wallThickness: 20,
+        entryGateWidth: 80,
+        exitGateWidth: 80,
+      },
       elements: [],
-      metadata: { lastSavedBy: testOwner._id, publishedBy: testOwner._id, publishedAt: new Date(), notes: '' },
+      metadata: {
+        lastSavedBy: testOwner._id,
+        publishedBy: testOwner._id,
+        publishedAt: new Date(),
+        notes: '',
+      },
     });
     cleanupIds.layoutIds.push(layoutMaint._id as mongoose.Types.ObjectId);
 
@@ -1088,7 +1218,9 @@ async function runCustomerSearchTestSuite() {
       mSlot4._id as mongoose.Types.ObjectId,
     );
 
-    const maintResult = await customerParkingService.searchParkingLots({ search: 'Maintenance Test Lot' });
+    const maintResult = await customerParkingService.searchParkingLots({
+      search: 'Maintenance Test Lot',
+    });
     const targetLot = maintResult.parkingLots.find((l) => l._id === lotMaint._id.toString());
 
     if (!targetLot) {
@@ -1097,7 +1229,9 @@ async function runCustomerSearchTestSuite() {
 
     // Operational capacity must exclude Under Maintenance: 4 physical - 1 maintenance = 3 operational slots
     if (targetLot.totalSlots !== 3) {
-      throw new Error(`Test 10 Failed: totalSlots expected 3 (operational), got ${targetLot.totalSlots}`);
+      throw new Error(
+        `Test 10 Failed: totalSlots expected 3 (operational), got ${targetLot.totalSlots}`,
+      );
     }
     if (targetLot.availableSlots !== 1) {
       throw new Error(`Test 10 Failed: availableSlots expected 1, got ${targetLot.availableSlots}`);
@@ -1111,16 +1245,27 @@ async function runCustomerSearchTestSuite() {
 
     // Occupancy Percentage: (1 Occupied + 1 Reserved) / 3 operational slots = 67%
     if (targetLot.occupancyPercentage !== 67) {
-      throw new Error(`Test 10 Failed: occupancyPercentage expected 67%, got ${targetLot.occupancyPercentage}%`);
+      throw new Error(
+        `Test 10 Failed: occupancyPercentage expected 67%, got ${targetLot.occupancyPercentage}%`,
+      );
     }
 
     // Vehicle breakdown reconciliation
     const carStats = targetLot.vehicleAvailability.car;
-    if (carStats.total !== 3 || carStats.available !== 1 || carStats.occupied !== 1 || carStats.reserved !== 1) {
-      throw new Error(`Test 10 Failed: Vehicle breakdown numbers do not reconcile with operational capacity.`);
+    if (
+      carStats.total !== 3 ||
+      carStats.available !== 1 ||
+      carStats.occupied !== 1 ||
+      carStats.reserved !== 1
+    ) {
+      throw new Error(
+        `Test 10 Failed: Vehicle breakdown numbers do not reconcile with operational capacity.`,
+      );
     }
 
-    console.log('✓ Priority 5: Under Maintenance exclusion and operational capacity reconciliation verified!\n');
+    console.log(
+      '✓ Priority 5: Under Maintenance exclusion and operational capacity reconciliation verified!\n',
+    );
 
     console.log('========================================================================');
     console.log('  ALL 10 CUSTOMER DISCOVERY & SECURITY TESTS PASSED! (100% SUCCESS)');

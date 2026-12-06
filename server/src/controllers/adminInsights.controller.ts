@@ -18,10 +18,7 @@ export async function getDashboardOverview(
   });
 }
 
-export async function getAnalytics(
-  req: AuthenticatedRequest,
-  res: Response,
-): Promise<void> {
+export async function getAnalytics(req: AuthenticatedRequest, res: Response): Promise<void> {
   const period = (req.query.period as DashboardPeriod) || 'month';
   const customFrom = req.query.customFrom as string | undefined;
   const customTo = req.query.customTo as string | undefined;
@@ -33,10 +30,7 @@ export async function getAnalytics(
   });
 }
 
-export async function generateReport(
-  req: AuthenticatedRequest,
-  res: Response,
-): Promise<void> {
+export async function generateReport(req: AuthenticatedRequest, res: Response): Promise<void> {
   const adminUserId = req.userId;
   const reportType = (req.query.reportType as any) || 'revenue';
 
@@ -80,10 +74,7 @@ export async function generateReport(
   });
 }
 
-export async function exportReportCsv(
-  req: AuthenticatedRequest,
-  res: Response,
-): Promise<void> {
+export async function exportReportCsv(req: AuthenticatedRequest, res: Response): Promise<void> {
   const adminUserId = req.userId;
   const reportType = (req.query.reportType as any) || 'revenue';
 

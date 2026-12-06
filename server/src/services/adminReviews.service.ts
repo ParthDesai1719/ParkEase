@@ -507,12 +507,17 @@ class AdminReviewsService {
     }
 
     if (review.moderationStatus === 'Published') {
-      throw new AppError('Review is already published and publicly visible.', 400, 'ALREADY_PUBLISHED');
+      throw new AppError(
+        'Review is already published and publicly visible.',
+        400,
+        'ALREADY_PUBLISHED',
+      );
     }
 
     const previousStatus = review.moderationStatus;
     const adminObjectId = new mongoose.Types.ObjectId(adminUserId);
-    const moderationNote = reason?.trim() || 'Review approved and published by platform administrator';
+    const moderationNote =
+      reason?.trim() || 'Review approved and published by platform administrator';
 
     review.moderationStatus = 'Published';
     review.moderatedBy = adminObjectId;
@@ -749,7 +754,10 @@ class AdminReviewsService {
     ]);
 
     const parkingOwners = owners
-      .filter((u: any) => u.roleId && (u.roleId.roleCode === 'OWNER' || u.roleId.roleCode === 'PARKING_OWNER'))
+      .filter(
+        (u: any) =>
+          u.roleId && (u.roleId.roleCode === 'OWNER' || u.roleId.roleCode === 'PARKING_OWNER'),
+      )
       .map((u: any) => ({
         _id: u._id.toString(),
         fullName: u.fullName,

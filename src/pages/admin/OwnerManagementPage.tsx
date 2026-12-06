@@ -244,8 +244,7 @@ export const OwnerManagementPage: React.FC = () => {
       })
       .catch((err: unknown) => {
         if (!active) return;
-        const msg =
-          err instanceof Error ? err.message : 'Failed to load secure document preview.';
+        const msg = err instanceof Error ? err.message : 'Failed to load secure document preview.';
         setDocError(msg);
       })
       .finally(() => {
@@ -296,48 +295,51 @@ export const OwnerManagementPage: React.FC = () => {
   }, []);
 
   // Fetch applications list with all active filters
-  const loadApplications = useCallback(async (isSilent = false) => {
-    if (!isSilent) {
-      setLoading(true);
-      setError(null);
-    }
-    try {
-      const res = await getOwnerApplications({
-        status: currentStatus === 'All' ? undefined : currentStatus,
-        search: currentSearch || undefined,
-        feeStatus: currentFeeStatus === 'All' ? undefined : currentFeeStatus,
-        accountStatus: currentAccountStatus === 'All' ? undefined : currentAccountStatus,
-        approvedFrom: currentApprovedFrom || undefined,
-        approvedTo: currentApprovedTo || undefined,
-        page: currentPage,
-        limit: 10,
-      });
+  const loadApplications = useCallback(
+    async (isSilent = false) => {
+      if (!isSilent) {
+        setLoading(true);
+        setError(null);
+      }
+      try {
+        const res = await getOwnerApplications({
+          status: currentStatus === 'All' ? undefined : currentStatus,
+          search: currentSearch || undefined,
+          feeStatus: currentFeeStatus === 'All' ? undefined : currentFeeStatus,
+          accountStatus: currentAccountStatus === 'All' ? undefined : currentAccountStatus,
+          approvedFrom: currentApprovedFrom || undefined,
+          approvedTo: currentApprovedTo || undefined,
+          page: currentPage,
+          limit: 10,
+        });
 
-      if (res.success && res.data) {
-        setApplications(res.data.applications);
-        setTotalApplications(res.data.total);
-        setTotalPages(res.data.totalPages || 1);
-      } else if (!isSilent) {
-        setError(res.message || 'Failed to load owner applications.');
+        if (res.success && res.data) {
+          setApplications(res.data.applications);
+          setTotalApplications(res.data.total);
+          setTotalPages(res.data.totalPages || 1);
+        } else if (!isSilent) {
+          setError(res.message || 'Failed to load owner applications.');
+        }
+      } catch (err: unknown) {
+        if (!isSilent) {
+          setError(err instanceof Error ? err.message : 'Error loading applications.');
+        }
+      } finally {
+        if (!isSilent) {
+          setLoading(false);
+        }
       }
-    } catch (err: unknown) {
-      if (!isSilent) {
-        setError(err instanceof Error ? err.message : 'Error loading applications.');
-      }
-    } finally {
-      if (!isSilent) {
-        setLoading(false);
-      }
-    }
-  }, [
-    currentStatus,
-    currentSearch,
-    currentFeeStatus,
-    currentAccountStatus,
-    currentApprovedFrom,
-    currentApprovedTo,
-    currentPage,
-  ]);
+    },
+    [
+      currentStatus,
+      currentSearch,
+      currentFeeStatus,
+      currentAccountStatus,
+      currentApprovedFrom,
+      currentApprovedTo,
+      currentPage,
+    ],
+  );
 
   useEffect(() => {
     void loadKpis();
@@ -514,7 +516,8 @@ export const OwnerManagementPage: React.FC = () => {
     }
 
     const tableRows = applications.map((app) => {
-      const ownerUser = typeof app.applicantId === 'object' && app.applicantId ? app.applicantId : null;
+      const ownerUser =
+        typeof app.applicantId === 'object' && app.applicantId ? app.applicantId : null;
       const ownerName = app.ownerName || ownerUser?.fullName || 'N/A';
       const ownerEmail = app.businessEmail || ownerUser?.email || 'N/A';
       const ownerPhone = app.businessPhone || ownerUser?.mobileNumber || 'N/A';
@@ -526,8 +529,8 @@ export const OwnerManagementPage: React.FC = () => {
         app.applicationStatus === 'Approved'
           ? 'background:#dcfce7;color:#166534;border:1px solid #86efac;'
           : app.applicationStatus === 'Rejected'
-          ? 'background:#fee2e2;color:#991b1b;border:1px solid #fca5a5;'
-          : 'background:#dbeafe;color:#1e40af;border:1px solid #93c5fd;'
+            ? 'background:#fee2e2;color:#991b1b;border:1px solid #fca5a5;'
+            : 'background:#dbeafe;color:#1e40af;border:1px solid #93c5fd;'
       }">${app.applicationStatus}</span>`;
 
       const feeBadge = `<span style="display:inline-block;padding:2px 7px;border-radius:999px;font-size:10px;font-weight:700;${
@@ -538,8 +541,12 @@ export const OwnerManagementPage: React.FC = () => {
 
       return [
         { content: app.applicationReference || app._id.slice(-8).toUpperCase(), isMono: true },
-        { content: `<strong>${app.businessName}</strong><br/><span style="color:#64748b;font-size:10px;">${app.businessType}</span>` },
-        { content: `<strong>${ownerName}</strong><br/><span style="color:#64748b;font-size:10px;">${ownerEmail}</span>` },
+        {
+          content: `<strong>${app.businessName}</strong><br/><span style="color:#64748b;font-size:10px;">${app.businessType}</span>`,
+        },
+        {
+          content: `<strong>${ownerName}</strong><br/><span style="color:#64748b;font-size:10px;">${ownerEmail}</span>`,
+        },
         { content: ownerPhone },
         { content: feeBadge, align: 'center' as const },
         { content: statusBadge, align: 'center' as const },
@@ -567,13 +574,30 @@ export const OwnerManagementPage: React.FC = () => {
       documentId: `REG-MANIFEST-${new Date().toISOString().slice(0, 10)}`,
       statusPill: {
         text: `${currentStatus} (${applications.length} Records)`,
-        variant: currentStatus === 'Approved' ? 'green' : currentStatus === 'Rejected' ? 'red' : 'blue',
+        variant:
+          currentStatus === 'Approved' ? 'green' : currentStatus === 'Rejected' ? 'red' : 'blue',
       },
       metaCards: [
-        { label: 'Total Owners', value: String(kpiMetrics.totalOwners), subtext: 'Registered across platform' },
-        { label: 'Pending Approvals', value: String(kpiMetrics.pendingApprovals), subtext: 'Awaiting admin review' },
-        { label: 'Approved Owners', value: String(kpiMetrics.approvedOwners), subtext: 'Active parking operators' },
-        { label: 'Suspended Owners', value: String(kpiMetrics.suspendedOwners), subtext: 'Temporarily disabled' },
+        {
+          label: 'Total Owners',
+          value: String(kpiMetrics.totalOwners),
+          subtext: 'Registered across platform',
+        },
+        {
+          label: 'Pending Approvals',
+          value: String(kpiMetrics.pendingApprovals),
+          subtext: 'Awaiting admin review',
+        },
+        {
+          label: 'Approved Owners',
+          value: String(kpiMetrics.approvedOwners),
+          subtext: 'Active parking operators',
+        },
+        {
+          label: 'Suspended Owners',
+          value: String(kpiMetrics.suspendedOwners),
+          subtext: 'Temporarily disabled',
+        },
       ],
       bodyHtml: `
         <div style="margin-bottom:14px;font-size:12px;color:#475569;display:flex;justify-content:space-between;align-items:center;">
@@ -607,7 +631,10 @@ export const OwnerManagementPage: React.FC = () => {
 
     const txSection = createPdfSectionBlock('Transaction & Gateway Information', [
       { label: 'Payment Reference', value: paymentDetails.paymentReference, isMono: true },
-      { label: 'Payment Type', value: paymentDetails.paymentType || 'Parking Owner Registration Fee' },
+      {
+        label: 'Payment Type',
+        value: paymentDetails.paymentType || 'Parking Owner Registration Fee',
+      },
       { label: 'Payment Method', value: paymentDetails.paymentMethod || 'Razorpay Online' },
       { label: 'Payment Status', value: paymentDetails.paymentStatus || 'Completed' },
       { label: 'Payment Recorded At', value: paymentDateStr },
@@ -624,7 +651,11 @@ export const OwnerManagementPage: React.FC = () => {
       { label: 'Owner Full Name', value: paymentDetails.ownerName || 'N/A' },
       { label: 'Registered Email', value: paymentDetails.ownerEmail || 'N/A' },
       { label: 'Contact Phone', value: paymentDetails.ownerPhone || 'N/A' },
-      { label: 'Application Reference', value: paymentDetails.applicationReference || 'N/A', isMono: true },
+      {
+        label: 'Application Reference',
+        value: paymentDetails.applicationReference || 'N/A',
+        isMono: true,
+      },
     ]);
 
     const settlementSection = createPdfSectionBlock('Financial Settlement Breakdown', [
@@ -643,9 +674,21 @@ export const OwnerManagementPage: React.FC = () => {
       },
       metaCards: [
         { label: 'Amount Paid', value: formattedAmount, subtext: '100% Verified' },
-        { label: 'Payment Method', value: paymentDetails.paymentMethod || 'Razorpay', subtext: 'Gateway Verified' },
-        { label: 'Application Ref', value: paymentDetails.applicationReference, subtext: 'Linked Dossier' },
-        { label: 'Payment Status', value: paymentDetails.paymentStatus || 'SUCCESS', subtext: 'Settled' },
+        {
+          label: 'Payment Method',
+          value: paymentDetails.paymentMethod || 'Razorpay',
+          subtext: 'Gateway Verified',
+        },
+        {
+          label: 'Application Ref',
+          value: paymentDetails.applicationReference,
+          subtext: 'Linked Dossier',
+        },
+        {
+          label: 'Payment Status',
+          value: paymentDetails.paymentStatus || 'SUCCESS',
+          subtext: 'Settled',
+        },
       ],
       bodyHtml: `
         ${txSection}
@@ -664,13 +707,17 @@ export const OwnerManagementPage: React.FC = () => {
   const handlePrintApplicationDossier = () => {
     if (!selectedApp) return;
 
-    const ownerUser = typeof selectedApp.applicantId === 'object' && selectedApp.applicantId ? selectedApp.applicantId : null;
+    const ownerUser =
+      typeof selectedApp.applicantId === 'object' && selectedApp.applicantId
+        ? selectedApp.applicantId
+        : null;
     const ownerName = selectedApp.ownerName || ownerUser?.fullName || 'N/A';
     const ownerEmail = selectedApp.businessEmail || ownerUser?.email || 'N/A';
     const ownerPhone = selectedApp.businessPhone || ownerUser?.mobileNumber || 'N/A';
-    const dateSubmitted = selectedApp.submittedAt || selectedApp.createdAt
-      ? new Date(selectedApp.submittedAt || selectedApp.createdAt).toLocaleString('en-IN')
-      : 'N/A';
+    const dateSubmitted =
+      selectedApp.submittedAt || selectedApp.createdAt
+        ? new Date(selectedApp.submittedAt || selectedApp.createdAt).toLocaleString('en-IN')
+        : 'N/A';
     const dateReviewed = selectedApp.reviewedAt
       ? new Date(selectedApp.reviewedAt).toLocaleString('en-IN')
       : 'Pending Review';
@@ -678,9 +725,18 @@ export const OwnerManagementPage: React.FC = () => {
     const businessSection = createPdfSectionBlock('Business & Facility Entity Profile', [
       { label: 'Business Entity Name', value: selectedApp.businessName },
       { label: 'Business Type', value: selectedApp.businessType },
-      { label: 'Operating Address', value: `${selectedApp.businessAddress}, ${selectedApp.city}, ${selectedApp.state} - ${selectedApp.postalCode}` },
-      { label: 'Stated Parking Capacity', value: `${selectedApp.parkingCapacity || 0} Vehicle Bays` },
-      { label: 'Business Description', value: selectedApp.businessDescription || 'Commercial Parking Facility' },
+      {
+        label: 'Operating Address',
+        value: `${selectedApp.businessAddress}, ${selectedApp.city}, ${selectedApp.state} - ${selectedApp.postalCode}`,
+      },
+      {
+        label: 'Stated Parking Capacity',
+        value: `${selectedApp.parkingCapacity || 0} Vehicle Bays`,
+      },
+      {
+        label: 'Business Description',
+        value: selectedApp.businessDescription || 'Commercial Parking Facility',
+      },
     ]);
 
     const ownerSection = createPdfSectionBlock('Owner Identity & Verification Status', [
@@ -688,18 +744,39 @@ export const OwnerManagementPage: React.FC = () => {
       { label: 'Business Email', value: ownerEmail },
       { label: 'Mobile Number', value: ownerPhone },
       { label: 'Government ID Type', value: selectedApp.governmentIdType || 'Government ID' },
-      { label: 'Government ID Number', value: selectedApp.governmentIdNumber ? `•••• •••• ${selectedApp.governmentIdNumber.slice(-4)}` : 'Verified on File', isMono: true },
-      { label: 'Email Verified', value: selectedApp.emailOtpVerified ? 'Yes (OTP Verified)' : 'Pending' },
-      { label: 'Mobile Verified', value: selectedApp.mobileOtpVerified ? 'Yes (OTP Verified)' : 'Pending' },
-      { label: 'Terms & Conditions Accepted', value: selectedApp.termsAccepted ? 'Accepted' : 'Pending' },
+      {
+        label: 'Government ID Number',
+        value: selectedApp.governmentIdNumber
+          ? `•••• •••• ${selectedApp.governmentIdNumber.slice(-4)}`
+          : 'Verified on File',
+        isMono: true,
+      },
+      {
+        label: 'Email Verified',
+        value: selectedApp.emailOtpVerified ? 'Yes (OTP Verified)' : 'Pending',
+      },
+      {
+        label: 'Mobile Verified',
+        value: selectedApp.mobileOtpVerified ? 'Yes (OTP Verified)' : 'Pending',
+      },
+      {
+        label: 'Terms & Conditions Accepted',
+        value: selectedApp.termsAccepted ? 'Accepted' : 'Pending',
+      },
     ]);
 
     const reviewSection = createPdfSectionBlock('Administrative Review & Audit Trail', [
       { label: 'Application Status', value: selectedApp.applicationStatus },
-      { label: 'Registration Fee (₹999)', value: selectedApp.paymentId ? 'Paid (Verified)' : 'Pending Payment' },
+      {
+        label: 'Registration Fee (₹999)',
+        value: selectedApp.paymentId ? 'Paid (Verified)' : 'Pending Payment',
+      },
       { label: 'Submission Timestamp', value: dateSubmitted },
       { label: 'Review Timestamp', value: dateReviewed },
-      { label: 'Reviewing Officer', value: selectedApp.reviewedBy?.fullName || selectedApp.reviewedBy?.email || 'Admin Team' },
+      {
+        label: 'Reviewing Officer',
+        value: selectedApp.reviewedBy?.fullName || selectedApp.reviewedBy?.email || 'Admin Team',
+      },
       { label: 'Admin Audit Remarks', value: selectedApp.adminRemarks || 'None recorded' },
       ...(selectedApp.rejectionReason
         ? [{ label: 'Rejection Reason', value: selectedApp.rejectionReason }]
@@ -712,13 +789,30 @@ export const OwnerManagementPage: React.FC = () => {
       documentId: selectedApp.applicationReference || selectedApp._id,
       statusPill: {
         text: selectedApp.applicationStatus,
-        variant: selectedApp.applicationStatus === 'Approved' ? 'green' : selectedApp.applicationStatus === 'Rejected' ? 'red' : 'blue',
+        variant:
+          selectedApp.applicationStatus === 'Approved'
+            ? 'green'
+            : selectedApp.applicationStatus === 'Rejected'
+              ? 'red'
+              : 'blue',
       },
       metaCards: [
-        { label: 'Entity Name', value: selectedApp.businessName, subtext: selectedApp.businessType },
+        {
+          label: 'Entity Name',
+          value: selectedApp.businessName,
+          subtext: selectedApp.businessType,
+        },
         { label: 'Owner Name', value: ownerName, subtext: ownerEmail },
-        { label: 'Capacity', value: `${selectedApp.parkingCapacity} Bays`, subtext: `${selectedApp.city}, ${selectedApp.state}` },
-        { label: 'Registration Fee', value: selectedApp.paymentId ? '₹999 Paid' : 'Unpaid', subtext: selectedApp.applicationStatus },
+        {
+          label: 'Capacity',
+          value: `${selectedApp.parkingCapacity} Bays`,
+          subtext: `${selectedApp.city}, ${selectedApp.state}`,
+        },
+        {
+          label: 'Registration Fee',
+          value: selectedApp.paymentId ? '₹999 Paid' : 'Unpaid',
+          subtext: selectedApp.applicationStatus,
+        },
       ],
       bodyHtml: `
         ${businessSection}
@@ -743,9 +837,7 @@ export const OwnerManagementPage: React.FC = () => {
         const updated = res.data;
         setSelectedApp(updated);
         setRemarksSuccess('Remarks saved to audit trail.');
-        setApplications((prev) =>
-          prev.map((app) => (app._id === updated._id ? updated : app)),
-        );
+        setApplications((prev) => prev.map((app) => (app._id === updated._id ? updated : app)));
       }
     } catch (err: unknown) {
       const apiErr = err as { response?: { data?: { message?: string } }; message?: string };
@@ -994,10 +1086,13 @@ export const OwnerManagementPage: React.FC = () => {
     selectedApp?.applicationStatus === 'Pending Review' ||
     selectedApp?.applicationStatus === 'Submitted';
 
-  const selectedApplicant = typeof selectedApp?.applicantId === 'object' ? selectedApp.applicantId : null;
+  const selectedApplicant =
+    typeof selectedApp?.applicantId === 'object' ? selectedApp.applicantId : null;
   const isSelectedOwnerApproved = selectedApp?.applicationStatus === 'Approved';
   const isSelectedOwnerSuspended = selectedApplicant?.accountStatus === 'Suspended';
-  const applicantUserId = selectedApplicant?._id || (typeof selectedApp?.applicantId === 'string' ? selectedApp.applicantId : '');
+  const applicantUserId =
+    selectedApplicant?._id ||
+    (typeof selectedApp?.applicantId === 'string' ? selectedApp.applicantId : '');
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8 space-y-6 animate-in fade-in-50 duration-300">
@@ -1018,7 +1113,8 @@ export const OwnerManagementPage: React.FC = () => {
               Parking Owner Lifecycle &amp; Applications
             </h1>
             <p className="text-xs text-muted-foreground sm:text-sm mt-1">
-              Review submitted credentials, verify platform registration fees (₹999), govern active accounts, and inspect associated parking facilities.
+              Review submitted credentials, verify platform registration fees (₹999), govern active
+              accounts, and inspect associated parking facilities.
             </p>
           </div>
 
@@ -1104,11 +1200,15 @@ export const OwnerManagementPage: React.FC = () => {
         <Card className="border-amber-500/30 bg-amber-500/5 shadow-sm">
           <CardContent className="p-5 flex items-center justify-between">
             <div>
-              <p className="text-xs font-medium text-amber-700 dark:text-amber-400">Pending Approvals</p>
+              <p className="text-xs font-medium text-amber-700 dark:text-amber-400">
+                Pending Approvals
+              </p>
               <h3 className="text-2xl font-bold tracking-tight text-amber-800 dark:text-amber-300 mt-1">
                 {kpiLoading ? <Skeleton className="h-8 w-16" /> : kpiMetrics.pendingApprovals}
               </h3>
-              <p className="text-[11px] text-amber-600/80 dark:text-amber-400/80 mt-0.5">Requires review</p>
+              <p className="text-[11px] text-amber-600/80 dark:text-amber-400/80 mt-0.5">
+                Requires review
+              </p>
             </div>
             <div className="h-10 w-10 rounded-lg bg-amber-500/20 text-amber-600 dark:text-amber-400 flex items-center justify-center">
               <Clock className="h-5 w-5" />
@@ -1120,11 +1220,15 @@ export const OwnerManagementPage: React.FC = () => {
         <Card className="border-emerald-500/30 bg-emerald-500/5 shadow-sm">
           <CardContent className="p-5 flex items-center justify-between">
             <div>
-              <p className="text-xs font-medium text-emerald-700 dark:text-emerald-400">Approved Owners</p>
+              <p className="text-xs font-medium text-emerald-700 dark:text-emerald-400">
+                Approved Owners
+              </p>
               <h3 className="text-2xl font-bold tracking-tight text-emerald-800 dark:text-emerald-300 mt-1">
                 {kpiLoading ? <Skeleton className="h-8 w-16" /> : kpiMetrics.approvedOwners}
               </h3>
-              <p className="text-[11px] text-emerald-600/80 dark:text-emerald-400/80 mt-0.5">Credentials approved</p>
+              <p className="text-[11px] text-emerald-600/80 dark:text-emerald-400/80 mt-0.5">
+                Credentials approved
+              </p>
             </div>
             <div className="h-10 w-10 rounded-lg bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
               <CheckCircle2 className="h-5 w-5" />
@@ -1140,7 +1244,9 @@ export const OwnerManagementPage: React.FC = () => {
               <h3 className="text-2xl font-bold tracking-tight text-red-800 dark:text-red-300 mt-1">
                 {kpiLoading ? <Skeleton className="h-8 w-16" /> : kpiMetrics.suspendedOwners}
               </h3>
-              <p className="text-[11px] text-red-600/80 dark:text-red-400/80 mt-0.5">Access revoked</p>
+              <p className="text-[11px] text-red-600/80 dark:text-red-400/80 mt-0.5">
+                Access revoked
+              </p>
             </div>
             <div className="h-10 w-10 rounded-lg bg-red-500/20 text-red-600 dark:text-red-400 flex items-center justify-center">
               <ShieldAlert className="h-5 w-5" />
@@ -1154,7 +1260,11 @@ export const OwnerManagementPage: React.FC = () => {
         <CardContent className="p-4 space-y-3">
           <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4">
             {/* Status Tabs */}
-            <Tabs value={currentStatus} onValueChange={handleStatusChange} className="w-full md:w-auto">
+            <Tabs
+              value={currentStatus}
+              onValueChange={handleStatusChange}
+              className="w-full md:w-auto"
+            >
               <TabsList className="grid grid-cols-4 w-full md:w-auto">
                 <TabsTrigger value="Pending Review" className="text-xs px-3">
                   Pending
@@ -1192,7 +1302,12 @@ export const OwnerManagementPage: React.FC = () => {
                   </button>
                 )}
               </div>
-              <Button type="submit" size="sm" variant="secondary" className="h-9 text-xs px-3 shrink-0">
+              <Button
+                type="submit"
+                size="sm"
+                variant="secondary"
+                className="h-9 text-xs px-3 shrink-0"
+              >
                 Search
               </Button>
             </form>
@@ -1207,7 +1322,9 @@ export const OwnerManagementPage: React.FC = () => {
 
             {/* Fee Status Filter */}
             <div className="flex items-center gap-1.5">
-              <label htmlFor="feeStatusSelect" className="text-[11px]">Fee Status:</label>
+              <label htmlFor="feeStatusSelect" className="text-[11px]">
+                Fee Status:
+              </label>
               <select
                 id="feeStatusSelect"
                 value={currentFeeStatus}
@@ -1223,7 +1340,9 @@ export const OwnerManagementPage: React.FC = () => {
 
             {/* Account Status Filter */}
             <div className="flex items-center gap-1.5">
-              <label htmlFor="accountStatusSelect" className="text-[11px]">Account Status:</label>
+              <label htmlFor="accountStatusSelect" className="text-[11px]">
+                Account Status:
+              </label>
               <select
                 id="accountStatusSelect"
                 value={currentAccountStatus}
@@ -1362,13 +1481,19 @@ export const OwnerManagementPage: React.FC = () => {
                             : 'No owner applications found.'}
                         </h3>
                         <p className="text-xs text-muted-foreground">
-                          {currentSearch || currentFeeStatus !== 'All' || currentAccountStatus !== 'All'
+                          {currentSearch ||
+                          currentFeeStatus !== 'All' ||
+                          currentAccountStatus !== 'All'
                             ? 'No records match the active filter criteria. Try resetting search filters.'
                             : currentStatus === 'Pending Review'
                               ? 'All partner registration submissions have been reviewed and processed.'
                               : 'No records exist under the selected category.'}
                         </p>
-                        {(currentSearch || currentFeeStatus !== 'All' || currentAccountStatus !== 'All' || currentApprovedFrom || currentApprovedTo) && (
+                        {(currentSearch ||
+                          currentFeeStatus !== 'All' ||
+                          currentAccountStatus !== 'All' ||
+                          currentApprovedFrom ||
+                          currentApprovedTo) && (
                           <Button
                             variant="outline"
                             size="sm"
@@ -1409,14 +1534,20 @@ export const OwnerManagementPage: React.FC = () => {
                         {/* Business & Facility */}
                         <td className="py-3.5 px-4">
                           <div className="font-medium text-foreground">{app.businessName}</div>
-                          <div className="text-[11px] text-muted-foreground">{app.businessType}</div>
+                          <div className="text-[11px] text-muted-foreground">
+                            {app.businessType}
+                          </div>
                         </td>
 
                         {/* Owner / Applicant */}
                         <td className="py-3.5 px-4">
                           <div className="font-medium text-foreground">{app.ownerName}</div>
-                          <div className="text-[11px] text-muted-foreground">{app.businessEmail}</div>
-                          <div className="text-[11px] text-muted-foreground">{app.businessPhone}</div>
+                          <div className="text-[11px] text-muted-foreground">
+                            {app.businessEmail}
+                          </div>
+                          <div className="text-[11px] text-muted-foreground">
+                            {app.businessPhone}
+                          </div>
                         </td>
 
                         {/* Location */}
@@ -1690,23 +1821,30 @@ export const OwnerManagementPage: React.FC = () => {
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-4 rounded-lg border border-border/80 bg-muted/10 text-xs">
                     <div>
                       <span className="text-muted-foreground">Full Name:</span>
-                      <p className="font-semibold text-foreground mt-0.5">{selectedApp.ownerName}</p>
+                      <p className="font-semibold text-foreground mt-0.5">
+                        {selectedApp.ownerName}
+                      </p>
                     </div>
 
                     <div>
                       <span className="text-muted-foreground">Email:</span>
-                      <p className="font-medium text-foreground mt-0.5">{selectedApp.businessEmail}</p>
+                      <p className="font-medium text-foreground mt-0.5">
+                        {selectedApp.businessEmail}
+                      </p>
                     </div>
 
                     <div>
                       <span className="text-muted-foreground">Mobile Phone:</span>
-                      <p className="font-medium text-foreground mt-0.5">{selectedApp.businessPhone}</p>
+                      <p className="font-medium text-foreground mt-0.5">
+                        {selectedApp.businessPhone}
+                      </p>
                     </div>
 
                     <div>
                       <span className="text-muted-foreground">Government ID:</span>
                       <p className="font-medium text-foreground mt-0.5">
-                        {selectedApp.governmentIdType}: {maskGovernmentId(selectedApp.governmentIdNumber)}
+                        {selectedApp.governmentIdType}:{' '}
+                        {maskGovernmentId(selectedApp.governmentIdNumber)}
                       </p>
                     </div>
                   </div>
@@ -1722,12 +1860,16 @@ export const OwnerManagementPage: React.FC = () => {
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-4 rounded-lg border border-border/80 bg-muted/10 text-xs">
                     <div>
                       <span className="text-muted-foreground">Business Legal Name:</span>
-                      <p className="font-semibold text-foreground mt-0.5">{selectedApp.businessName}</p>
+                      <p className="font-semibold text-foreground mt-0.5">
+                        {selectedApp.businessName}
+                      </p>
                     </div>
 
                     <div>
                       <span className="text-muted-foreground">Business Entity Type:</span>
-                      <p className="font-medium text-foreground mt-0.5">{selectedApp.businessType}</p>
+                      <p className="font-medium text-foreground mt-0.5">
+                        {selectedApp.businessType}
+                      </p>
                     </div>
 
                     <div className="sm:col-span-2">
@@ -2018,7 +2160,9 @@ export const OwnerManagementPage: React.FC = () => {
                       <p className="text-lg font-bold text-foreground mt-0.5">
                         {selectedApp.facilitiesSummary?.totalLots ?? 0}
                       </p>
-                      <span className="text-[10px] text-primary hover:underline">View in lots →</span>
+                      <span className="text-[10px] text-primary hover:underline">
+                        View in lots →
+                      </span>
                     </div>
 
                     {/* Active Lots */}
@@ -2030,27 +2174,37 @@ export const OwnerManagementPage: React.FC = () => {
                       }}
                       className="p-3 rounded-lg border border-emerald-500/30 bg-emerald-500/5 hover:bg-emerald-500/10 cursor-pointer transition-colors"
                     >
-                      <span className="text-[11px] text-emerald-700 dark:text-emerald-400">Active Lots</span>
+                      <span className="text-[11px] text-emerald-700 dark:text-emerald-400">
+                        Active Lots
+                      </span>
                       <p className="text-lg font-bold text-emerald-800 dark:text-emerald-300 mt-0.5">
                         {selectedApp.facilitiesSummary?.activeLots ?? 0}
                       </p>
-                      <span className="text-[10px] text-emerald-600 dark:text-emerald-400 hover:underline">Filter active →</span>
+                      <span className="text-[10px] text-emerald-600 dark:text-emerald-400 hover:underline">
+                        Filter active →
+                      </span>
                     </div>
 
                     {/* Suspended Lots */}
                     <div
                       onClick={() => {
                         if (applicantUserId) {
-                          navigate(`/admin/parking-lots?ownerId=${applicantUserId}&status=Suspended`);
+                          navigate(
+                            `/admin/parking-lots?ownerId=${applicantUserId}&status=Suspended`,
+                          );
                         }
                       }}
                       className="p-3 rounded-lg border border-red-500/30 bg-red-500/5 hover:bg-red-500/10 cursor-pointer transition-colors"
                     >
-                      <span className="text-[11px] text-red-700 dark:text-red-400">Suspended Lots</span>
+                      <span className="text-[11px] text-red-700 dark:text-red-400">
+                        Suspended Lots
+                      </span>
                       <p className="text-lg font-bold text-red-800 dark:text-red-300 mt-0.5">
                         {selectedApp.facilitiesSummary?.suspendedLots ?? 0}
                       </p>
-                      <span className="text-[10px] text-red-600 dark:text-red-400 hover:underline">Filter suspended →</span>
+                      <span className="text-[10px] text-red-600 dark:text-red-400 hover:underline">
+                        Filter suspended →
+                      </span>
                     </div>
 
                     {/* Pending Submissions */}
@@ -2062,11 +2216,15 @@ export const OwnerManagementPage: React.FC = () => {
                       }}
                       className="p-3 rounded-lg border border-amber-500/30 bg-amber-500/5 hover:bg-amber-500/10 cursor-pointer transition-colors"
                     >
-                      <span className="text-[11px] text-amber-700 dark:text-amber-400">Pending Review</span>
+                      <span className="text-[11px] text-amber-700 dark:text-amber-400">
+                        Pending Review
+                      </span>
                       <p className="text-lg font-bold text-amber-800 dark:text-amber-300 mt-0.5">
                         {selectedApp.facilitiesSummary?.pendingSubmissions ?? 0}
                       </p>
-                      <span className="text-[10px] text-amber-600 dark:text-amber-400 hover:underline">View submissions →</span>
+                      <span className="text-[10px] text-amber-600 dark:text-amber-400 hover:underline">
+                        View submissions →
+                      </span>
                     </div>
                   </div>
                 </div>
@@ -2079,7 +2237,10 @@ export const OwnerManagementPage: React.FC = () => {
                       Administrator Review Remarks &amp; Audit Notes
                     </span>
                     {remarksSuccess && (
-                      <Badge variant="outline" className="text-[10px] text-emerald-600 border-emerald-500/30 bg-emerald-500/10">
+                      <Badge
+                        variant="outline"
+                        className="text-[10px] text-emerald-600 border-emerald-500/30 bg-emerald-500/10"
+                      >
                         <Check className="h-3 w-3 mr-1" />
                         {remarksSuccess}
                       </Badge>
@@ -2379,7 +2540,9 @@ export const OwnerManagementPage: React.FC = () => {
             )}
 
             <div className="p-3.5 rounded-lg bg-red-500/10 border border-red-500/30 text-red-800 dark:text-red-300 space-y-1">
-              <p className="font-semibold text-red-700 dark:text-red-400">Security &amp; Operational Impact:</p>
+              <p className="font-semibold text-red-700 dark:text-red-400">
+                Security &amp; Operational Impact:
+              </p>
               <ul className="list-disc list-inside space-y-0.5 text-[11px]">
                 <li>All active web sessions in the database will be immediately revoked.</li>
                 <li>Authentication requests will be rejected with HTTP 403 Forbidden.</li>
@@ -2458,7 +2621,9 @@ export const OwnerManagementPage: React.FC = () => {
             )}
 
             <p className="text-muted-foreground">
-              Reactivating this account resets <code>accountStatus</code> to <strong>Active</strong>. The owner will be notified via email and in-app alert, allowing them to sign in again.
+              Reactivating this account resets <code>accountStatus</code> to <strong>Active</strong>
+              . The owner will be notified via email and in-app alert, allowing them to sign in
+              again.
             </p>
 
             {activateError && (
@@ -2537,7 +2702,9 @@ export const OwnerManagementPage: React.FC = () => {
                 <div className="p-4 rounded-lg border border-border/80 bg-muted/10 space-y-2.5">
                   <div className="flex items-center justify-between border-b border-border/60 pb-2">
                     <div>
-                      <span className="text-muted-foreground text-[11px]">Transaction Reference:</span>
+                      <span className="text-muted-foreground text-[11px]">
+                        Transaction Reference:
+                      </span>
                       <p className="font-mono font-bold text-sm text-foreground">
                         {paymentDetails.paymentReference}
                       </p>
@@ -2583,7 +2750,9 @@ export const OwnerManagementPage: React.FC = () => {
 
                     {paymentDetails.gatewayPaymentId && (
                       <div className="col-span-2">
-                        <span className="text-muted-foreground text-[11px]">Gateway Payment ID:</span>
+                        <span className="text-muted-foreground text-[11px]">
+                          Gateway Payment ID:
+                        </span>
                         <p className="font-mono text-[11px] text-foreground">
                           {paymentDetails.gatewayPaymentId}
                         </p>
@@ -2603,19 +2772,24 @@ export const OwnerManagementPage: React.FC = () => {
 
                 {/* Associated Owner & Application context */}
                 <div className="p-3.5 rounded-lg border border-border/80 bg-background space-y-1.5">
-                  <span className="font-semibold text-foreground text-[11px]">Associated Partner Application:</span>
+                  <span className="font-semibold text-foreground text-[11px]">
+                    Associated Partner Application:
+                  </span>
                   <div className="grid grid-cols-2 gap-1.5 text-xs text-muted-foreground">
                     <div>
-                      <span>Business:</span> <strong className="text-foreground">{paymentDetails.businessName}</strong>
+                      <span>Business:</span>{' '}
+                      <strong className="text-foreground">{paymentDetails.businessName}</strong>
                     </div>
                     <div>
-                      <span>Owner:</span> <strong className="text-foreground">{paymentDetails.ownerName}</strong>
+                      <span>Owner:</span>{' '}
+                      <strong className="text-foreground">{paymentDetails.ownerName}</strong>
                     </div>
                     <div>
                       <span>Email:</span> {paymentDetails.ownerEmail}
                     </div>
                     <div>
-                      <span>Application Ref:</span> <span className="font-mono">{paymentDetails.applicationReference}</span>
+                      <span>Application Ref:</span>{' '}
+                      <span className="font-mono">{paymentDetails.applicationReference}</span>
                     </div>
                   </div>
                 </div>
@@ -2799,11 +2973,7 @@ export const OwnerManagementPage: React.FC = () => {
           </div>
 
           <DialogFooter className="p-4 border-t border-border/80 bg-background flex justify-end">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={closeDocumentInspector}
-            >
+            <Button variant="outline" size="sm" onClick={closeDocumentInspector}>
               Close Inspector
             </Button>
           </DialogFooter>

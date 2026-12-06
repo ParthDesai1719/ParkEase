@@ -273,17 +273,28 @@ export const CustomerExtendBookingModal: React.FC<CustomerExtendBookingModalProp
     if (!dateStr) return '—';
     try {
       const d = new Date(dateStr);
-      return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) + ' (' + d.toLocaleDateString([], { month: 'short', day: 'numeric' }) + ')';
+      return (
+        d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) +
+        ' (' +
+        d.toLocaleDateString([], { month: 'short', day: 'numeric' }) +
+        ')'
+      );
     } catch {
       return dateStr;
     }
   };
 
   // Instant optimistic estimates for smooth responsiveness
-  const currentExitDate = booking?.scheduledExitTime ? new Date(booking.scheduledExitTime) : new Date();
-  const optimisticExitTime = new Date(currentExitDate.getTime() + selectedMinutes * 60 * 1000).toISOString();
+  const currentExitDate = booking?.scheduledExitTime
+    ? new Date(booking.scheduledExitTime)
+    : new Date();
+  const optimisticExitTime = new Date(
+    currentExitDate.getTime() + selectedMinutes * 60 * 1000,
+  ).toISOString();
   const ratePerHour = quote?.ratePerHour ?? (booking?.parkingRateAtBooking || 60);
-  const optimisticCharge = quote ? quote.additionalCharge : Math.round(Math.ceil(selectedMinutes / 60) * ratePerHour);
+  const optimisticCharge = quote
+    ? quote.additionalCharge
+    : Math.round(Math.ceil(selectedMinutes / 60) * ratePerHour);
   const displayedExitTime = quote?.proposedScheduledExitTime || optimisticExitTime;
   const displayedCharge = optimisticCharge;
 
@@ -301,7 +312,10 @@ export const CustomerExtendBookingModal: React.FC<CustomerExtendBookingModalProp
                   Extend Booking Session
                 </DialogTitle>
                 <DialogDescription className="text-xs text-muted-foreground">
-                  Ref: <span className="font-mono font-semibold text-foreground">{booking?.bookingReference}</span>
+                  Ref:{' '}
+                  <span className="font-mono font-semibold text-foreground">
+                    {booking?.bookingReference}
+                  </span>
                 </DialogDescription>
               </div>
             </div>
@@ -317,12 +331,13 @@ export const CustomerExtendBookingModal: React.FC<CustomerExtendBookingModalProp
               <CheckCircle2 className="h-8 w-8" />
             </div>
             <div className="space-y-1.5">
-              <h3 className="text-base font-bold text-foreground">
-                Extension Confirmed!
-              </h3>
+              <h3 className="text-base font-bold text-foreground">Extension Confirmed!</h3>
               <p className="text-xs text-muted-foreground max-w-sm mx-auto">
                 Your parking session has been extended by{' '}
-                <span className="font-semibold text-foreground">{confirmedDetails.additionalMinutes} minutes</span>.
+                <span className="font-semibold text-foreground">
+                  {confirmedDetails.additionalMinutes} minutes
+                </span>
+                .
               </p>
             </div>
 
@@ -341,8 +356,13 @@ export const CustomerExtendBookingModal: React.FC<CustomerExtendBookingModalProp
               </div>
               <div className="flex items-center justify-between text-xs">
                 <span className="text-muted-foreground">Payment Method:</span>
-                <Badge variant={confirmedDetails.paymentMethod === 'CASH' ? 'outline' : 'default'} className="text-[10px]">
-                  {confirmedDetails.paymentMethod === 'CASH' ? 'Cash at Exit (Pending Collection)' : 'Online (Paid)'}
+                <Badge
+                  variant={confirmedDetails.paymentMethod === 'CASH' ? 'outline' : 'default'}
+                  className="text-[10px]"
+                >
+                  {confirmedDetails.paymentMethod === 'CASH'
+                    ? 'Cash at Exit (Pending Collection)'
+                    : 'Online (Paid)'}
                 </Badge>
               </div>
             </div>
@@ -351,16 +371,15 @@ export const CustomerExtendBookingModal: React.FC<CustomerExtendBookingModalProp
               <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-left flex items-start gap-2.5">
                 <AlertCircle className="h-4 w-4 text-amber-600 shrink-0 mt-0.5" />
                 <p className="text-[11px] text-amber-900 dark:text-amber-200 leading-relaxed">
-                  <strong>Notice:</strong> You are authorized to stay until your revised exit time. Please ensure you hand over{' '}
-                  <strong>₹{confirmedDetails.amount.toFixed(2)} cash</strong> to the Security Staff at the exit gate to clear the barrier.
+                  <strong>Notice:</strong> You are authorized to stay until your revised exit time.
+                  Please ensure you hand over{' '}
+                  <strong>₹{confirmedDetails.amount.toFixed(2)} cash</strong> to the Security Staff
+                  at the exit gate to clear the barrier.
                 </p>
               </div>
             )}
 
-            <Button
-              className="w-full font-semibold"
-              onClick={onClose}
-            >
+            <Button className="w-full font-semibold" onClick={onClose}>
               Done
             </Button>
           </div>
@@ -385,12 +404,8 @@ export const CustomerExtendBookingModal: React.FC<CustomerExtendBookingModalProp
             {/* Duration Selector */}
             <div className="space-y-2.5">
               <div className="flex items-center justify-between">
-                <label className="text-xs font-bold text-foreground">
-                  Additional Duration
-                </label>
-                <span className="text-[11px] text-muted-foreground">
-                  Max 12 hours (720m)
-                </span>
+                <label className="text-xs font-bold text-foreground">Additional Duration</label>
+                <span className="text-[11px] text-muted-foreground">Max 12 hours (720m)</span>
               </div>
 
               <div className="grid grid-cols-4 gap-2">
@@ -466,9 +481,7 @@ export const CustomerExtendBookingModal: React.FC<CustomerExtendBookingModalProp
                   </div>
                   <div className="flex items-center justify-between text-xs">
                     <span className="text-muted-foreground">Extension Rate:</span>
-                    <span className="font-medium text-foreground">
-                      ₹{ratePerHour}/hr
-                    </span>
+                    <span className="font-medium text-foreground">₹{ratePerHour}/hr</span>
                   </div>
                   <div className="flex items-center justify-between text-xs">
                     <span className="text-muted-foreground">Exit Grace Period:</span>
@@ -480,7 +493,10 @@ export const CustomerExtendBookingModal: React.FC<CustomerExtendBookingModalProp
                     <span className="text-xs font-bold text-foreground flex items-center gap-1.5">
                       Total Extension Fee:
                       {quote && quote.eligible && !isLoadingQuote && (
-                        <Badge variant="outline" className="text-[10px] text-emerald-600 border-emerald-500/30 font-normal py-0">
+                        <Badge
+                          variant="outline"
+                          className="text-[10px] text-emerald-600 border-emerald-500/30 font-normal py-0"
+                        >
                           <ShieldCheck className="h-3 w-3 mr-0.5 text-emerald-500 inline" />
                           Verified
                         </Badge>
@@ -497,9 +513,7 @@ export const CustomerExtendBookingModal: React.FC<CustomerExtendBookingModalProp
             {/* Payment Choice Selection */}
             {!quoteError && (
               <div className="space-y-2.5">
-                <label className="text-xs font-bold text-foreground">
-                  Select Payment Option
-                </label>
+                <label className="text-xs font-bold text-foreground">Select Payment Option</label>
                 <div className="grid grid-cols-2 gap-3">
                   <div
                     onClick={() => setPaymentChoice('RAZORPAY')}
@@ -536,7 +550,10 @@ export const CustomerExtendBookingModal: React.FC<CustomerExtendBookingModalProp
                         <Banknote className="h-4 w-4 text-emerald-600" />
                         <span className="text-xs font-bold text-foreground">Pay Cash at Exit</span>
                       </div>
-                      <Badge variant="outline" className="text-[9px] text-emerald-600 border-emerald-500/30">
+                      <Badge
+                        variant="outline"
+                        className="text-[9px] text-emerald-600 border-emerald-500/30"
+                      >
                         Deferred
                       </Badge>
                     </div>
@@ -574,7 +591,9 @@ export const CustomerExtendBookingModal: React.FC<CustomerExtendBookingModalProp
                   </>
                 ) : (
                   <>
-                    {paymentChoice === 'RAZORPAY' ? 'Pay Online & Extend' : 'Confirm Cash Extension'}
+                    {paymentChoice === 'RAZORPAY'
+                      ? 'Pay Online & Extend'
+                      : 'Confirm Cash Extension'}
                     <ChevronRight className="h-3.5 w-3.5" />
                   </>
                 )}

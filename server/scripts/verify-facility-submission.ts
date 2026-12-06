@@ -46,7 +46,8 @@ async function runVerification() {
   const draft = await facilitySubmissionService.createDraft(testOwner._id.toString(), {
     facilityName: 'Emerald Grand Commercial Hub',
     shortDescription: 'Multi-deck covered smart parking',
-    detailedDescription: 'Prime central business district facility with 24x7 security surveillance.',
+    detailedDescription:
+      'Prime central business district facility with 24x7 security surveillance.',
     facilityType: 'Commercial Parking',
     contactName: 'Test Facility Owner',
     contactPhone: '+919988776655',
@@ -93,7 +94,9 @@ async function runVerification() {
   if (draft.submissionStatus !== 'Draft') {
     throw new Error(`Expected Draft status, got ${draft.submissionStatus}`);
   }
-  console.log(`✓ Draft created successfully: ${draft.submissionReference} (Status: ${draft.submissionStatus})`);
+  console.log(
+    `✓ Draft created successfully: ${draft.submissionReference} (Status: ${draft.submissionStatus})`,
+  );
 
   // Verify Audit Log for Draft Creation
   const createAudit = await AuditLogModel.findOne({
@@ -129,12 +132,16 @@ async function runVerification() {
   let validationFailedAsExpected = false;
   try {
     // Set floors to 80 while capacity is 100
-    await facilitySubmissionService.updateSubmission(testOwner._id.toString(), draft._id.toString(), {
-      floors: [
-        { floorName: 'Ground Level', floorNumber: 0, slotCount: 40, parkingType: 'Covered' },
-        { floorName: 'Basement 1', floorNumber: -1, slotCount: 40, parkingType: 'Basement' },
-      ],
-    });
+    await facilitySubmissionService.updateSubmission(
+      testOwner._id.toString(),
+      draft._id.toString(),
+      {
+        floors: [
+          { floorName: 'Ground Level', floorNumber: 0, slotCount: 40, parkingType: 'Covered' },
+          { floorName: 'Basement 1', floorNumber: -1, slotCount: 40, parkingType: 'Basement' },
+        ],
+      },
+    );
     // Attempt to submit
     await facilitySubmissionService.submitForReview(testOwner._id.toString(), draft._id.toString());
   } catch (err: unknown) {
@@ -143,7 +150,9 @@ async function runVerification() {
     console.log(`✓ Submission correctly rejected on floor sum mismatch: "${msg}"`);
   }
   if (!validationFailedAsExpected) {
-    throw new Error('Expected validation error for floor slot mismatch, but submission succeeded unexpectedly.');
+    throw new Error(
+      'Expected validation error for floor slot mismatch, but submission succeeded unexpectedly.',
+    );
   }
 
   // 5. Test Successful Submission
@@ -167,7 +176,9 @@ async function runVerification() {
   if (!submitted.submittedAt) {
     throw new Error('submittedAt date was not stamped.');
   }
-  console.log(`✓ Facility successfully submitted: ${submitted.submissionReference} (Status: ${submitted.submissionStatus})`);
+  console.log(
+    `✓ Facility successfully submitted: ${submitted.submissionReference} (Status: ${submitted.submissionStatus})`,
+  );
 
   // Verify Audit Log for Submission
   const submitAudit = await AuditLogModel.findOne({
@@ -181,9 +192,13 @@ async function runVerification() {
   console.log('\n[TEST 5] Post-Submission Immutability Check');
   let lockCheckPassed = false;
   try {
-    await facilitySubmissionService.updateSubmission(testOwner._id.toString(), draft._id.toString(), {
-      facilityName: 'Illegal Renaming Attempt After Submit',
-    });
+    await facilitySubmissionService.updateSubmission(
+      testOwner._id.toString(),
+      draft._id.toString(),
+      {
+        facilityName: 'Illegal Renaming Attempt After Submit',
+      },
+    );
   } catch (err: unknown) {
     lockCheckPassed = true;
     const msg = err instanceof Error ? err.message : String(err);
@@ -201,16 +216,24 @@ async function runVerification() {
   const finalSlots = await ParkingSlotModel.countDocuments();
 
   if (finalLots !== initialLots) {
-    throw new Error(`CRITICAL BREACH: Official ParkingLot records changed from ${initialLots} to ${finalLots}`);
+    throw new Error(
+      `CRITICAL BREACH: Official ParkingLot records changed from ${initialLots} to ${finalLots}`,
+    );
   }
   if (finalFloors !== initialFloors) {
-    throw new Error(`CRITICAL BREACH: Official ParkingFloor records changed from ${initialFloors} to ${finalFloors}`);
+    throw new Error(
+      `CRITICAL BREACH: Official ParkingFloor records changed from ${initialFloors} to ${finalFloors}`,
+    );
   }
   if (finalZones !== initialZones) {
-    throw new Error(`CRITICAL BREACH: Official ParkingZone records changed from ${initialZones} to ${finalZones}`);
+    throw new Error(
+      `CRITICAL BREACH: Official ParkingZone records changed from ${initialZones} to ${finalZones}`,
+    );
   }
   if (finalSlots !== initialSlots) {
-    throw new Error(`CRITICAL BREACH: Official ParkingSlot records changed from ${initialSlots} to ${finalSlots}`);
+    throw new Error(
+      `CRITICAL BREACH: Official ParkingSlot records changed from ${initialSlots} to ${finalSlots}`,
+    );
   }
 
   console.log('✓ STRICT ISOLATION CONFIRMED:');
@@ -234,7 +257,11 @@ async function runVerification() {
 
   let ownershipCheckPassed = false;
   try {
-    await facilitySubmissionService.getSubmissionById(draft._id.toString(), testCustomer._id.toString(), false);
+    await facilitySubmissionService.getSubmissionById(
+      draft._id.toString(),
+      testCustomer._id.toString(),
+      false,
+    );
   } catch {
     ownershipCheckPassed = true;
     console.log('✓ Unauthorized customer access blocked with 404/403');

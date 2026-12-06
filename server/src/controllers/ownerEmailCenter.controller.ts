@@ -18,7 +18,11 @@ export class OwnerEmailCenterController {
     const search = req.query.search as string | undefined;
 
     if (!category || !['CUSTOMERS', 'SECURITY_STAFF'].includes(category)) {
-      throw new AppError('Valid category (CUSTOMERS or SECURITY_STAFF) is required.', 400, 'INVALID_CATEGORY');
+      throw new AppError(
+        'Valid category (CUSTOMERS or SECURITY_STAFF) is required.',
+        400,
+        'INVALID_CATEGORY',
+      );
     }
 
     const data = await ownerEmailCenterService.getRecipients({

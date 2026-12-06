@@ -275,12 +275,9 @@ export const ownerApi = {
     index?: number,
   ): Promise<{ blob: Blob; mimeType: string; fileName: string }> {
     const query = typeof index === 'number' ? `?index=${index}` : '';
-    const res = await apiClient.get<Blob>(
-      `/owner/registration-documents/${docType}${query}`,
-      {
-        responseType: 'blob',
-      },
-    );
+    const res = await apiClient.get<Blob>(`/owner/registration-documents/${docType}${query}`, {
+      responseType: 'blob',
+    });
     const contentDisposition = (res.headers['content-disposition'] as string) || '';
     const filenameMatch = contentDisposition.match(/filename="?([^";]+)"?/);
     const fileName = filenameMatch ? filenameMatch[1] : `${docType}.dat`;
@@ -319,9 +316,12 @@ export const ownerApi = {
     if (parkingLotId && parkingLotId !== 'all') {
       params.parkingLotId = parkingLotId;
     }
-    const res = await apiClient.get<ApiResponse<OwnerDashboardStatsData>>('/owner/dashboard/stats', {
-      params,
-    });
+    const res = await apiClient.get<ApiResponse<OwnerDashboardStatsData>>(
+      '/owner/dashboard/stats',
+      {
+        params,
+      },
+    );
     if (!res.data.success || !res.data.data) {
       throw new Error(res.data.message || 'Failed to load dashboard statistics');
     }
@@ -722,6 +722,10 @@ export interface OwnerParkingLotBusinessUpdatePayload {
   closingTime?: string;
   isOpen24Hours?: boolean;
   hourlyRate?: number;
+  carHourlyRate?: number;
+  suvHourlyRate?: number;
+  bikeHourlyRate?: number;
+  evChargingRatePerHour?: number;
   gracePeriodMinutes?: number;
   amenities?: string[];
   parkingStatus?: 'Active' | 'Inactive' | 'Under Maintenance' | 'Temporarily Closed';

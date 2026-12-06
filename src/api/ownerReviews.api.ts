@@ -62,11 +62,23 @@ export async function getOwnerReviews(
 export async function submitOwnerReviewReply(
   reviewId: string,
   replyText: string,
-): Promise<{ _id: string; ownerReply: string; replyDate: string; replyEdited: boolean; message: string }> {
+): Promise<{
+  _id: string;
+  ownerReply: string;
+  replyDate: string;
+  replyEdited: boolean;
+  message: string;
+}> {
   const response = await apiClient.post<{
     success: boolean;
     message: string;
-    data: { _id: string; ownerReply: string; replyDate: string; replyEdited: boolean; message: string };
+    data: {
+      _id: string;
+      ownerReply: string;
+      replyDate: string;
+      replyEdited: boolean;
+      message: string;
+    };
   }>(`/owner/reviews/${reviewId}/reply`, { replyText });
   return response.data.data;
 }

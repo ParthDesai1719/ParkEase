@@ -1,10 +1,5 @@
 import mongoose from 'mongoose';
-import {
-  BookingModel,
-  ParkingLotModel,
-  ReviewModel,
-  type Review,
-} from '../models/index.js';
+import { BookingModel, ParkingLotModel, ReviewModel, type Review } from '../models/index.js';
 import { AppError } from '../utils/AppError.js';
 
 export interface CustomerReviewListItem {
@@ -51,9 +46,7 @@ export async function recalculateFacilityRating(
   parkingLotId: mongoose.Types.ObjectId | string,
 ): Promise<{ averageRating: number; totalReviews: number }> {
   const lotObjectId =
-    typeof parkingLotId === 'string'
-      ? new mongoose.Types.ObjectId(parkingLotId)
-      : parkingLotId;
+    typeof parkingLotId === 'string' ? new mongoose.Types.ObjectId(parkingLotId) : parkingLotId;
 
   const stats = await (ReviewModel as any).aggregate([
     {
@@ -108,9 +101,7 @@ export class CustomerReviewService {
       const booking = rev.bookingId;
 
       const firstImage =
-        lot?.parkingImages && lot.parkingImages.length > 0
-          ? lot.parkingImages[0]
-          : null;
+        lot?.parkingImages && lot.parkingImages.length > 0 ? lot.parkingImages[0] : null;
 
       return {
         _id: rev._id.toString(),
@@ -128,12 +119,8 @@ export class CustomerReviewService {
         replyEdited: Boolean(rev.replyEdited),
         isEdited: Boolean(rev.isEdited),
         moderationStatus: rev.moderationStatus,
-        createdAt: rev.createdAt
-          ? new Date(rev.createdAt).toISOString()
-          : new Date().toISOString(),
-        updatedAt: rev.updatedAt
-          ? new Date(rev.updatedAt).toISOString()
-          : new Date().toISOString(),
+        createdAt: rev.createdAt ? new Date(rev.createdAt).toISOString() : new Date().toISOString(),
+        updatedAt: rev.updatedAt ? new Date(rev.updatedAt).toISOString() : new Date().toISOString(),
       };
     });
   }
@@ -141,9 +128,7 @@ export class CustomerReviewService {
   /**
    * Retrieves completed bookings that have not yet been reviewed by the customer.
    */
-  async getEligibleBookingsForReview(
-    customerId: string,
-  ): Promise<EligibleReviewBookingItem[]> {
+  async getEligibleBookingsForReview(customerId: string): Promise<EligibleReviewBookingItem[]> {
     if (!mongoose.isValidObjectId(customerId)) {
       throw new AppError('Invalid customer ID.', 401, 'UNAUTHORIZED');
     }
@@ -172,9 +157,7 @@ export class CustomerReviewService {
       .select('bookingId')
       .lean();
 
-    const reviewedBookingIds = new Set(
-      existingReviews.map((r: any) => r.bookingId.toString()),
-    );
+    const reviewedBookingIds = new Set(existingReviews.map((r: any) => r.bookingId.toString()));
 
     // 3. Filter unreviewed completed bookings
     const eligible: EligibleReviewBookingItem[] = [];
@@ -186,9 +169,7 @@ export class CustomerReviewService {
         const vehicle = b.vehicleId;
 
         const firstImage =
-          lot?.parkingImages && lot.parkingImages.length > 0
-            ? lot.parkingImages[0]
-            : null;
+          lot?.parkingImages && lot.parkingImages.length > 0 ? lot.parkingImages[0] : null;
 
         const entryDate = b.scheduledEntryTime || b.startTime;
         const exitDate = b.scheduledExitTime || b.endTime;
@@ -203,9 +184,7 @@ export class CustomerReviewService {
           parkingImage: firstImage,
           startTime: entryDate ? new Date(entryDate).toISOString() : '',
           endTime: exitDate ? new Date(exitDate).toISOString() : '',
-          actualExitTime: b.actualExitTime
-            ? new Date(b.actualExitTime).toISOString()
-            : null,
+          actualExitTime: b.actualExitTime ? new Date(b.actualExitTime).toISOString() : null,
           totalAmount: b.totalAmount ?? b.pricingSnapshot?.totalPrice ?? 0,
           slotNumber: slot?.slotNumber || 'Assigned Bay',
           vehiclePlate: vehicle?.vehicleNumber || vehicle?.licensePlate || 'Registered Vehicle',
@@ -238,11 +217,7 @@ export class CustomerReviewService {
     // Rating validation: Whole-star integer 1 to 5
     const rating = Number(data.overallRating);
     if (!Number.isInteger(rating) || rating < 1 || rating > 5) {
-      throw new AppError(
-        'Rating must be an integer between 1 and 5 stars.',
-        400,
-        'INVALID_RATING',
-      );
+      throw new AppError('Rating must be an integer between 1 and 5 stars.', 400, 'INVALID_RATING');
     }
 
     // Comment validation
@@ -328,10 +303,7 @@ export class CustomerReviewService {
       parkingName: lot.parkingName,
       parkingAddress: lot.address,
       parkingCity: lot.city,
-      parkingImage:
-        lot.parkingImages && lot.parkingImages.length > 0
-          ? lot.parkingImages[0]
-          : null,
+      parkingImage: lot.parkingImages && lot.parkingImages.length > 0 ? lot.parkingImages[0] : null,
       overallRating: newReview.overallRating,
       comment: newReview.comment ?? null,
       ownerReply: null,
@@ -429,15 +401,11 @@ export class CustomerReviewService {
       parkingAddress: lot?.address || '',
       parkingCity: lot?.city || '',
       parkingImage:
-        lot?.parkingImages && lot.parkingImages.length > 0
-          ? lot.parkingImages[0]
-          : null,
+        lot?.parkingImages && lot.parkingImages.length > 0 ? lot.parkingImages[0] : null,
       overallRating: review.overallRating,
       comment: review.comment ?? null,
       ownerReply: review.ownerReply ?? null,
-      replyDate: review.replyDate
-        ? new Date(review.replyDate).toISOString()
-        : null,
+      replyDate: review.replyDate ? new Date(review.replyDate).toISOString() : null,
       replyEdited: Boolean(review.replyEdited),
       isEdited: Boolean(review.isEdited),
       moderationStatus: review.moderationStatus,

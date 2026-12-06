@@ -39,7 +39,9 @@ async function runBarrierAndSimulatorTestSuite() {
 
     // 1. Setup Roles
     const customerRole = await RoleModel.findOne({ roleCode: 'CUSTOMER' });
-    const securityRole = await RoleModel.findOne({ roleCode: { $in: ['SECURITY', 'SECURITY_STAFF'] } });
+    const securityRole = await RoleModel.findOne({
+      roleCode: { $in: ['SECURITY', 'SECURITY_STAFF'] },
+    });
     const ownerRole = await RoleModel.findOne({ roleCode: { $in: ['OWNER', 'PARKING_OWNER'] } });
 
     if (!customerRole || !securityRole || !ownerRole) {
@@ -158,7 +160,9 @@ async function runBarrierAndSimulatorTestSuite() {
       qrIdentifier: `SLOT-QR-S2-${timestamp}`,
     });
 
-    console.log(`✓ Facility created: ${parkingLot.parkingName} with Slots ${slotA1.slotNumber} and ${slotA2.slotNumber}.`);
+    console.log(
+      `✓ Facility created: ${parkingLot.parkingName} with Slots ${slotA1.slotNumber} and ${slotA2.slotNumber}.`,
+    );
 
     // 4. Test Provisioning of Hardware Barrier Readers
     console.log('\n--- TEST 1: Barrier Readers Provisioning ---');
@@ -252,7 +256,9 @@ async function runBarrierAndSimulatorTestSuite() {
 
     const bookingAfterEntry = await BookingModel.findById(booking._id);
     if (bookingAfterEntry?.bookingStatus !== 'Active' || !bookingAfterEntry.actualEntryTime) {
-      throw new Error(`Booking expected Active with actualEntryTime, got ${bookingAfterEntry?.bookingStatus}`);
+      throw new Error(
+        `Booking expected Active with actualEntryTime, got ${bookingAfterEntry?.bookingStatus}`,
+      );
     }
     console.log('✓ Booking transitioned to Active upon Entry Gate passage.');
 
@@ -267,7 +273,9 @@ async function runBarrierAndSimulatorTestSuite() {
     });
 
     if (wrongBayScan.authorized || wrongBayScan.errorCode !== 'WRONG_SLOT') {
-      throw new Error(`Expected wrong slot rejection with WRONG_SLOT, got: ${JSON.stringify(wrongBayScan)}`);
+      throw new Error(
+        `Expected wrong slot rejection with WRONG_SLOT, got: ${JSON.stringify(wrongBayScan)}`,
+      );
     }
     console.log(`✓ Wrong bay correctly rejected with WRONG_SLOT: ${wrongBayScan.message}`);
 
@@ -285,7 +293,9 @@ async function runBarrierAndSimulatorTestSuite() {
     console.log(`✓ Designated Bay lower barrier authorized: ${rightBayScan.message}`);
 
     // Check bay reader timer active
-    const bay1ReaderDoc = await BarrierReaderModel.findOne({ readerId: `SLOT-${slotA1.slotNumber}-READER` });
+    const bay1ReaderDoc = await BarrierReaderModel.findOne({
+      readerId: `SLOT-${slotA1.slotNumber}-READER`,
+    });
     if (!bay1ReaderDoc?.autoCloseTimerActive || !bay1ReaderDoc.autoCloseDeadline) {
       throw new Error('Expected 5-minute auto-close deadline scheduled on bay barrier.');
     }
@@ -334,12 +344,17 @@ async function runBarrierAndSimulatorTestSuite() {
     // Verify slot REMAINS OCCUPIED and booking REMAINS ACTIVE until main exit gate!
     const slotA1MidDeparture = await ParkingSlotModel.findById(slotA1._id);
     const bookingMidDeparture = await BookingModel.findById(booking._id);
-    if (slotA1MidDeparture?.slotStatus !== 'Occupied' || bookingMidDeparture?.bookingStatus !== 'Active') {
+    if (
+      slotA1MidDeparture?.slotStatus !== 'Occupied' ||
+      bookingMidDeparture?.bookingStatus !== 'Active'
+    ) {
       throw new Error(
-        `Strict Bay Departure invariant failed! Slot must stay Occupied (is: ${slotA1MidDeparture?.slotStatus}), Booking must stay Active (is: ${bookingMidDeparture?.bookingStatus}) until main exit.`
+        `Strict Bay Departure invariant failed! Slot must stay Occupied (is: ${slotA1MidDeparture?.slotStatus}), Booking must stay Active (is: ${bookingMidDeparture?.bookingStatus}) until main exit.`,
       );
     }
-    console.log('✓ Bay Departure Rule verified: Slot remains Occupied and booking remains Active while driving to main exit.');
+    console.log(
+      '✓ Bay Departure Rule verified: Slot remains Occupied and booking remains Active while driving to main exit.',
+    );
 
     // 8. Main Exit Gate Scan & Release
     console.log('\n--- TEST 5: Main Exit Gate & Final Release ---');
@@ -368,7 +383,9 @@ async function runBarrierAndSimulatorTestSuite() {
     const finalSlotA1 = await ParkingSlotModel.findById(slotA1._id);
 
     if (finalBooking?.bookingStatus !== 'Completed' || !finalBooking.actualExitTime) {
-      throw new Error(`Booking expected Completed at main exit, got ${finalBooking?.bookingStatus}`);
+      throw new Error(
+        `Booking expected Completed at main exit, got ${finalBooking?.bookingStatus}`,
+      );
     }
     if (finalSlotA1?.slotStatus !== 'Available') {
       throw new Error(`Slot A1 expected Available after main exit, got ${finalSlotA1?.slotStatus}`);
@@ -420,7 +437,9 @@ async function runBarrierAndSimulatorTestSuite() {
     });
 
     if (!overstayConflictScan.authorized) {
-      throw new Error(`Expected reassignment scan to succeed, got: ${overstayConflictScan.message}`);
+      throw new Error(
+        `Expected reassignment scan to succeed, got: ${overstayConflictScan.message}`,
+      );
     }
     console.log(`✓ Entry scan handled overstay conflict: ${overstayConflictScan.message}`);
 
@@ -431,10 +450,12 @@ async function runBarrierAndSimulatorTestSuite() {
       reassignedBooking.originalSlotId?.toString() !== slotA1._id.toString()
     ) {
       throw new Error(
-        `Reassignment failed: currentSlotId is ${reassignedBooking?.currentSlotId}, status is ${reassignedBooking?.slotReassignmentStatus}`
+        `Reassignment failed: currentSlotId is ${reassignedBooking?.currentSlotId}, status is ${reassignedBooking?.slotReassignmentStatus}`,
       );
     }
-    console.log(`✓ Booking atomically reassigned from Bay ${slotA1.slotNumber} to Bay ${slotA2.slotNumber}.`);
+    console.log(
+      `✓ Booking atomically reassigned from Bay ${slotA1.slotNumber} to Bay ${slotA2.slotNumber}.`,
+    );
 
     // 10. Walk-in Booking Integration Test
     console.log('\n--- TEST 7: Security Staff Walk-In Booking QR in Simulator ---');

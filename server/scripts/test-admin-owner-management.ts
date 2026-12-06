@@ -119,7 +119,8 @@ async function runTests() {
       applicationReference: appRef1,
       businessName: 'Alpha Urban Parking Solutions',
       businessType: 'Commercial Parking',
-      businessDescription: 'Prime commercial multilevel parking facility operating 24x7 near metro.',
+      businessDescription:
+        'Prime commercial multilevel parking facility operating 24x7 near metro.',
       businessAddress: '100 Metro Boulevard',
       city: 'Ahmedabad',
       state: 'Gujarat',
@@ -335,7 +336,9 @@ async function runTests() {
     if (!filterDates.applications.some((a) => a.applicationReference === appRef1)) {
       throw new Error('Filter by approval date range failed.');
     }
-    console.log('✅ TEST 2 PASSED: Server-side search & filters (payment ID, fee status, account status, date range) verified.');
+    console.log(
+      '✅ TEST 2 PASSED: Server-side search & filters (payment ID, fee status, account status, date range) verified.',
+    );
 
     console.log('\n--- 3. Testing Dedicated View Payment ---');
     const paymentRecord = await adminService.getOwnerApplicationPayment(app1._id.toString());
@@ -357,7 +360,9 @@ async function runTests() {
     if (paymentRecord.currency !== 'INR') {
       throw new Error(`Expected currency INR, got ${paymentRecord.currency}`);
     }
-    console.log('✅ TEST 3 PASSED: Dedicated View Payment provides complete ledger info without exposing secrets.');
+    console.log(
+      '✅ TEST 3 PASSED: Dedicated View Payment provides complete ledger info without exposing secrets.',
+    );
 
     console.log('\n--- 4. Testing Owner-to-Facility Relationships ---');
     const facilitySummary = await adminService.getOwnerFacilitiesSummary(ownerUser1._id.toString());
@@ -380,7 +385,9 @@ async function runTests() {
     if (!fullApp.facilitiesSummary || fullApp.facilitiesSummary.totalLots !== 2) {
       throw new Error('getOwnerApplicationById did not attach facilitiesSummary.');
     }
-    console.log('✅ TEST 4 PASSED: Owner-to-facility summary calculated correctly and attached to application details.');
+    console.log(
+      '✅ TEST 4 PASSED: Owner-to-facility summary calculated correctly and attached to application details.',
+    );
 
     console.log('\n--- 5. Testing Suspend Owner with Instant Session Revocation ---');
     // Attempt suspension with short reason (< 5 chars) -> should fail
@@ -395,7 +402,8 @@ async function runTests() {
     }
 
     // Execute valid suspension
-    const suspensionReason = 'Severe violation of safety protocols and unauthorized rates escalation.';
+    const suspensionReason =
+      'Severe violation of safety protocols and unauthorized rates escalation.';
     await adminService.suspendOwner(
       ownerUser1._id.toString(),
       suspensionReason,
@@ -420,7 +428,9 @@ async function runTests() {
       throw new Error(`Expected sessionStatus='Revoked', got '${revokedSession?.sessionStatus}'`);
     }
     if (revokedSession.logoutReason !== 'Account Suspended') {
-      throw new Error(`Expected logoutReason='Account Suspended', got '${revokedSession.logoutReason}'`);
+      throw new Error(
+        `Expected logoutReason='Account Suspended', got '${revokedSession.logoutReason}'`,
+      );
     }
 
     // Verify Audit Log created
@@ -442,7 +452,9 @@ async function runTests() {
       throw new Error('Notification for owner suspension was not created.');
     }
     cleanupIds.notifications.push(suspendNotif._id);
-    console.log('✅ TEST 5 PASSED: Suspend Owner successfully revokes active sessions, updates status, and logs audit trail.');
+    console.log(
+      '✅ TEST 5 PASSED: Suspend Owner successfully revokes active sessions, updates status, and logs audit trail.',
+    );
 
     console.log('\n--- 6. Testing Reactivate Owner ---');
     await adminService.activateOwner(
@@ -477,7 +489,9 @@ async function runTests() {
     if (!csvData.includes('Application Reference,Business Name') || !csvData.includes(appRef1)) {
       throw new Error('CSV export does not contain expected header or application data.');
     }
-    console.log('✅ TEST 7 PASSED: CSV directory export generated with complete column definitions.');
+    console.log(
+      '✅ TEST 7 PASSED: CSV directory export generated with complete column definitions.',
+    );
 
     console.log('\n==================================================================');
     console.log('🎉 ALL ADMIN PHASE 3 OWNER MANAGEMENT INTEGRATION TESTS PASSED 🎉');

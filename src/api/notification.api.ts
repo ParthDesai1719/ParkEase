@@ -32,12 +32,14 @@ export interface NotificationsResponse {
   totalPages: number;
 }
 
-export async function fetchNotifications(params: {
-  isRead?: boolean | undefined;
-  type?: string | undefined;
-  page?: number | undefined;
-  limit?: number | undefined;
-} = {}): Promise<NotificationsResponse> {
+export async function fetchNotifications(
+  params: {
+    isRead?: boolean | undefined;
+    type?: string | undefined;
+    page?: number | undefined;
+    limit?: number | undefined;
+  } = {},
+): Promise<NotificationsResponse> {
   const query = new URLSearchParams();
   if (params.isRead !== undefined) query.set('isRead', String(params.isRead));
   if (params.type && params.type !== 'All') query.set('type', params.type);
@@ -81,4 +83,3 @@ export async function clearAllNotifications(): Promise<{ deletedCount: number }>
   );
   return res.data.data;
 }
-

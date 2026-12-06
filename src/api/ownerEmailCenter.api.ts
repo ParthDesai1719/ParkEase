@@ -30,10 +30,13 @@ export interface OwnerEmailCenterOverview {
     source: string;
     sentAt: string | null;
     createdAt: string;
-    parkingLotId?: {
-      _id: string;
-      parkingName: string;
-    } | null | undefined;
+    parkingLotId?:
+      | {
+          _id: string;
+          parkingName: string;
+        }
+      | null
+      | undefined;
   }>;
 }
 
@@ -59,11 +62,14 @@ export interface OwnerEmailHistoryItem {
   sentAt: string | null;
   createdAt: string;
   errorMessage?: string | null | undefined;
-  parkingLotId?: {
-    _id: string;
-    parkingName: string;
-    city?: string | undefined;
-  } | null | undefined;
+  parkingLotId?:
+    | {
+        _id: string;
+        parkingName: string;
+        city?: string | undefined;
+      }
+    | null
+    | undefined;
 }
 
 export interface OwnerEmailHistoryResponse {

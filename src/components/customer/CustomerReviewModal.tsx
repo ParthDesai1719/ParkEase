@@ -18,14 +18,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import {
-  Star,
-  Loader2,
-  Building2,
-  CalendarCheck,
-  CheckCircle2,
-  AlertCircle,
-} from 'lucide-react';
+import { Star, Loader2, Building2, CalendarCheck, CheckCircle2, AlertCircle } from 'lucide-react';
 import { toast } from 'sonner';
 import {
   submitCustomerReview,
@@ -37,13 +30,16 @@ import {
 interface CustomerReviewModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  booking?: EligibleReviewBookingItem | {
-    bookingId: string;
-    bookingReference: string;
-    parkingName: string;
-    parkingAddress?: string;
-    vehiclePlate?: string;
-  } | null;
+  booking?:
+    | EligibleReviewBookingItem
+    | {
+        bookingId: string;
+        bookingReference: string;
+        parkingName: string;
+        parkingAddress?: string;
+        vehiclePlate?: string;
+      }
+    | null;
   eligibleBookings?: EligibleReviewBookingItem[];
   editingReview?: CustomerSubmittedReviewItem | null;
   onSuccess: () => void;
@@ -54,7 +50,10 @@ const RATING_DESCRIPTIONS: Record<number, { label: string; description: string }
   2: { label: 'Poor', description: 'Substandard experience, needs noticeable improvements.' },
   3: { label: 'Average', description: 'Met basic expectations, standard parking facility.' },
   4: { label: 'Good', description: 'Great experience, clean, secure, and hassle-free.' },
-  5: { label: 'Excellent', description: 'Outstanding! Seamless entry, pristine bays & fast checkout.' },
+  5: {
+    label: 'Excellent',
+    description: 'Outstanding! Seamless entry, pristine bays & fast checkout.',
+  },
 };
 
 export const CustomerReviewModal: React.FC<CustomerReviewModalProps> = ({
@@ -273,9 +272,7 @@ export const CustomerReviewModal: React.FC<CustomerReviewModalProps> = ({
                 </Label>
                 <span className="text-xs font-bold text-amber-500 flex items-center gap-1">
                   <span>{activeRating}.0</span>
-                  <span className="text-muted-foreground font-normal">
-                    — {ratingInfo.label}
-                  </span>
+                  <span className="text-muted-foreground font-normal">— {ratingInfo.label}</span>
                 </span>
               </div>
 
@@ -316,9 +313,7 @@ export const CustomerReviewModal: React.FC<CustomerReviewModalProps> = ({
                 </Label>
                 <span
                   className={`text-[10px] font-mono ${
-                    comment.length > 900
-                      ? 'text-rose-500 font-bold'
-                      : 'text-muted-foreground'
+                    comment.length > 900 ? 'text-rose-500 font-bold' : 'text-muted-foreground'
                   }`}
                 >
                   {comment.length}/1000

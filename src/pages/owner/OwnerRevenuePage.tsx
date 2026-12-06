@@ -155,7 +155,10 @@ export const OwnerRevenuePage: React.FC = () => {
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.setAttribute('href', url);
-    link.setAttribute('download', `ParkEase_Revenue_Report_${new Date().toISOString().slice(0, 10)}.csv`);
+    link.setAttribute(
+      'download',
+      `ParkEase_Revenue_Report_${new Date().toISOString().slice(0, 10)}.csv`,
+    );
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -177,19 +180,49 @@ export const OwnerRevenuePage: React.FC = () => {
         : overviewData.ownerLots.find((l) => l._id === selectedLotId)?.parkingName || 'Facility';
 
     const metaCards = [
-      { label: 'TOTAL GROSS REVENUE', value: `₹${kpis.totalRevenue.toLocaleString('en-IN')}`, subtext: 'Verified Receipts' },
-      { label: 'NET OWNER REVENUE', value: `₹${kpis.netRevenue.toLocaleString('en-IN')}`, subtext: 'After Deducting Refunds' },
-      { label: 'TOTAL REFUNDS', value: `₹${kpis.refundedAmount.toLocaleString('en-IN')}`, subtext: `${kpis.totalRefundsCount} refunded transactions` },
-      { label: 'SUCCESSFUL PAYMENTS', value: `${kpis.successfulPaymentsCount}`, subtext: `${kpis.pendingPaymentsCount} pending` },
+      {
+        label: 'TOTAL GROSS REVENUE',
+        value: `₹${kpis.totalRevenue.toLocaleString('en-IN')}`,
+        subtext: 'Verified Receipts',
+      },
+      {
+        label: 'NET OWNER REVENUE',
+        value: `₹${kpis.netRevenue.toLocaleString('en-IN')}`,
+        subtext: 'After Deducting Refunds',
+      },
+      {
+        label: 'TOTAL REFUNDS',
+        value: `₹${kpis.refundedAmount.toLocaleString('en-IN')}`,
+        subtext: `${kpis.totalRefundsCount} refunded transactions`,
+      },
+      {
+        label: 'SUCCESSFUL PAYMENTS',
+        value: `${kpis.successfulPaymentsCount}`,
+        subtext: `${kpis.pendingPaymentsCount} pending`,
+      },
     ];
 
     const summaryBlock = createPdfSectionBlock('FINANCIAL AUDIT SUMMARY', [
       { label: 'Selected Facility Scope', value: activeLotName },
       { label: 'Report Period Filter', value: rangePreset.replace('_', ' ').toUpperCase() },
-      { label: 'Total Verified Revenue', value: `₹${kpis.totalRevenue.toLocaleString('en-IN')}`, isTotal: true },
-      { label: 'Total Completed Refunds', value: `- ₹${kpis.refundedAmount.toLocaleString('en-IN')}` },
-      { label: 'Net Facility Earnings', value: `₹${kpis.netRevenue.toLocaleString('en-IN')}`, isTotal: true },
-      { label: 'Pending / Processing Payments', value: `${kpis.pendingPaymentsCount} (₹${kpis.pendingPaymentsAmount.toLocaleString('en-IN')})` },
+      {
+        label: 'Total Verified Revenue',
+        value: `₹${kpis.totalRevenue.toLocaleString('en-IN')}`,
+        isTotal: true,
+      },
+      {
+        label: 'Total Completed Refunds',
+        value: `- ₹${kpis.refundedAmount.toLocaleString('en-IN')}`,
+      },
+      {
+        label: 'Net Facility Earnings',
+        value: `₹${kpis.netRevenue.toLocaleString('en-IN')}`,
+        isTotal: true,
+      },
+      {
+        label: 'Pending / Processing Payments',
+        value: `${kpis.pendingPaymentsCount} (₹${kpis.pendingPaymentsAmount.toLocaleString('en-IN')})`,
+      },
       { label: 'Cancelled Bookings Count', value: `${kpis.cancellationCount}` },
       { label: 'Settlement Status', value: overviewData.payoutInfo.status },
     ]);
@@ -258,7 +291,8 @@ export const OwnerRevenuePage: React.FC = () => {
             </Badge>
           </div>
           <p className="text-xs sm:text-sm text-muted-foreground mt-1">
-            Real-time financial performance, payment reconciliations, cancellation metrics, and audited export reports.
+            Real-time financial performance, payment reconciliations, cancellation metrics, and
+            audited export reports.
           </p>
         </div>
 
@@ -506,7 +540,11 @@ export const OwnerRevenuePage: React.FC = () => {
                       </linearGradient>
                     </defs>
                     <CartesianGrid strokeDasharray="3 3" className="stroke-border/60" />
-                    <XAxis dataKey="date" tick={{ fontSize: 11 }} className="text-muted-foreground" />
+                    <XAxis
+                      dataKey="date"
+                      tick={{ fontSize: 11 }}
+                      className="text-muted-foreground"
+                    />
                     <YAxis
                       tick={{ fontSize: 11 }}
                       className="text-muted-foreground"
@@ -546,9 +584,12 @@ export const OwnerRevenuePage: React.FC = () => {
             ) : (
               <div className="h-64 rounded-xl border border-dashed border-border/70 p-6 flex flex-col items-center justify-center text-center text-muted-foreground space-y-2">
                 <Receipt className="h-8 w-8 text-muted-foreground/40" />
-                <p className="text-xs font-bold text-foreground">No Revenue Data in Selected Range</p>
+                <p className="text-xs font-bold text-foreground">
+                  No Revenue Data in Selected Range
+                </p>
                 <p className="text-[11px] max-w-xs">
-                  Change the facility or date range preset to view historical revenue and refund trends.
+                  Change the facility or date range preset to view historical revenue and refund
+                  trends.
                 </p>
               </div>
             )}
@@ -597,7 +638,9 @@ export const OwnerRevenuePage: React.FC = () => {
                   })}
                 </div>
               ) : (
-                <p className="text-xs text-muted-foreground py-6 text-center">No facility revenue records</p>
+                <p className="text-xs text-muted-foreground py-6 text-center">
+                  No facility revenue records
+                </p>
               )}
             </CardContent>
           </Card>
@@ -614,7 +657,9 @@ export const OwnerRevenuePage: React.FC = () => {
               {overviewData?.payoutInfo.note}
             </p>
             <div className="flex items-center justify-between text-[11px] pt-1 border-t border-indigo-500/20 text-muted-foreground">
-              <span>Cadence: <strong>{overviewData?.payoutInfo.settlementCadence}</strong></span>
+              <span>
+                Cadence: <strong>{overviewData?.payoutInfo.settlementCadence}</strong>
+              </span>
               <Badge variant="outline" className="border-indigo-500/30 text-indigo-500 text-[10px]">
                 {overviewData?.payoutInfo.status}
               </Badge>
@@ -632,7 +677,8 @@ export const OwnerRevenuePage: React.FC = () => {
               Payment Transaction Breakdown
             </CardTitle>
             <CardDescription className="text-xs">
-              Itemized audit ledger of booking fees, extensions, overstay charges, and refund adjustments
+              Itemized audit ledger of booking fees, extensions, overstay charges, and refund
+              adjustments
             </CardDescription>
           </div>
 
@@ -744,7 +790,9 @@ export const OwnerRevenuePage: React.FC = () => {
                     </td>
                     <td className="px-4 py-3 text-foreground">
                       <span className="font-semibold block">{tx.customerName}</span>
-                      <span className="text-[10px] text-muted-foreground block">{tx.customerPhone || tx.customerEmail || ''}</span>
+                      <span className="text-[10px] text-muted-foreground block">
+                        {tx.customerPhone || tx.customerEmail || ''}
+                      </span>
                     </td>
                     <td className="px-4 py-3">
                       <Badge variant="outline" className="text-[10px] font-semibold py-0">
@@ -766,10 +814,14 @@ export const OwnerRevenuePage: React.FC = () => {
                       <Badge
                         className={cn(
                           'text-[10px] font-bold uppercase py-0.5',
-                          tx.paymentStatus === 'SUCCESSFUL' && 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30',
-                          tx.paymentStatus === 'PENDING' && 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30',
-                          tx.paymentStatus === 'REFUNDED' && 'bg-slate-500/15 text-slate-700 dark:text-slate-300 border-slate-500/30',
-                          tx.paymentStatus === 'FAILED' && 'bg-destructive/15 text-destructive border-destructive/30',
+                          tx.paymentStatus === 'SUCCESSFUL' &&
+                            'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30',
+                          tx.paymentStatus === 'PENDING' &&
+                            'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30',
+                          tx.paymentStatus === 'REFUNDED' &&
+                            'bg-slate-500/15 text-slate-700 dark:text-slate-300 border-slate-500/30',
+                          tx.paymentStatus === 'FAILED' &&
+                            'bg-destructive/15 text-destructive border-destructive/30',
                         )}
                       >
                         {tx.paymentStatus}
@@ -788,10 +840,15 @@ export const OwnerRevenuePage: React.FC = () => {
                 ))
               ) : (
                 <tr>
-                  <td colSpan={9} className="px-4 py-12 text-center text-muted-foreground space-y-2">
+                  <td
+                    colSpan={9}
+                    className="px-4 py-12 text-center text-muted-foreground space-y-2"
+                  >
                     <Receipt className="h-8 w-8 mx-auto text-muted-foreground/40" />
                     <p className="text-sm font-semibold text-foreground">No Transactions Found</p>
-                    <p className="text-xs">No payment records match your active facility and status filters.</p>
+                    <p className="text-xs">
+                      No payment records match your active facility and status filters.
+                    </p>
                   </td>
                 </tr>
               )}
@@ -803,7 +860,8 @@ export const OwnerRevenuePage: React.FC = () => {
         {txData && txData.totalPages > 1 && (
           <div className="p-4 border-t border-border/60 flex items-center justify-between text-xs text-muted-foreground">
             <span>
-              Showing {(page - 1) * limit + 1} to {Math.min(page * limit, txData.total)} of {txData.total} records
+              Showing {(page - 1) * limit + 1} to {Math.min(page * limit, txData.total)} of{' '}
+              {txData.total} records
             </span>
             <div className="flex items-center gap-1.5">
               <Button

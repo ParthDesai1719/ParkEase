@@ -121,7 +121,7 @@ export const DesignerToolbar: React.FC<DesignerToolbarProps> = ({
   onRedo,
 }) => {
   return (
-    <header className="h-14 border-b border-border/80 bg-card/95 backdrop-blur-md px-3 sm:px-4 flex items-center justify-between gap-3 text-foreground select-none shrink-0 z-30">
+    <header className="liquid-glass-surface mx-2.5 mt-3 rounded-2xl min-h-12 px-3 py-1.5 flex flex-wrap items-center justify-between gap-2 text-foreground select-none shrink-0 z-30">
       {/* 1. LEFT: Back Button, Facility Identity & Floor Switcher */}
       <div className="flex items-center gap-2.5 shrink-0">
         <Button
@@ -145,8 +145,8 @@ export const DesignerToolbar: React.FC<DesignerToolbarProps> = ({
               isPublished
                 ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30'
                 : isValidated
-                ? 'bg-blue-500/10 text-blue-400 border-blue-500/30'
-                : 'bg-amber-500/10 text-amber-400 border-amber-500/30',
+                  ? 'bg-blue-500/10 text-blue-400 border-blue-500/30'
+                  : 'bg-amber-500/10 text-amber-400 border-amber-500/30',
             )}
           >
             <span
@@ -155,8 +155,8 @@ export const DesignerToolbar: React.FC<DesignerToolbarProps> = ({
                 isPublished
                   ? 'bg-emerald-400'
                   : isValidated
-                  ? 'bg-blue-400'
-                  : 'bg-amber-400 animate-pulse',
+                    ? 'bg-blue-400'
+                    : 'bg-amber-400 animate-pulse',
               )}
             />
             {status} v{version}
@@ -245,7 +245,8 @@ export const DesignerToolbar: React.FC<DesignerToolbarProps> = ({
               size="icon"
               className={cn(
                 'h-7 w-7 rounded-sm transition-colors',
-                activeTool === 'measure' && 'bg-amber-500/20 text-amber-400 border border-amber-500/50',
+                activeTool === 'measure' &&
+                  'bg-amber-500/20 text-amber-400 border border-amber-500/50',
               )}
               onClick={() => onToolChange(activeTool === 'measure' ? 'select' : 'measure')}
               title="Distance Scaler (M): Click any two props to measure distance"
@@ -260,7 +261,10 @@ export const DesignerToolbar: React.FC<DesignerToolbarProps> = ({
                 variant="ghost"
                 size="icon"
                 disabled={!canUndo}
-                className={cn('h-7 w-7 rounded-sm cursor-pointer', !canUndo && 'opacity-30 cursor-not-allowed')}
+                className={cn(
+                  'h-7 w-7 rounded-sm cursor-pointer',
+                  !canUndo && 'opacity-30 cursor-not-allowed',
+                )}
                 onClick={onUndo}
                 title="Undo (Ctrl+Z)"
               >
@@ -271,7 +275,10 @@ export const DesignerToolbar: React.FC<DesignerToolbarProps> = ({
                 variant="ghost"
                 size="icon"
                 disabled={!canRedo}
-                className={cn('h-7 w-7 rounded-sm cursor-pointer', !canRedo && 'opacity-30 cursor-not-allowed')}
+                className={cn(
+                  'h-7 w-7 rounded-sm cursor-pointer',
+                  !canRedo && 'opacity-30 cursor-not-allowed',
+                )}
                 onClick={onRedo}
                 title="Redo (Ctrl+Y or Ctrl+Shift+Z)"
               >
@@ -304,7 +311,9 @@ export const DesignerToolbar: React.FC<DesignerToolbarProps> = ({
                 showRulers ? 'text-primary' : 'text-muted-foreground hover:text-foreground',
               )}
               onClick={onToggleRulers}
-              title={showRulers ? 'Hide Block Grid Scales (Rulers)' : 'Show Block Grid Scales (Rulers)'}
+              title={
+                showRulers ? 'Hide Block Grid Scales (Rulers)' : 'Show Block Grid Scales (Rulers)'
+              }
             >
               <Ruler className="h-3.5 w-3.5" />
             </Button>
@@ -336,7 +345,9 @@ export const DesignerToolbar: React.FC<DesignerToolbarProps> = ({
                   : 'text-muted-foreground hover:text-foreground',
               )}
               onClick={onToggleZoneHighlights}
-              title={showZoneHighlights ? 'Hide Zone Highlighters (Z)' : 'Highlight Parking Zones (Z)'}
+              title={
+                showZoneHighlights ? 'Hide Zone Highlighters (Z)' : 'Highlight Parking Zones (Z)'
+              }
             >
               <Sparkles className="h-3.5 w-3.5" />
             </Button>
@@ -430,7 +441,11 @@ export const DesignerToolbar: React.FC<DesignerToolbarProps> = ({
             className="h-8 w-8 text-muted-foreground hover:text-foreground shrink-0"
             title={isFullscreen ? 'Exit Full Screen (Esc)' : 'Expand Canvas to Full Screen'}
           >
-            {isFullscreen ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}
+            {isFullscreen ? (
+              <Minimize2 className="h-3.5 w-3.5" />
+            ) : (
+              <Maximize2 className="h-3.5 w-3.5" />
+            )}
           </Button>
         )}
 
@@ -465,7 +480,8 @@ export const DesignerToolbar: React.FC<DesignerToolbarProps> = ({
           disabled={isValidating}
           className={cn(
             'h-8 text-xs font-semibold gap-1.5 shrink-0',
-            isValidated && 'border-emerald-500/50 text-emerald-500 bg-emerald-500/10 hover:bg-emerald-500/20',
+            isValidated &&
+              'border-emerald-500/50 text-emerald-500 bg-emerald-500/10 hover:bg-emerald-500/20',
           )}
           title="Run Structural Validation"
         >

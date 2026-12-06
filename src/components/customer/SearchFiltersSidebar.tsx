@@ -101,7 +101,10 @@ export const SearchFiltersSidebar: React.FC<SearchFiltersSidebarProps> = ({
         <div className="space-y-2">
           <label className="font-bold text-foreground flex items-center justify-between">
             <span>Vehicle Type</span>
-            <Badge variant="outline" className="h-4 px-1.5 text-[10px] font-medium border-border/80">
+            <Badge
+              variant="outline"
+              className="h-4 px-1.5 text-[10px] font-medium border-border/80"
+            >
               {filters.vehicleType || 'All'}
             </Badge>
           </label>
@@ -246,7 +249,9 @@ export const SearchFiltersSidebar: React.FC<SearchFiltersSidebarProps> = ({
             <input
               type="checkbox"
               checked={Boolean(filters.coveredParking)}
-              onChange={(e) => onFilterChange({ coveredParking: e.target.checked ? true : undefined })}
+              onChange={(e) =>
+                onFilterChange({ coveredParking: e.target.checked ? true : undefined })
+              }
               className="rounded-md border-border text-primary focus:ring-primary h-4 w-4"
             />
             <span className="flex items-center gap-1.5 text-xs font-medium">

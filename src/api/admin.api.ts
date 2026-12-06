@@ -200,10 +200,7 @@ export async function getOwnerFacilitiesSummary(
   return response.data;
 }
 
-export async function suspendOwner(
-  id: string,
-  reason: string,
-): Promise<ApiResponse<unknown>> {
+export async function suspendOwner(id: string, reason: string): Promise<ApiResponse<unknown>> {
   const response = await apiClient.post<ApiResponse<unknown>>(
     `/admin/owner-applications/${id}/suspend`,
     { reason },
@@ -211,10 +208,7 @@ export async function suspendOwner(
   return response.data;
 }
 
-export async function activateOwner(
-  id: string,
-  remarks?: string,
-): Promise<ApiResponse<unknown>> {
+export async function activateOwner(id: string, remarks?: string): Promise<ApiResponse<unknown>> {
   const response = await apiClient.post<ApiResponse<unknown>>(
     `/admin/owner-applications/${id}/activate`,
     { remarks },
@@ -222,16 +216,11 @@ export async function activateOwner(
   return response.data;
 }
 
-export async function exportOwnerApplicationsCsv(
-  params?: GetApplicationsParams,
-): Promise<Blob> {
-  const response = await apiClient.get<Blob>(
-    '/admin/owner-applications/export/csv',
-    {
-      params,
-      responseType: 'blob',
-    },
-  );
+export async function exportOwnerApplicationsCsv(params?: GetApplicationsParams): Promise<Blob> {
+  const response = await apiClient.get<Blob>('/admin/owner-applications/export/csv', {
+    params,
+    responseType: 'blob',
+  });
   return response.data;
 }
 

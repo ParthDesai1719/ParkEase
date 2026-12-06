@@ -2,10 +2,7 @@ import React, { useEffect, useRef } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { Compass, Maximize2 } from 'lucide-react';
-import {
-  type CustomerParkingLotResult,
-  getFacilityImageUrl,
-} from '@/api/customerParking.api';
+import { type CustomerParkingLotResult, getFacilityImageUrl } from '@/api/customerParking.api';
 
 interface ParkingSearchMapProps {
   parkingLots: CustomerParkingLotResult[];
@@ -46,8 +43,7 @@ export const ParkingSearchMap: React.FC<ParkingSearchMapProps> = ({
 
     // Clean OpenStreetMap tiles
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      attribution:
-        '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
       maxZoom: 19,
     }).addTo(map);
 
@@ -94,7 +90,11 @@ export const ParkingSearchMap: React.FC<ParkingSearchMapProps> = ({
           icon: userIcon,
           zIndexOffset: 1000,
         })
-          .bindTooltip('Your Location', { direction: 'top', offset: [0, -12], className: 'font-semibold text-xs' })
+          .bindTooltip('Your Location', {
+            direction: 'top',
+            offset: [0, -12],
+            className: 'font-semibold text-xs',
+          })
           .addTo(mapInstanceRef.current);
       }
     } else if (userMarkerRef.current) {
@@ -190,17 +190,17 @@ export const ParkingSearchMap: React.FC<ParkingSearchMapProps> = ({
         <div style="font-family: inherit; width: 230px; padding: 2px;">
           ${coverPhoto}
           <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 4px; margin-bottom: 2px;">
-            <h4 style="margin: 0; font-size: 13px; font-weight: 700; line-height: 1.25; color: #08132c;">${lot.parkingName}</h4>
+            <h4 style="margin: 0; font-size: 13px; font-weight: 700; line-height: 1.25; color: var(--foreground);">${lot.parkingName}</h4>
             ${distanceBadge}
           </div>
-          <p style="margin: 0 0 8px 0; font-size: 11px; color: #64748b; line-height: 1.2; text-overflow: ellipsis; overflow: hidden; white-space: nowrap;">${lot.address}</p>
-          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; padding-top: 6px; border-top: 1px solid #f1f5f9;">
+          <p style="margin: 0 0 8px 0; font-size: 11px; color: var(--muted-foreground); line-height: 1.2; text-overflow: ellipsis; overflow: hidden; white-space: nowrap;">${lot.address}</p>
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; padding-top: 6px; border-top: 1px solid rgba(148,163,184,0.22);">
             ${ratingBadge}
             ${slotsBadge}
           </div>
           <div style="display: flex; gap: 6px;">
-            <a href="/customer/parking/${lot._id}" style="flex: 1; text-align: center; background: #f8fafc; color: #334155; padding: 6px 10px; border-radius: 8px; font-size: 11px; font-weight: 600; text-decoration: none; border: 1px solid #e2e8f0; transition: all 0.2s;">Details</a>
-            <a href="/customer/parking/${lot._id}/book" style="flex: 1; text-align: center; background: #ff6a00; color: #ffffff; padding: 6px 10px; border-radius: 8px; font-size: 11px; font-weight: 700; text-decoration: none; box-shadow: 0 2px 6px rgba(255,106,0,0.35);">Book Now</a>
+            <a href="/customer/parking/${lot._id}" style="flex: 1; text-align: center; background: rgba(148,163,184,0.16); color: var(--foreground); padding: 6px 10px; border-radius: 10px; font-size: 11px; font-weight: 600; text-decoration: none; border: 1px solid rgba(255,255,255,0.22); backdrop-filter: blur(10px); transition: all 0.2s;">Details</a>
+            <a href="/customer/parking/${lot._id}/book" style="flex: 1; text-align: center; background: #ff6a00; color: #ffffff; padding: 6px 10px; border-radius: 10px; font-size: 11px; font-weight: 700; text-decoration: none; box-shadow: 0 4px 12px rgba(255,106,0,0.4), inset 0 1px 0 rgba(255,255,255,0.35);">Book Now</a>
           </div>
         </div>
       `;
@@ -256,7 +256,9 @@ export const ParkingSearchMap: React.FC<ParkingSearchMapProps> = ({
   };
 
   return (
-    <div className={`relative rounded-2xl overflow-hidden border border-border/80 shadow-sm bg-muted/20 ${className}`}>
+    <div
+      className={`relative rounded-2xl overflow-hidden border border-border/80 shadow-sm bg-muted/20 ${className}`}
+    >
       <div ref={mapContainerRef} className="w-full h-full min-h-[450px]" />
 
       {/* Floating SaaS Map Controls in Top Right */}
@@ -275,7 +277,9 @@ export const ParkingSearchMap: React.FC<ParkingSearchMapProps> = ({
           className="h-9 w-9 rounded-xl bg-card/90 backdrop-blur-md border border-border shadow-md flex items-center justify-center text-foreground hover:bg-card hover:text-primary transition-all cursor-pointer"
           title={userLocation ? 'Center on My Location' : 'Locate Me'}
         >
-          <Compass className={`h-4 w-4 ${userLocation ? 'text-blue-500' : 'text-muted-foreground'}`} />
+          <Compass
+            className={`h-4 w-4 ${userLocation ? 'text-blue-500' : 'text-muted-foreground'}`}
+          />
         </button>
 
         <button
@@ -290,7 +294,7 @@ export const ParkingSearchMap: React.FC<ParkingSearchMapProps> = ({
 
       {/* Floating Counter Badge in Top Left */}
       <div className="absolute top-3 left-3 z-[400] pointer-events-none">
-        <span className="px-3 py-1.5 rounded-full text-xs font-semibold bg-card/90 backdrop-blur-md border border-border/80 text-foreground shadow-sm flex items-center gap-1.5">
+        <span className="px-3 py-1.5 rounded-full text-xs font-semibold bg-white/75 dark:bg-slate-900/70 backdrop-blur-xl border border-white/60 dark:border-white/20 text-foreground shadow-[0_8px_24px_-6px_rgba(0,0,0,0.3),inset_0_1px_0_rgba(255,255,255,0.28)] flex items-center gap-1.5">
           <span className="w-2 h-2 rounded-full bg-primary animate-pulse"></span>
           {parkingLots.length} {parkingLots.length === 1 ? 'facility' : 'facilities'} on map
         </span>

@@ -159,15 +159,20 @@ export const ParkingLayoutDesignerPage: React.FC = () => {
   const [publishModalOpen, setPublishModalOpen] = useState<boolean>(false);
   const [isFullscreen, setIsFullscreen] = useState<boolean>(false);
   const [propDefaultsModalOpen, setPropDefaultsModalOpen] = useState<boolean>(false);
-  const [inspectorTab, setInspectorTab] = useState<'properties' | 'settings' | 'overflow'>('properties');
+  const [inspectorTab, setInspectorTab] = useState<'properties' | 'settings' | 'overflow'>(
+    'properties',
+  );
   const [inspectorCollapsed, setInspectorCollapsed] = useState<boolean>(false);
   const [clipboardElement, setClipboardElement] = useState<LayoutElementData | null>(null);
   const [isAutoSaving, setIsAutoSaving] = useState<boolean>(false);
   const [highlightedElementId, setHighlightedElementId] = useState<string | null>(null);
+  const [multiSelectedIds, setMultiSelectedIds] = useState<string[]>([]);
   const [isUpdatingOverflow, setIsUpdatingOverflow] = useState<boolean>(false);
 
   // Undo / Redo History Stack (Ctrl+Z / Ctrl+Y)
-  const historyRef = useRef<Array<{ elements: LayoutElementData[]; canvasConfig: LayoutCanvasConfig }>>([]);
+  const historyRef = useRef<
+    Array<{ elements: LayoutElementData[]; canvasConfig: LayoutCanvasConfig }>
+  >([]);
   const historyIndexRef = useRef<number>(-1);
   const isUndoRedoActionRef = useRef<boolean>(false);
   const [canUndo, setCanUndo] = useState<boolean>(false);
@@ -214,33 +219,67 @@ export const ParkingLayoutDesignerPage: React.FC = () => {
       setElements((prevElements) =>
         prevElements.map((el) => {
           if (el.elementType === 'ParkingSlot') {
-            return { ...el, width: newDefaults.parkingSlot.width, height: newDefaults.parkingSlot.height };
+            return {
+              ...el,
+              width: newDefaults.parkingSlot.width,
+              height: newDefaults.parkingSlot.height,
+            };
           }
           if (el.elementType === 'DrivingLane') {
             const isCorner = el.label?.includes('Turn') || el.label?.includes('Corner');
             const isTJunction = el.label?.includes('T-Junction');
             const isSquare =
-              el.label?.includes('Square') || el.label?.includes('Connector') || el.label?.includes('Hub');
+              el.label?.includes('Square') ||
+              el.label?.includes('Connector') ||
+              el.label?.includes('Hub');
             if (isSquare) {
-              return { ...el, width: newDefaults.squareConnector.width, height: newDefaults.squareConnector.height };
+              return {
+                ...el,
+                width: newDefaults.squareConnector.width,
+                height: newDefaults.squareConnector.height,
+              };
             }
             if (isTJunction) {
-              return { ...el, width: newDefaults.tJunction.width, height: newDefaults.tJunction.height };
+              return {
+                ...el,
+                width: newDefaults.tJunction.width,
+                height: newDefaults.tJunction.height,
+              };
             }
             if (isCorner) {
-              return { ...el, width: newDefaults.cornerTurn.width, height: newDefaults.cornerTurn.height };
+              return {
+                ...el,
+                width: newDefaults.cornerTurn.width,
+                height: newDefaults.cornerTurn.height,
+              };
             }
             if (el.width >= el.height) {
-              return { ...el, width: newDefaults.straightLane.width, height: newDefaults.straightLane.height };
+              return {
+                ...el,
+                width: newDefaults.straightLane.width,
+                height: newDefaults.straightLane.height,
+              };
             } else {
-              return { ...el, width: newDefaults.straightLane.height, height: newDefaults.straightLane.width };
+              return {
+                ...el,
+                width: newDefaults.straightLane.height,
+                height: newDefaults.straightLane.width,
+              };
             }
           }
           if (el.elementType === 'Entrance') {
-            return { ...el, width: newDefaults.entranceGate.width, height: newDefaults.entranceGate.height };
+            return {
+              ...el,
+              width: newDefaults.entranceGate.width,
+              height: newDefaults.entranceGate.height,
+            };
           }
           if (el.elementType === 'Exit') {
-            return { ...el, width: newDefaults.exitGate.width, height: newDefaults.exitGate.height };
+            return {
+              ...el,
+              width: newDefaults.exitGate.width,
+              height: newDefaults.exitGate.height,
+            };
           }
           if (el.elementType === 'Pillar') {
             return { ...el, width: newDefaults.pillar.width, height: newDefaults.pillar.height };
@@ -261,11 +300,13 @@ export const ParkingLayoutDesignerPage: React.FC = () => {
 
   // Available floors
   const floors = useMemo(() => {
-    return hierarchy?.floors.map((fl) => ({
-      _id: fl._id,
-      floorName: fl.floorName,
-      floorNumber: fl.floorNumber,
-    })) || [];
+    return (
+      hierarchy?.floors.map((fl) => ({
+        _id: fl._id,
+        floorName: fl.floorName,
+        floorNumber: fl.floorNumber,
+      })) || []
+    );
   }, [hierarchy]);
 
   // Current Floor Object
@@ -284,79 +325,87 @@ export const ParkingLayoutDesignerPage: React.FC = () => {
   }, [elements, selectedElementId]);
 
   // Load Lot Hierarchy and Floor Layout
-  const loadFloorLayoutData = useCallback(
-    async (lotId: string, floorId: string) => {
-      try {
-        setLoading(true);
-        setSelectedElementId(null);
+  const loadFloorLayoutData = useCallback(async (lotId: string, floorId: string) => {
+    try {
+      setLoading(true);
+      setSelectedElementId(null);
 
-        // Fetch or initialize layout
-        let layoutRes = await getFloorLayout(lotId, floorId);
+      // Fetch or initialize layout
+      let layoutRes = await getFloorLayout(lotId, floorId);
 
-        if (!layoutRes.data?.layout) {
-          // Initialize draft
-          const initRes = await initDraftLayout(lotId, floorId);
-          if (initRes.success && initRes.data?.layout) {
-            layoutRes = await getFloorLayout(lotId, floorId);
-          }
+      if (!layoutRes.data?.layout) {
+        // Initialize draft
+        const initRes = await initDraftLayout(lotId, floorId);
+        if (initRes.success && initRes.data?.layout) {
+          layoutRes = await getFloorLayout(lotId, floorId);
         }
+      }
 
-        if (layoutRes.success && layoutRes.data) {
-          const lData = layoutRes.data.layout;
-          if (lData) {
-            setLayoutVersion(lData.version);
-            setLayoutStatus(lData.status);
-            setIsPublished(Boolean(lData.isPublished));
-            setIsValidated(Boolean(lData.isValidated));
-            setValidationErrors(lData.validationErrors || []);
+      if (layoutRes.success && layoutRes.data) {
+        const lData = layoutRes.data.layout;
+        if (lData) {
+          setLayoutVersion(lData.version);
+          setLayoutStatus(lData.status);
+          setIsPublished(Boolean(lData.isPublished));
+          setIsValidated(Boolean(lData.isValidated));
+          setValidationErrors(lData.validationErrors || []);
 
-            // Identify whether the requested floor is Ground Floor via live hierarchy ref
-            const allFloors = hierarchyRef.current?.floors || [];
-            const targetFloor = allFloors.find((f) => f._id === floorId);
-            const isGround = isGroundFloorCheck(targetFloor, allFloors);
+          // Identify whether the requested floor is Ground Floor via live hierarchy ref
+          const allFloors = hierarchyRef.current?.floors || [];
+          const targetFloor = allFloors.find((f) => f._id === floorId);
+          const isGround = isGroundFloorCheck(targetFloor, allFloors);
 
-            // Adopt server canvasConfig only if client does not already have an active master boundary
-            if (!masterFacilityBoundaryRef.current && lData.canvasConfig?.width && lData.canvasConfig?.height) {
-              masterFacilityBoundaryRef.current = {
-                width: lData.canvasConfig.width,
-                height: lData.canvasConfig.height,
-              };
-              try {
-                localStorage.setItem(
-                  `parkease_facility_boundary_${lotId}`,
-                  JSON.stringify(masterFacilityBoundaryRef.current),
-                );
-              } catch {
-                // ignore
-              }
-            } else if (isGround && lData.canvasConfig?.width && lData.canvasConfig?.height && !localStorage.getItem(`parkease_facility_boundary_${lotId}`)) {
-              masterFacilityBoundaryRef.current = {
-                width: lData.canvasConfig.width,
-                height: lData.canvasConfig.height,
-              };
+          // Adopt server canvasConfig only if client does not already have an active master boundary
+          if (
+            !masterFacilityBoundaryRef.current &&
+            lData.canvasConfig?.width &&
+            lData.canvasConfig?.height
+          ) {
+            masterFacilityBoundaryRef.current = {
+              width: lData.canvasConfig.width,
+              height: lData.canvasConfig.height,
+            };
+            try {
+              localStorage.setItem(
+                `parkease_facility_boundary_${lotId}`,
+                JSON.stringify(masterFacilityBoundaryRef.current),
+              );
+            } catch {
+              // ignore
             }
+          } else if (
+            isGround &&
+            lData.canvasConfig?.width &&
+            lData.canvasConfig?.height &&
+            !localStorage.getItem(`parkease_facility_boundary_${lotId}`)
+          ) {
+            masterFacilityBoundaryRef.current = {
+              width: lData.canvasConfig.width,
+              height: lData.canvasConfig.height,
+            };
+          }
 
-            // Facility boundary must remain strictly locked and equal across all floors of this facility.
-            // Both Ground Floor and upper floors adhere to the master facility boundary so ratios never drift or change.
-            const effectiveWidth =
-              masterFacilityBoundaryRef.current?.width ||
-              lData.canvasConfig?.width ||
-              1600;
-            const effectiveHeight =
-              masterFacilityBoundaryRef.current?.height ||
-              lData.canvasConfig?.height ||
-              1000;
+          // Facility boundary must remain strictly locked and equal across all floors of this facility.
+          // Both Ground Floor and upper floors adhere to the master facility boundary so ratios never drift or change.
+          const effectiveWidth =
+            masterFacilityBoundaryRef.current?.width || lData.canvasConfig?.width || 1600;
+          const effectiveHeight =
+            masterFacilityBoundaryRef.current?.height || lData.canvasConfig?.height || 1000;
 
-            const floorZones = targetFloor?.zones || hierarchyRef.current?.floors.find((f) => f._id === floorId)?.zones || [];
-            const zoneLookup = new Map(floorZones.map((z) => [z._id, z]));
-            const slotLookup = new Map<string, OfficialHierarchyZone>();
-            for (const z of floorZones) {
-              for (const s of z.slots || []) {
-                slotLookup.set(s._id, z);
-              }
+          const floorZones =
+            targetFloor?.zones ||
+            hierarchyRef.current?.floors.find((f) => f._id === floorId)?.zones ||
+            [];
+          const zoneLookup = new Map(floorZones.map((z) => [z._id, z]));
+          const slotLookup = new Map<string, OfficialHierarchyZone>();
+          for (const z of floorZones) {
+            for (const s of z.slots || []) {
+              slotLookup.set(s._id, z);
             }
+          }
 
-            const enrichedElements: LayoutElementData[] = (lData.elements || []).map((el: LayoutElementData) => {
+          const enrichedElements: LayoutElementData[] = (lData.elements || []).map(
+            (el: LayoutElementData) => {
               if (el.elementType !== 'ParkingSlot') return el;
               let zCode = el.zoneCode;
               let zName = el.zoneName;
@@ -385,54 +434,53 @@ export const ParkingLayoutDesignerPage: React.FC = () => {
                 zoneName: zName || el.zoneName || `Zone ${zCode || 'A'}`,
                 zoneId: zId || el.zoneId,
               };
-            });
+            },
+          );
 
-            const loadedCanvasConfig = {
-              width: effectiveWidth,
-              height: effectiveHeight,
-              gridSize: lData.canvasConfig?.gridSize || 20,
-              snapToGrid: lData.canvasConfig?.snapToGrid ?? true,
-              backgroundColor: lData.canvasConfig?.backgroundColor || '#0f172a',
-            };
+          const loadedCanvasConfig = {
+            width: effectiveWidth,
+            height: effectiveHeight,
+            gridSize: lData.canvasConfig?.gridSize || 20,
+            snapToGrid: lData.canvasConfig?.snapToGrid ?? true,
+            backgroundColor: lData.canvasConfig?.backgroundColor || '#0f172a',
+          };
 
-            setCanvasConfig(loadedCanvasConfig);
-            setElements(enrichedElements);
+          setCanvasConfig(loadedCanvasConfig);
+          setElements(enrichedElements);
 
-            // Initialize undo history stack for this floor layout
-            historyRef.current = [
-              {
-                elements: JSON.parse(JSON.stringify(enrichedElements)),
-                canvasConfig: { ...loadedCanvasConfig },
-              },
-            ];
-            historyIndexRef.current = 0;
-            setCanUndo(false);
-            setCanRedo(false);
-          } else {
-            setElements([]);
-            historyRef.current = [
-              {
-                elements: [],
-                canvasConfig: { ...canvasConfig },
-              },
-            ];
-            historyIndexRef.current = 0;
-            setCanUndo(false);
-            setCanRedo(false);
-          }
-
-          setUnplacedSlots((layoutRes.data.unplacedSlots as UnplacedSlotItem[]) || []);
-          setHasUnsavedChanges(false);
+          // Initialize undo history stack for this floor layout
+          historyRef.current = [
+            {
+              elements: JSON.parse(JSON.stringify(enrichedElements)),
+              canvasConfig: { ...loadedCanvasConfig },
+            },
+          ];
+          historyIndexRef.current = 0;
+          setCanUndo(false);
+          setCanRedo(false);
+        } else {
+          setElements([]);
+          historyRef.current = [
+            {
+              elements: [],
+              canvasConfig: { ...canvasConfig },
+            },
+          ];
+          historyIndexRef.current = 0;
+          setCanUndo(false);
+          setCanRedo(false);
         }
-      } catch (err: any) {
-        console.error('Failed to load floor layout:', err);
-        toast.error(err?.response?.data?.message || 'Failed to load floor layout.');
-      } finally {
-        setLoading(false);
+
+        setUnplacedSlots((layoutRes.data.unplacedSlots as UnplacedSlotItem[]) || []);
+        setHasUnsavedChanges(false);
       }
-    },
-    [],
-  );
+    } catch (err: any) {
+      console.error('Failed to load floor layout:', err);
+      toast.error(err?.response?.data?.message || 'Failed to load floor layout.');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
 
   // Initial load
   useEffect(() => {
@@ -501,7 +549,11 @@ export const ParkingLayoutDesignerPage: React.FC = () => {
     const inspectorWidth = selectedElementId && mode === 'edit' ? 288 : 0;
     const availableW = window.innerWidth - sidebarWidth - inspectorWidth - 60;
     const availableH = window.innerHeight - 110;
-    const fitZoom = Math.min(availableW / canvasConfig.width, availableH / canvasConfig.height, 1.25);
+    const fitZoom = Math.min(
+      availableW / canvasConfig.width,
+      availableH / canvasConfig.height,
+      1.25,
+    );
     const rounded = Math.max(0.2, Math.round(fitZoom * 100) / 100);
     const centerPanX = Math.round((availableW - canvasConfig.width * rounded) / 2) + 20;
     const centerPanY = Math.round((availableH - canvasConfig.height * rounded) / 2) + 20;
@@ -620,7 +672,11 @@ export const ParkingLayoutDesignerPage: React.FC = () => {
 
   // Paste Whole Lane Network from Clipboard
   const handlePasteLaneNetwork = useCallback(() => {
-    if (!laneNetworkClipboard || !laneNetworkClipboard.lanes || laneNetworkClipboard.lanes.length === 0) {
+    if (
+      !laneNetworkClipboard ||
+      !laneNetworkClipboard.lanes ||
+      laneNetworkClipboard.lanes.length === 0
+    ) {
       toast.info('No lane network in clipboard. Use "Copy Lanes" on Ground Floor first.');
       return;
     }
@@ -666,14 +722,18 @@ export const ParkingLayoutDesignerPage: React.FC = () => {
           replaceExisting,
         });
         if (res.success && res.data) {
-          toast.success(res.data.message || 'Lane network replicated to upper floors successfully!');
+          toast.success(
+            res.data.message || 'Lane network replicated to upper floors successfully!',
+          );
           if (targetFloorIds.includes(currentFloorId)) {
             await loadFloorLayoutData(parkingLotId, currentFloorId);
           }
         }
       } catch (err: any) {
         console.error('Failed to replicate lane network:', err);
-        toast.error(err?.response?.data?.message || 'Failed to replicate lane network to upper floors.');
+        toast.error(
+          err?.response?.data?.message || 'Failed to replicate lane network to upper floors.',
+        );
       }
     },
     [parkingLotId, currentFloorId, loadFloorLayoutData],
@@ -749,7 +809,8 @@ export const ParkingLayoutDesignerPage: React.FC = () => {
         }
       } catch (err: any) {
         console.error('Failed to save draft:', err);
-        const errMsg = err?.response?.data?.message || err?.message || 'Failed to save layout draft.';
+        const errMsg =
+          err?.response?.data?.message || err?.message || 'Failed to save layout draft.';
         if (!isAuto) {
           toast.error(errMsg);
         } else {
@@ -761,6 +822,93 @@ export const ParkingLayoutDesignerPage: React.FC = () => {
       }
     },
     [parkingLotId, currentFloorId, isSaving, isAutoSaving, elements, canvasConfig],
+  );
+
+  // Bulk remove elements from canvas (e.g. marquee multi-select delete)
+  const handleBulkRemoveElements = useCallback(
+    (ids: string[]) => {
+      if (!ids.length) return;
+      const idSet = new Set(ids);
+      const targets = elements.filter((el) => idSet.has(el.elementId));
+      if (!targets.length) return;
+
+      const restoredSlots: UnplacedSlotItem[] = [];
+      for (const target of targets) {
+        if (target.elementType === 'ParkingSlot' && target.slotId) {
+          restoredSlots.push({
+            _id: target.slotId,
+            slotNumber: target.slotNumber || 'SLOT',
+            slotLabel: target.slotNumber || 'SLOT',
+            slotType: 'Standard',
+            supportedVehicleType: 'Car',
+            slotStatus: 'Available',
+            qrIdentifier: '',
+            zoneId: {
+              _id: target.zoneId || '',
+              zoneName: 'Zone ' + (target.zoneCode || ''),
+              zoneCode: target.zoneCode || 'Z',
+            },
+          });
+        }
+      }
+
+      if (restoredSlots.length > 0) {
+        setUnplacedSlots((prev) => [...restoredSlots, ...prev]);
+      }
+
+      setElements((prev) => {
+        const next = prev.filter((el) => !idSet.has(el.elementId));
+        recordHistorySnapshot(next);
+        return next;
+      });
+      if (selectedElementId && idSet.has(selectedElementId)) {
+        setSelectedElementId(null);
+      }
+      setMultiSelectedIds([]);
+      setHasUnsavedChanges(true);
+      setIsValidated(false);
+      toast.info(
+        `Removed ${targets.length} selected element${targets.length === 1 ? '' : 's'} from canvas.`,
+      );
+    },
+    [elements, selectedElementId, recordHistorySnapshot],
+  );
+
+  // Bulk rotate elements (e.g. marquee multi-select rotate -90° / +90°)
+  const handleBulkRotateElements = useCallback(
+    (ids: string[], deltaDeg: number) => {
+      if (!ids.length) return;
+      const idSet = new Set(ids);
+      setElements((prev) => {
+        const next = prev.map((el) => {
+          if (!idSet.has(el.elementId)) return el;
+          const nextRot = ((((el.rotation || 0) + deltaDeg) % 360) + 360) % 360;
+          return { ...el, rotation: nextRot };
+        });
+        recordHistorySnapshot(next);
+        return next;
+      });
+      setHasUnsavedChanges(true);
+      setIsValidated(false);
+    },
+    [recordHistorySnapshot],
+  );
+
+  // Bulk move elements while dragging a multi-selected group
+  const handleBulkMoveElements = useCallback(
+    (updates: Array<{ elementId: string; x: number; y: number }>) => {
+      if (!updates.length) return;
+      const updateMap = new Map(updates.map((u) => [u.elementId, u]));
+      setElements((prev) =>
+        prev.map((el) => {
+          const upd = updateMap.get(el.elementId);
+          return upd ? { ...el, x: upd.x, y: upd.y } : el;
+        }),
+      );
+      setHasUnsavedChanges(true);
+      setIsValidated(false);
+    },
+    [],
   );
 
   // Remove element from canvas
@@ -823,14 +971,19 @@ export const ParkingLayoutDesignerPage: React.FC = () => {
     const offsetX = 30;
     const offsetY = 30;
     let newX = Math.min(canvasConfig.width - clipboardElement.width, clipboardElement.x + offsetX);
-    let newY = Math.min(canvasConfig.height - clipboardElement.height, clipboardElement.y + offsetY);
+    let newY = Math.min(
+      canvasConfig.height - clipboardElement.height,
+      clipboardElement.y + offsetY,
+    );
     newX = Math.max(10, newX);
     newY = Math.max(10, newY);
 
     if (clipboardElement.elementType === 'ParkingSlot') {
       // Slot integrity: assign next available unplaced slot
       if (unplacedSlots.length === 0) {
-        toast.warning('All official parking slots for this floor are already placed on the canvas.');
+        toast.warning(
+          'All official parking slots for this floor are already placed on the canvas.',
+        );
         return;
       }
 
@@ -840,8 +993,12 @@ export const ParkingLayoutDesignerPage: React.FC = () => {
         elementId: `PARKINGSLOT-${Date.now().toString(36).slice(-4)}-${Math.floor(Math.random() * 90 + 10)}`,
         slotId: nextSlot._id,
         slotNumber: nextSlot.slotNumber,
-        zoneCode: typeof nextSlot.zoneId === 'object' && nextSlot.zoneId ? nextSlot.zoneId.zoneCode : 'A',
-        zoneId: typeof nextSlot.zoneId === 'object' && nextSlot.zoneId ? nextSlot.zoneId._id : nextSlot.zoneId,
+        zoneCode:
+          typeof nextSlot.zoneId === 'object' && nextSlot.zoneId ? nextSlot.zoneId.zoneCode : 'A',
+        zoneId:
+          typeof nextSlot.zoneId === 'object' && nextSlot.zoneId
+            ? nextSlot.zoneId._id
+            : nextSlot.zoneId,
         x: newX,
         y: newY,
       };
@@ -903,7 +1060,9 @@ export const ParkingLayoutDesignerPage: React.FC = () => {
 
       if (target.elementType === 'ParkingSlot') {
         if (unplacedSlots.length === 0) {
-          toast.warning('All official parking slots for this floor are already placed on the canvas.');
+          toast.warning(
+            'All official parking slots for this floor are already placed on the canvas.',
+          );
           return;
         }
         const nextSlot = unplacedSlots[0];
@@ -912,8 +1071,12 @@ export const ParkingLayoutDesignerPage: React.FC = () => {
           elementId: `PARKINGSLOT-${Date.now().toString(36).slice(-4)}-${Math.floor(Math.random() * 90 + 10)}`,
           slotId: nextSlot._id,
           slotNumber: nextSlot.slotNumber,
-          zoneCode: typeof nextSlot.zoneId === 'object' && nextSlot.zoneId ? nextSlot.zoneId.zoneCode : 'A',
-          zoneId: typeof nextSlot.zoneId === 'object' && nextSlot.zoneId ? nextSlot.zoneId._id : nextSlot.zoneId,
+          zoneCode:
+            typeof nextSlot.zoneId === 'object' && nextSlot.zoneId ? nextSlot.zoneId.zoneCode : 'A',
+          zoneId:
+            typeof nextSlot.zoneId === 'object' && nextSlot.zoneId
+              ? nextSlot.zoneId._id
+              : nextSlot.zoneId,
           x: newX,
           y: newY,
         };
@@ -1050,15 +1213,17 @@ export const ParkingLayoutDesignerPage: React.FC = () => {
         setActiveTool((prev) => (prev === 'measure' ? 'select' : 'measure'));
       }
 
-      // Arrow keys (all 4) -> Move selected prop smoothly by 0.1px on each press (Shift+Arrow for 1px)
+      // Arrow keys (all 4) -> Move selected element(s) smoothly
+      // Multi-select: 1px per press (Shift+Arrow for 10px); Single-select: 0.1px (Shift+Arrow for 1px)
       // Clamped strictly within canvas and inside the facility boundary walls
       if (
         ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key) &&
-        selectedElementId &&
+        (multiSelectedIds.length > 0 || selectedElementId) &&
         mode === 'edit'
       ) {
         e.preventDefault();
-        const step = e.shiftKey ? 1 : 0.1;
+        const isMulti = multiSelectedIds.length > 1;
+        const step = isMulti ? (e.shiftKey ? 10 : 1) : e.shiftKey ? 1 : 0.1;
         let dx = 0;
         let dy = 0;
         if (e.key === 'ArrowLeft') dx = -step;
@@ -1066,9 +1231,17 @@ export const ParkingLayoutDesignerPage: React.FC = () => {
         if (e.key === 'ArrowUp') dy = -step;
         if (e.key === 'ArrowDown') dy = step;
 
+        const targetIds = new Set(
+          multiSelectedIds.length > 0
+            ? multiSelectedIds
+            : selectedElementId
+              ? [selectedElementId]
+              : [],
+        );
+
         setElements((prev) =>
           prev.map((el) => {
-            if (el.elementId !== selectedElementId) return el;
+            if (!targetIds.has(el.elementId)) return el;
             const rawX = Math.round((el.x + dx) * 10) / 10;
             const rawY = Math.round((el.y + dy) * 10) / 10;
             const isGate = el.elementType === 'Entrance' || el.elementType === 'Exit';
@@ -1094,10 +1267,15 @@ export const ParkingLayoutDesignerPage: React.FC = () => {
         setIsValidated(false);
       }
 
-      // Delete or Backspace -> Remove selected element
-      if ((e.key === 'Delete' || e.key === 'Backspace') && selectedElementId && mode === 'edit') {
-        e.preventDefault();
-        handleRemoveElement(selectedElementId);
+      // Delete or Backspace -> Remove selected element(s)
+      if ((e.key === 'Delete' || e.key === 'Backspace') && mode === 'edit') {
+        if (multiSelectedIds.length > 0) {
+          e.preventDefault();
+          handleBulkRemoveElements(multiSelectedIds);
+        } else if (selectedElementId) {
+          e.preventDefault();
+          handleRemoveElement(selectedElementId);
+        }
       }
     };
 
@@ -1105,6 +1283,7 @@ export const ParkingLayoutDesignerPage: React.FC = () => {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [
     selectedElementId,
+    multiSelectedIds,
     clipboardElement,
     mode,
     elements,
@@ -1114,6 +1293,7 @@ export const ParkingLayoutDesignerPage: React.FC = () => {
     handleCopyElement,
     handlePasteElement,
     handleRemoveElement,
+    handleBulkRemoveElements,
     handleUndo,
     handleRedo,
   ]);
@@ -1143,13 +1323,16 @@ export const ParkingLayoutDesignerPage: React.FC = () => {
   };
 
   // Update element dimensions (from on-canvas resize handle)
-  const handleUpdateElementDimensions = useCallback((elementId: string, width: number, height: number) => {
-    setElements((prev) =>
-      prev.map((el) => (el.elementId === elementId ? { ...el, width, height } : el)),
-    );
-    setHasUnsavedChanges(true);
-    setIsValidated(false);
-  }, []);
+  const handleUpdateElementDimensions = useCallback(
+    (elementId: string, width: number, height: number) => {
+      setElements((prev) =>
+        prev.map((el) => (el.elementId === elementId ? { ...el, width, height } : el)),
+      );
+      setHasUnsavedChanges(true);
+      setIsValidated(false);
+    },
+    [],
+  );
 
   // Update element position and dimensions atomically during stretching/resizing
   const handleUpdateElementGeometry = useCallback(
@@ -1185,39 +1368,42 @@ export const ParkingLayoutDesignerPage: React.FC = () => {
   );
 
   // Update canvas config (from stretchable crop handles or locker inputs, allowed on Ground Floor only)
-  const handleUpdateCanvasConfig = useCallback((cfg: Partial<LayoutCanvasConfig>) => {
-    if (!isGroundFloor) {
-      toast.info('Facility boundary (width & height) can only be changed from Ground Floor.');
-      return;
-    }
-    setCanvasConfig((prev) => {
-      const updated = { ...prev, ...cfg };
-      masterFacilityBoundaryRef.current = {
-        width: updated.width,
-        height: updated.height,
-      };
-      if (parkingLotId) {
-        try {
-          localStorage.setItem(
-            `parkease_facility_boundary_${parkingLotId}`,
-            JSON.stringify({ width: updated.width, height: updated.height }),
-          );
-        } catch {
-          // ignore
-        }
-        // Persist facility boundary immediately to database across all floors
-        void updateFacilityCanvasBoundary(parkingLotId, {
+  const handleUpdateCanvasConfig = useCallback(
+    (cfg: Partial<LayoutCanvasConfig>) => {
+      if (!isGroundFloor) {
+        toast.info('Facility boundary (width & height) can only be changed from Ground Floor.');
+        return;
+      }
+      setCanvasConfig((prev) => {
+        const updated = { ...prev, ...cfg };
+        masterFacilityBoundaryRef.current = {
           width: updated.width,
           height: updated.height,
-        }).catch((err) => {
-          console.warn('Silent canvas boundary backend sync:', err);
-        });
-      }
-      return updated;
-    });
-    setHasUnsavedChanges(true);
-    setIsValidated(false);
-  }, [isGroundFloor, parkingLotId]);
+        };
+        if (parkingLotId) {
+          try {
+            localStorage.setItem(
+              `parkease_facility_boundary_${parkingLotId}`,
+              JSON.stringify({ width: updated.width, height: updated.height }),
+            );
+          } catch {
+            // ignore
+          }
+          // Persist facility boundary immediately to database across all floors
+          void updateFacilityCanvasBoundary(parkingLotId, {
+            width: updated.width,
+            height: updated.height,
+          }).catch((err) => {
+            console.warn('Silent canvas boundary backend sync:', err);
+          });
+        }
+        return updated;
+      });
+      setHasUnsavedChanges(true);
+      setIsValidated(false);
+    },
+    [isGroundFloor, parkingLotId],
+  );
 
   // Rotate element by custom degrees, presets, or delta (keeps visual bounding box inside boundary walls)
   const handleRotateElement = (
@@ -1308,10 +1494,7 @@ export const ParkingLayoutDesignerPage: React.FC = () => {
   };
 
   // Quick Connect / Extend new lane from an existing lane or turn
-  const handleConnectLane = (
-    source: LayoutElementData,
-    connectionType: LaneConnectionType,
-  ) => {
+  const handleConnectLane = (source: LayoutElementData, connectionType: LaneConnectionType) => {
     const isSquareHub =
       source.label?.includes('Square') ||
       source.label?.includes('Connector') ||
@@ -1485,7 +1668,8 @@ export const ParkingLayoutDesignerPage: React.FC = () => {
       case 'ParkingSlot': {
         const slotId = extraData?.slotId;
         const slotNumber = extraData?.slotNumber || 'A01';
-        const zoneCode = extraData?.zoneCode || extraData?.slotNumber?.match(/^([A-Za-z]+)/)?.[1] || 'A';
+        const zoneCode =
+          extraData?.zoneCode || extraData?.slotNumber?.match(/^([A-Za-z]+)/)?.[1] || 'A';
         const zoneName = extraData?.zoneName || `Zone ${zoneCode}`;
         const zoneId = extraData?.zoneId || null;
 
@@ -1523,18 +1707,18 @@ export const ParkingLayoutDesignerPage: React.FC = () => {
         const defaultW = isSquare
           ? propDefaults.squareConnector.width
           : isTJunction
-          ? propDefaults.tJunction.width
-          : isCorner
-          ? propDefaults.cornerTurn.width
-          : propDefaults.straightLane.width;
+            ? propDefaults.tJunction.width
+            : isCorner
+              ? propDefaults.cornerTurn.width
+              : propDefaults.straightLane.width;
 
         const defaultH = isSquare
           ? propDefaults.squareConnector.height
           : isTJunction
-          ? propDefaults.tJunction.height
-          : isCorner
-          ? propDefaults.cornerTurn.height
-          : propDefaults.straightLane.height;
+            ? propDefaults.tJunction.height
+            : isCorner
+              ? propDefaults.cornerTurn.height
+              : propDefaults.straightLane.height;
 
         newElement = {
           elementId: uniqueId,
@@ -1775,6 +1959,252 @@ export const ParkingLayoutDesignerPage: React.FC = () => {
     toast.success(`Placed ${newElement.label || newElement.elementType} on canvas.`);
   };
 
+  // Auto Keeper: automatically arrange slots, driving aisles, gates & lane pointers
+  const handleAutoKeeper = useCallback(
+    ({
+      includeLanesAndGates,
+      resetExisting,
+    }: {
+      includeLanesAndGates: boolean;
+      resetExisting: boolean;
+    }) => {
+      const existingPlacedSlots = elements.filter((el) => el.elementType === 'ParkingSlot');
+      const slotsToPlace: Array<{
+        slotId?: string;
+        slotNumber: string;
+        zoneCode: string;
+        zoneName: string;
+        zoneId?: string | null;
+      }> = [];
+
+      if (resetExisting) {
+        for (const el of existingPlacedSlots) {
+          slotsToPlace.push({
+            slotId: el.slotId || undefined,
+            slotNumber: el.slotNumber || 'A01',
+            zoneCode: el.zoneCode || el.slotNumber?.match(/^([A-Za-z]+)/)?.[1] || 'A',
+            zoneName: el.zoneName || 'Zone A',
+            zoneId: el.zoneId || null,
+          });
+        }
+      }
+
+      for (const slot of unplacedSlots) {
+        const zoneObj =
+          typeof slot.zoneId === 'object' && slot.zoneId ? (slot.zoneId as any) : null;
+        const matchedZone = currentFloor?.zones?.find(
+          (z) => z._id === (zoneObj?._id || slot.zoneId),
+        );
+        const zoneCode =
+          zoneObj?.zoneCode ||
+          matchedZone?.zoneCode ||
+          slot.slotNumber?.match(/^([A-Za-z]+)/)?.[1] ||
+          'A';
+        const zoneName = zoneObj?.zoneName || matchedZone?.zoneName || `Zone ${zoneCode}`;
+        slotsToPlace.push({
+          slotId: slot._id,
+          slotNumber: slot.slotNumber || 'A01',
+          zoneCode: String(zoneCode).toUpperCase(),
+          zoneName,
+          zoneId: zoneObj?._id || (typeof slot.zoneId === 'string' ? slot.zoneId : null),
+        });
+      }
+
+      if (slotsToPlace.length === 0) {
+        toast.info('All slots are already placed on this floor.');
+        return;
+      }
+
+      // Sort naturally by zoneCode then slotNumber
+      slotsToPlace.sort((a, b) =>
+        a.zoneCode !== b.zoneCode
+          ? a.zoneCode.localeCompare(b.zoneCode)
+          : a.slotNumber.localeCompare(b.slotNumber, undefined, { numeric: true }),
+      );
+
+      const slotW = propDefaults.parkingSlot.width || 60;
+      const slotH = propDefaults.parkingSlot.height || 100;
+      const laneH = Math.max(56, propDefaults.straightLane.height || 64);
+      const slotGap = 12;
+      const rowPairGap = 24;
+      const marginX = 80;
+      const startYBase = resetExisting
+        ? 80
+        : elements.reduce((maxY, el) => Math.max(maxY, (el.y || 0) + (el.height || 0)), 50) + 40;
+
+      const usableW = Math.max(slotW * 2, (canvasConfig.width || 1600) - marginX * 2);
+      const perRow = Math.max(1, Math.floor((usableW + slotGap) / (slotW + slotGap)));
+
+      const baseElements: LayoutElementData[] = resetExisting
+        ? elements.filter(
+            (el) => el.elementType !== 'ParkingSlot' && el.elementType !== 'DrivingLane',
+          )
+        : [...elements];
+
+      const generated: LayoutElementData[] = [];
+      const ts = Date.now().toString(36).slice(-4);
+      let curY = startYBase;
+      let idx = 0;
+      let pairIdx = 0;
+
+      while (idx < slotsToPlace.length) {
+        const topRow = slotsToPlace.slice(idx, idx + perRow);
+        idx += topRow.length;
+        const bottomRow = slotsToPlace.slice(idx, idx + perRow);
+        idx += bottomRow.length;
+
+        const rowCols = Math.max(topRow.length, bottomRow.length);
+        const rowSpanW = rowCols * slotW + Math.max(0, rowCols - 1) * slotGap;
+        const laneY = curY + slotH + 10;
+        const laneId = `DRIVINGLANE-AK-${ts}-${pairIdx}`;
+
+        if (includeLanesAndGates) {
+          generated.push({
+            elementId: laneId,
+            elementType: 'DrivingLane',
+            label: `Aisle ${pairIdx + 1}`,
+            x: marginX - 10,
+            y: laneY,
+            width: Math.max(160, rowSpanW + 20),
+            height: laneH,
+            rotation: 0,
+            zIndex: 1,
+          });
+        }
+
+        topRow.forEach((s, col) => {
+          const sx = marginX + col * (slotW + slotGap);
+          generated.push({
+            elementId: `PARKINGSLOT-AK-${ts}-${pairIdx}-T${col}`,
+            elementType: 'ParkingSlot',
+            slotId: s.slotId,
+            slotNumber: s.slotNumber,
+            zoneCode: s.zoneCode,
+            zoneName: s.zoneName,
+            zoneId: s.zoneId,
+            x: sx,
+            y: curY,
+            width: slotW,
+            height: slotH,
+            rotation: 0,
+            zIndex: 2,
+            ...(includeLanesAndGates
+              ? {
+                  connectedLaneIds: [laneId],
+                  navPointers: [
+                    {
+                      id: `ptr-${ts}-${pairIdx}-T${col}`,
+                      targetLaneId: laneId,
+                      curbX: sx + slotW / 2,
+                      curbY: curY + slotH,
+                    },
+                  ],
+                }
+              : {}),
+          });
+        });
+
+        const bottomY = includeLanesAndGates ? laneY + laneH + 10 : curY + slotH + 16;
+        bottomRow.forEach((s, col) => {
+          const sx = marginX + col * (slotW + slotGap);
+          generated.push({
+            elementId: `PARKINGSLOT-AK-${ts}-${pairIdx}-B${col}`,
+            elementType: 'ParkingSlot',
+            slotId: s.slotId,
+            slotNumber: s.slotNumber,
+            zoneCode: s.zoneCode,
+            zoneName: s.zoneName,
+            zoneId: s.zoneId,
+            x: sx,
+            y: bottomY,
+            width: slotW,
+            height: slotH,
+            rotation: 0,
+            zIndex: 2,
+            ...(includeLanesAndGates
+              ? {
+                  connectedLaneIds: [laneId],
+                  navPointers: [
+                    {
+                      id: `ptr-${ts}-${pairIdx}-B${col}`,
+                      targetLaneId: laneId,
+                      curbX: sx + slotW / 2,
+                      curbY: bottomY,
+                    },
+                  ],
+                }
+              : {}),
+          });
+        });
+
+        curY = bottomRow.length > 0 ? bottomY + slotH + rowPairGap : laneY + laneH + rowPairGap;
+        pairIdx += 1;
+      }
+
+      if (includeLanesAndGates) {
+        const hasEntrance = baseElements.some((el) => el.elementType === 'Entrance');
+        const hasExit = baseElements.some((el) => el.elementType === 'Exit');
+        if (!hasEntrance) {
+          generated.push({
+            elementId: `ENTRANCE-AK-${ts}`,
+            elementType: 'Entrance',
+            label: 'Main Entrance',
+            x: 16,
+            y: startYBase + slotH + 10,
+            width: propDefaults.entranceGate.width || 140,
+            height: propDefaults.entranceGate.height || 50,
+            rotation: 0,
+            zIndex: 3,
+          });
+        }
+        if (!hasExit) {
+          generated.push({
+            elementId: `EXIT-AK-${ts}`,
+            elementType: 'Exit',
+            label: 'Main Exit',
+            x: Math.max(
+              marginX + 200,
+              (canvasConfig.width || 1600) - (propDefaults.exitGate.width || 140) - 16,
+            ),
+            y: Math.max(startYBase + slotH + 10, curY - rowPairGap - slotH - laneH),
+            width: propDefaults.exitGate.width || 140,
+            height: propDefaults.exitGate.height || 50,
+            rotation: 0,
+            zIndex: 3,
+          });
+        }
+      }
+
+      const nextElements = [...baseElements, ...generated];
+      const requiredH = Math.max(canvasConfig.height || 1000, curY + 60);
+      const nextCanvasConfig =
+        requiredH > (canvasConfig.height || 1000) && isGroundFloor
+          ? { ...canvasConfig, height: Math.min(10000, Math.ceil(requiredH / 50) * 50) }
+          : canvasConfig;
+
+      if (nextCanvasConfig !== canvasConfig) {
+        setCanvasConfig(nextCanvasConfig);
+      }
+      setElements(nextElements);
+      setUnplacedSlots([]);
+      recordHistorySnapshot(nextElements, nextCanvasConfig);
+      setHasUnsavedChanges(true);
+      setIsValidated(false);
+      toast.success(
+        `Auto Keeper arranged ${slotsToPlace.length} slot${slotsToPlace.length === 1 ? '' : 's'} cleanly on ${currentFloor?.floorName || 'this floor'}.`,
+      );
+    },
+    [
+      elements,
+      unplacedSlots,
+      currentFloor,
+      propDefaults,
+      canvasConfig,
+      isGroundFloor,
+      recordHistorySnapshot,
+    ],
+  );
+
   // Validate Layout
   const handleValidate = async () => {
     if (!parkingLotId || !currentFloorId) return;
@@ -1847,7 +2277,9 @@ export const ParkingLayoutDesignerPage: React.FC = () => {
         setLayoutStatus('Published');
         setIsPublished(true);
         setPublishModalOpen(false);
-        toast.success('Official 2D layout published! Owner has been notified for inspection and confirmation.');
+        toast.success(
+          'Official 2D layout published! Owner has been notified for inspection and confirmation.',
+        );
       }
     } catch (err: any) {
       console.error('Publish error:', err);
@@ -1878,7 +2310,9 @@ export const ParkingLayoutDesignerPage: React.FC = () => {
         });
       }
     } catch (err: any) {
-      toast.error(err.response?.data?.message || err.message || 'Failed to update overflow capacity.');
+      toast.error(
+        err.response?.data?.message || err.message || 'Failed to update overflow capacity.',
+      );
     } finally {
       setIsUpdatingOverflow(false);
     }
@@ -1917,8 +2351,8 @@ export const ParkingLayoutDesignerPage: React.FC = () => {
     <div
       className={
         isFullscreen
-          ? 'fixed inset-0 z-[100] w-screen h-screen bg-background flex flex-col overflow-hidden m-0 p-0 shadow-2xl'
-          : 'h-full w-full flex flex-col overflow-hidden bg-background'
+          ? 'fixed inset-0 z-[100] w-screen h-screen bg-[#050b18] flex flex-col overflow-hidden m-0 p-0 shadow-2xl'
+          : 'relative z-10 h-full w-full flex flex-col overflow-hidden bg-transparent'
       }
     >
       {/* 1. TOP TOOLBAR */}
@@ -1986,7 +2420,7 @@ export const ParkingLayoutDesignerPage: React.FC = () => {
       />
 
       {/* 2. MAIN WORKSPACE: Element Palette + Interactive Canvas + Property Inspector */}
-      <div className="flex-1 flex overflow-hidden relative">
+      <div className="flex-1 min-h-0 flex gap-3 px-2.5 pt-2.5 pb-3 overflow-hidden relative">
         {/* Left Elements Palette & Unplaced Slots Tray (Hidden in Customer Preview) */}
         {mode === 'edit' && (
           <ElementsPalette
@@ -2056,6 +2490,11 @@ export const ParkingLayoutDesignerPage: React.FC = () => {
           onActionComplete={() => {
             recordHistorySnapshot(elements, canvasConfig);
           }}
+          multiSelectedIds={multiSelectedIds}
+          onMultiSelectElements={setMultiSelectedIds}
+          onBulkRemoveElements={handleBulkRemoveElements}
+          onBulkRotateElements={handleBulkRotateElements}
+          onBulkMoveElements={handleBulkMoveElements}
         />
 
         {/* Right Property Inspector Panel (Hidden in Customer Preview) */}
@@ -2092,12 +2531,18 @@ export const ParkingLayoutDesignerPage: React.FC = () => {
             onUpdateCanvasConfig={handleUpdateCanvasConfig}
             canResizeCanvas={isGroundFloor}
             lanesCount={elements.filter((el) => el.elementType === 'DrivingLane').length}
-            hasCopiedLanes={Boolean(laneNetworkClipboard && laneNetworkClipboard.lanes && laneNetworkClipboard.lanes.length > 0)}
+            hasCopiedLanes={Boolean(
+              laneNetworkClipboard &&
+              laneNetworkClipboard.lanes &&
+              laneNetworkClipboard.lanes.length > 0,
+            )}
             copiedLanesCount={laneNetworkClipboard?.lanes?.length || 0}
             copiedSourceFloorName={laneNetworkClipboard?.sourceFloorName || ''}
             onCopyLaneNetwork={handleCopyLaneNetwork}
             onPasteLaneNetwork={handlePasteLaneNetwork}
             onOpenReplicateLanesModal={() => setReplicateLanesModalOpen(true)}
+            unplacedSlotsCount={unplacedSlots.length}
+            onRunAutoKeeper={handleAutoKeeper}
           />
         )}
       </div>
@@ -2111,7 +2556,8 @@ export const ParkingLayoutDesignerPage: React.FC = () => {
               Structural Validation Incomplete
             </DialogTitle>
             <DialogDescription className="text-xs">
-              The following structural requirements must be addressed before this layout can be published:
+              The following structural requirements must be addressed before this layout can be
+              published:
             </DialogDescription>
           </DialogHeader>
 
@@ -2142,7 +2588,8 @@ export const ParkingLayoutDesignerPage: React.FC = () => {
               Publish Official 2D Parking Layout
             </DialogTitle>
             <DialogDescription className="text-xs">
-              Promote this validated layout to the canonical official version for {currentFloor?.floorName}.
+              Promote this validated layout to the canonical official version for{' '}
+              {currentFloor?.floorName}.
             </DialogDescription>
           </DialogHeader>
 
@@ -2179,7 +2626,10 @@ export const ParkingLayoutDesignerPage: React.FC = () => {
             )}
 
             <div className="p-2.5 rounded bg-amber-500/10 border border-amber-500/30 text-[11px] text-amber-500 font-medium">
-              <strong>NOTICE:</strong> Publishing publishes this 2D layout and immediately notifies the Parking Owner via in-app alerts and email. The parking lot review status will update to <strong>Pending Owner Review</strong> so the owner can inspect the floor plan and confirm approval before facility activation.
+              <strong>NOTICE:</strong> Publishing publishes this 2D layout and immediately notifies
+              the Parking Owner via in-app alerts and email. The parking lot review status will
+              update to <strong>Pending Owner Review</strong> so the owner can inspect the floor
+              plan and confirm approval before facility activation.
             </div>
           </div>
 

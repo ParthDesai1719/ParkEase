@@ -1,8 +1,10 @@
 import * as React from 'react';
 import { cn } from '@/lib/utils';
 
-export interface NumericInputProps
-  extends Omit<React.InputHTMLAttributes<HTMLInputElement>, 'value' | 'onChange' | 'defaultValue'> {
+export interface NumericInputProps extends Omit<
+  React.InputHTMLAttributes<HTMLInputElement>,
+  'value' | 'onChange' | 'defaultValue'
+> {
   value: number | undefined | null;
   onChangeValue: (value: number) => void;
   min?: number;
@@ -42,7 +44,8 @@ export const NumericInput = React.forwardRef<HTMLInputElement, NumericInputProps
     // Sync external value when not focused, or when element selection/prop changes externally
     React.useEffect(() => {
       if (!isFocused) {
-        const nextText = value !== undefined && value !== null && !isNaN(value) ? String(value) : '';
+        const nextText =
+          value !== undefined && value !== null && !isNaN(value) ? String(value) : '';
         setText(nextText);
         lastEmittedValueRef.current = value;
       } else if (value !== undefined && value !== null && value !== lastEmittedValueRef.current) {

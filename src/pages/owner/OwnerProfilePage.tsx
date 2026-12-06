@@ -28,10 +28,7 @@ import {
 } from '@/components/ui/dialog';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useAuthStore } from '@/stores/authStore';
-import {
-  ownerApi,
-  type OwnerRegistrationDocumentsData,
-} from '@/api/owner.api';
+import { ownerApi, type OwnerRegistrationDocumentsData } from '@/api/owner.api';
 import { profileApi } from '@/api/profile.api';
 import { OwnerDocumentImage } from '@/components/common/OwnerDocumentImage';
 import { ProfileAvatarUpload } from '@/components/profile/ProfileAvatarUpload';
@@ -55,7 +52,9 @@ export const OwnerProfilePage: React.FC = () => {
   const [profileData, setProfileData] = useState<ProfileData | null>(null);
   const [isLoadingProfile, setIsLoadingProfile] = useState(true);
 
-  const [registrationDocs, setRegistrationDocs] = useState<OwnerRegistrationDocumentsData | null>(null);
+  const [registrationDocs, setRegistrationDocs] = useState<OwnerRegistrationDocumentsData | null>(
+    null,
+  );
   const [isLoadingDocs, setIsLoadingDocs] = useState(true);
   const [docsError, setDocsError] = useState<string | null>(null);
 
@@ -90,9 +89,7 @@ export const OwnerProfilePage: React.FC = () => {
       setRegistrationDocs(data);
     } catch (err: unknown) {
       setDocsError(
-        err instanceof Error
-          ? err.message
-          : 'Unable to connect to document repository server.',
+        err instanceof Error ? err.message : 'Unable to connect to document repository server.',
       );
     } finally {
       setIsLoadingDocs(false);
@@ -130,9 +127,7 @@ export const OwnerProfilePage: React.FC = () => {
       } catch (err: unknown) {
         if (!active) return;
         setDocError(
-          err instanceof Error
-            ? err.message
-            : 'Failed to stream secure document from repository.',
+          err instanceof Error ? err.message : 'Failed to stream secure document from repository.',
         );
       } finally {
         if (active) setDocLoading(false);
@@ -172,15 +167,14 @@ export const OwnerProfilePage: React.FC = () => {
       await ownerApi.downloadRegistrationDocument(docType, index, fileName);
       toast.success('Document downloaded successfully.');
     } catch (err: unknown) {
-      toast.error(
-        err instanceof Error ? err.message : 'Failed to download document file.',
-      );
+      toast.error(err instanceof Error ? err.message : 'Failed to download document file.');
     }
   };
 
   const profileUser = profileData?.user;
   const activeUser = user ? { ...(profileUser || {}), ...user } : profileUser;
-  const docCount = (registrationDocs?.documents?.length || 0) + (registrationDocs?.photos?.items?.length || 0);
+  const docCount =
+    (registrationDocs?.documents?.length || 0) + (registrationDocs?.photos?.items?.length || 0);
 
   return (
     <div className="mx-auto max-w-6xl w-full px-4 sm:px-6 lg:px-8 py-8 space-y-6 animate-in fade-in-50 duration-300">
@@ -200,7 +194,10 @@ export const OwnerProfilePage: React.FC = () => {
               </Link>
             </Button>
             <span className="text-muted-foreground/40">&bull;</span>
-            <Badge variant="outline" className="border-primary/30 text-primary bg-primary/5 text-xs font-semibold gap-1.5">
+            <Badge
+              variant="outline"
+              className="border-primary/30 text-primary bg-primary/5 text-xs font-semibold gap-1.5"
+            >
               <ShieldCheck className="h-3 w-3" />
               Parking Owner Account
             </Badge>
@@ -209,7 +206,8 @@ export const OwnerProfilePage: React.FC = () => {
             Partner Profile &amp; Enterprise Settings
           </h1>
           <p className="text-xs text-muted-foreground sm:text-sm mt-0.5">
-            Manage your personal profile, verified contact channels, business entity details, and compliance documents.
+            Manage your personal profile, verified contact channels, business entity details, and
+            compliance documents.
           </p>
         </div>
 
@@ -224,7 +222,9 @@ export const OwnerProfilePage: React.FC = () => {
             disabled={isLoadingDocs || isLoadingProfile}
             className="gap-1.5 text-xs cursor-pointer"
           >
-            <RefreshCw className={`h-3.5 w-3.5 ${isLoadingDocs || isLoadingProfile ? 'animate-spin' : ''}`} />
+            <RefreshCw
+              className={`h-3.5 w-3.5 ${isLoadingDocs || isLoadingProfile ? 'animate-spin' : ''}`}
+            />
             Refresh
           </Button>
         </div>
@@ -286,7 +286,9 @@ export const OwnerProfilePage: React.FC = () => {
           ) : docsError ? (
             <Card className="border-destructive/30 bg-destructive/5 p-8 text-center space-y-3">
               <AlertTriangle className="h-8 w-8 text-destructive mx-auto" />
-              <h3 className="text-base font-semibold text-destructive">Failed to load registration documents</h3>
+              <h3 className="text-base font-semibold text-destructive">
+                Failed to load registration documents
+              </h3>
               <p className="text-xs text-muted-foreground max-w-md mx-auto">{docsError}</p>
               <Button variant="outline" size="sm" onClick={() => void loadDocuments()}>
                 Retry Connection
@@ -307,17 +309,22 @@ export const OwnerProfilePage: React.FC = () => {
                           {doc.category === 'identityProof'
                             ? 'Legal Identification'
                             : doc.category === 'businessLicense'
-                            ? 'Commercial License'
-                            : 'Premises Title'}
+                              ? 'Commercial License'
+                              : 'Premises Title'}
                         </span>
-                        <Badge variant="outline" className="text-[10px] font-mono border-emerald-500/30 text-emerald-600 bg-emerald-500/5">
+                        <Badge
+                          variant="outline"
+                          className="text-[10px] font-mono border-emerald-500/30 text-emerald-600 bg-emerald-500/5"
+                        >
                           {doc.verificationStatus}
                         </Badge>
                       </div>
                       <div>
                         <h4 className="text-sm font-semibold text-foreground">{doc.label}</h4>
                         <p className="text-xs text-muted-foreground mt-0.5 truncate">
-                          {doc.maskedIdNumber ? `${doc.governmentIdType || 'ID'}: ${doc.maskedIdNumber}` : doc.fileName}
+                          {doc.maskedIdNumber
+                            ? `${doc.governmentIdType || 'ID'}: ${doc.maskedIdNumber}`
+                            : doc.fileName}
                         </p>
                       </div>
                       <div className="h-40 w-full rounded-md border border-border/60 bg-muted/20 overflow-hidden flex flex-col items-center justify-center p-3 text-center">
@@ -379,10 +386,7 @@ export const OwnerProfilePage: React.FC = () => {
                           className="group relative rounded-lg border border-border overflow-hidden bg-muted/20 flex flex-col"
                         >
                           <div className="h-32 w-full flex items-center justify-center overflow-hidden">
-                            <OwnerDocumentImage
-                              index={img.index}
-                              alt={`Photo ${idx + 1}`}
-                            />
+                            <OwnerDocumentImage index={img.index} alt={`Photo ${idx + 1}`} />
                           </div>
                           <div className="p-2 bg-background/90 border-t border-border flex items-center justify-between">
                             <span className="text-[10px] text-muted-foreground font-mono">
@@ -410,7 +414,9 @@ export const OwnerProfilePage: React.FC = () => {
                                 variant="ghost"
                                 size="sm"
                                 className="h-6 w-6 p-0"
-                                onClick={() => handleDownload('parkingImage', img.index, img.fileName)}
+                                onClick={() =>
+                                  handleDownload('parkingImage', img.index, img.fileName)
+                                }
                               >
                                 <Download className="h-3 w-3" />
                               </Button>
@@ -527,7 +533,9 @@ export const OwnerProfilePage: React.FC = () => {
             {docLoading ? (
               <div className="text-center space-y-2">
                 <RefreshCw className="h-6 w-6 animate-spin text-primary mx-auto" />
-                <p className="text-xs text-muted-foreground">Streaming verified document from storage...</p>
+                <p className="text-xs text-muted-foreground">
+                  Streaming verified document from storage...
+                </p>
               </div>
             ) : docError ? (
               <div className="p-6 text-center space-y-2 border border-destructive/30 bg-destructive/5 rounded-lg max-w-md">
@@ -538,7 +546,8 @@ export const OwnerProfilePage: React.FC = () => {
                 </p>
               </div>
             ) : docBlobUrl ? (
-              docMimeType?.includes('pdf') || inspectingDoc?.fileName?.toLowerCase().endsWith('.pdf') ? (
+              docMimeType?.includes('pdf') ||
+              inspectingDoc?.fileName?.toLowerCase().endsWith('.pdf') ? (
                 <iframe
                   src={docBlobUrl}
                   title="PDF Preview"

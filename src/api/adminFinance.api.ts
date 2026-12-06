@@ -78,7 +78,13 @@ export interface AdminPaymentListItem {
   paymentTypeCode: 'BOOKING' | 'EXTENSION' | 'OVERSTAY' | 'OWNER_REGISTRATION';
   paymentMethod: 'RAZORPAY' | 'CASH';
   paymentStatus: 'PENDING' | 'SUCCESSFUL' | 'FAILED' | 'REFUNDED' | 'CASH_REVERSAL_PENDING';
-  refundWorkflowState?: 'Refund Pending' | 'Refund Processing' | 'Refund Completed' | 'Refund Failed' | null | undefined;
+  refundWorkflowState?:
+    | 'Refund Pending'
+    | 'Refund Processing'
+    | 'Refund Completed'
+    | 'Refund Failed'
+    | null
+    | undefined;
   amount: number;
   platformBookingFee: number;
   additionalCharges: number;
@@ -86,36 +92,51 @@ export interface AdminPaymentListItem {
   refundsCount: number;
   paymentDate?: string | null | undefined;
   createdAt: string;
-  customer?: {
-    _id: string;
-    fullName: string;
-    email: string;
-    mobileNumber?: string | undefined;
-  } | null | undefined;
-  owner?: {
-    _id: string;
-    fullName: string;
-    email: string;
-    mobileNumber?: string | undefined;
-  } | null | undefined;
-  parkingLot?: {
-    _id: string;
-    parkingName: string;
-    address?: string | undefined;
-    city?: string | undefined;
-  } | null | undefined;
-  booking?: {
-    _id: string;
-    bookingReference: string;
-    bookingStatus: string;
-    vehiclePlate?: string | undefined;
-  } | null | undefined;
-  ownerApplication?: {
-    _id: string;
-    applicationReference: string;
-    businessName: string;
-    businessType?: string | undefined;
-  } | null | undefined;
+  customer?:
+    | {
+        _id: string;
+        fullName: string;
+        email: string;
+        mobileNumber?: string | undefined;
+      }
+    | null
+    | undefined;
+  owner?:
+    | {
+        _id: string;
+        fullName: string;
+        email: string;
+        mobileNumber?: string | undefined;
+      }
+    | null
+    | undefined;
+  parkingLot?:
+    | {
+        _id: string;
+        parkingName: string;
+        address?: string | undefined;
+        city?: string | undefined;
+      }
+    | null
+    | undefined;
+  booking?:
+    | {
+        _id: string;
+        bookingReference: string;
+        bookingStatus: string;
+        vehiclePlate?: string | undefined;
+      }
+    | null
+    | undefined;
+  ownerApplication?:
+    | {
+        _id: string;
+        applicationReference: string;
+        businessName: string;
+        businessType?: string | undefined;
+      }
+    | null
+    | undefined;
 }
 
 export interface AdminPaymentDetailData extends AdminPaymentListItem {
@@ -130,37 +151,51 @@ export interface AdminPaymentDetailData extends AdminPaymentListItem {
     refundTransactionId?: string | null | undefined;
     initiatedAt: string;
     completedAt?: string | null | undefined;
-    initiatedBy?: {
-      _id: string;
-      fullName: string;
-      email: string;
-    } | null | undefined;
+    initiatedBy?:
+      | {
+          _id: string;
+          fullName: string;
+          email: string;
+        }
+      | null
+      | undefined;
     remarks?: string | null | undefined;
   }>;
-  bookingDetails?: {
-    bookingReference: string;
-    bookingStatus: string;
-    scheduledEntryTime: string;
-    scheduledExitTime: string;
-    actualEntryTime?: string | null | undefined;
-    actualExitTime?: string | null | undefined;
-    vehicle?: {
-      plateNumber: string;
-      model?: string | undefined;
-      vehicleType?: string | undefined;
-    } | null | undefined;
-    parkingSlot?: {
-      slotNumber: string;
-      slotLabel?: string | undefined;
-    } | null | undefined;
-  } | null | undefined;
-  bookingTimeline?: Array<{
-    eventCode: string;
-    eventType: string;
-    eventDescription: string;
-    eventTime: string;
-    eventSource: string;
-  }> | undefined;
+  bookingDetails?:
+    | {
+        bookingReference: string;
+        bookingStatus: string;
+        scheduledEntryTime: string;
+        scheduledExitTime: string;
+        actualEntryTime?: string | null | undefined;
+        actualExitTime?: string | null | undefined;
+        vehicle?:
+          | {
+              plateNumber: string;
+              model?: string | undefined;
+              vehicleType?: string | undefined;
+            }
+          | null
+          | undefined;
+        parkingSlot?:
+          | {
+              slotNumber: string;
+              slotLabel?: string | undefined;
+            }
+          | null
+          | undefined;
+      }
+    | null
+    | undefined;
+  bookingTimeline?:
+    | Array<{
+        eventCode: string;
+        eventType: string;
+        eventDescription: string;
+        eventTime: string;
+        eventSource: string;
+      }>
+    | undefined;
 }
 
 export interface FinanceFilterOptions {
@@ -187,7 +222,10 @@ export const adminFinanceApi = {
 
   getPayments: async (
     params?: AdminPaymentQueryParams,
-  ): Promise<{ payments: AdminPaymentListItem[]; pagination: { page: number; limit: number; total: number; totalPages: number } }> => {
+  ): Promise<{
+    payments: AdminPaymentListItem[];
+    pagination: { page: number; limit: number; total: number; totalPages: number };
+  }> => {
     const response = await apiClient.get<{
       success: boolean;
       data: AdminPaymentListItem[];

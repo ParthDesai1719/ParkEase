@@ -77,7 +77,9 @@ export function queueWelcomeGreeting(fullName: string, isFirstTime: boolean = fa
  * 4. General English female voices
  * 5. Default English system voice
  */
-function findNaturalIndianEnglishFemaleVoice(voices: SpeechSynthesisVoice[]): SpeechSynthesisVoice | null {
+function findNaturalIndianEnglishFemaleVoice(
+  voices: SpeechSynthesisVoice[],
+): SpeechSynthesisVoice | null {
   if (!voices || voices.length === 0) return null;
 
   // Filter voices by Indian English first
@@ -170,45 +172,44 @@ export function speakGreeting(text: string): boolean {
     // Cancel any previous in-flight utterance to prevent audio overlap
     window.speechSynthesis.cancel();
 
-    const utterance = new SpeechSynthesisUtterance(text);
-    utterance.rate = 0.95; // Moderate, clear conversational tempo
-    utterance.pitch = 1.0;  // Medium, warm, pleasant adult pitch (avoids childish/robotic extremes)
-    utterance.volume = 1.0;
+    const dispatchUtterance = (availableVoices: SpeechSynthesisVoice[]) => {
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.rate = 0.95;
+      utterance.pitch = 1.0;
+      utterance.volume = 1.0;
 
-    const voices = window.speechSynthesis.getVoices();
-    const voice = findNaturalIndianEnglishFemaleVoice(voices);
+      const voice = findNaturalIndianEnglishFemaleVoice(availableVoices);
+      if (voice) {
+        utterance.voice = voice;
+        utterance.lang = voice.lang || 'en-IN';
+      } else {
+        utterance.lang = 'en-IN';
+      }
 
-    if (voice) {
-      utterance.voice = voice;
-      utterance.lang = voice.lang || 'en-IN';
-    } else {
-      utterance.lang = 'en-IN';
-    }
+      utterance.onerror = (e) => {
+        console.warn('[ParkEase Voice Greeting] Speech playback warning:', e.error);
+      };
 
-    // Graceful error handler to prevent runtime disruption
-    utterance.onerror = (e) => {
-      console.warn('[ParkEase Voice Greeting] Speech playback warning:', e.error);
+      window.speechSynthesis.speak(utterance);
     };
 
-    // If voices haven't loaded yet asynchronously, bind voiceschanged once
-    if (!voices || voices.length === 0) {
-      const handleVoices = () => {
-        try {
-          const loadedVoices = window.speechSynthesis.getVoices();
-          const loadedVoice = findNaturalIndianEnglishFemaleVoice(loadedVoices);
-          if (loadedVoice) {
-            utterance.voice = loadedVoice;
-            utterance.lang = loadedVoice.lang || 'en-IN';
-          }
-        } catch {
-          // Non-blocking
-        }
-        window.speechSynthesis.removeEventListener('voiceschanged', handleVoices);
-      };
-      window.speechSynthesis.addEventListener('voiceschanged', handleVoices, { once: true });
+    const voices = window.speechSynthesis.getVoices();
+    if (voices && voices.length > 0) {
+      dispatchUtterance(voices);
+      return true;
     }
 
-    window.speechSynthesis.speak(utterance);
+    // Wait for voiceschanged (with a short fallback) so all roles consistently get the same voice
+    let spoken = false;
+    const speakOnce = () => {
+      if (spoken) return;
+      spoken = true;
+      window.speechSynthesis.removeEventListener('voiceschanged', speakOnce);
+      dispatchUtterance(window.speechSynthesis.getVoices());
+    };
+
+    window.speechSynthesis.addEventListener('voiceschanged', speakOnce, { once: true });
+    setTimeout(speakOnce, 350);
     return true;
   } catch (err) {
     console.warn('[ParkEase Voice Greeting] Speech playback bypassed:', err);

@@ -29,17 +29,49 @@ async function runTests() {
 
   try {
     // 1. Setup mock/test roles
-    let ownerRole = await RoleModel.findOne({ roleCode: 'OWNER' }) || await RoleModel.findOne({ roleName: /owner/i });
-    if (!ownerRole) ownerRole = await RoleModel.create({ roleName: 'Owner', roleCode: 'OWNER', description: 'Parking Owner', dashboardRoute: '/owner/dashboard' });
+    let ownerRole =
+      (await RoleModel.findOne({ roleCode: 'OWNER' })) ||
+      (await RoleModel.findOne({ roleName: /owner/i }));
+    if (!ownerRole)
+      ownerRole = await RoleModel.create({
+        roleName: 'Owner',
+        roleCode: 'OWNER',
+        description: 'Parking Owner',
+        dashboardRoute: '/owner/dashboard',
+      });
 
-    let securityRole = await RoleModel.findOne({ roleCode: 'SECURITY' }) || await RoleModel.findOne({ roleName: /security/i });
-    if (!securityRole) securityRole = await RoleModel.create({ roleName: 'Security', roleCode: 'SECURITY', description: 'Security Staff', dashboardRoute: '/security/dashboard' });
+    let securityRole =
+      (await RoleModel.findOne({ roleCode: 'SECURITY' })) ||
+      (await RoleModel.findOne({ roleName: /security/i }));
+    if (!securityRole)
+      securityRole = await RoleModel.create({
+        roleName: 'Security',
+        roleCode: 'SECURITY',
+        description: 'Security Staff',
+        dashboardRoute: '/security/dashboard',
+      });
 
-    let customerRole = await RoleModel.findOne({ roleCode: 'CUSTOMER' }) || await RoleModel.findOne({ roleName: /customer/i });
-    if (!customerRole) customerRole = await RoleModel.create({ roleName: 'Customer', roleCode: 'CUSTOMER', description: 'Customer', dashboardRoute: '/customer/dashboard' });
+    let customerRole =
+      (await RoleModel.findOne({ roleCode: 'CUSTOMER' })) ||
+      (await RoleModel.findOne({ roleName: /customer/i }));
+    if (!customerRole)
+      customerRole = await RoleModel.create({
+        roleName: 'Customer',
+        roleCode: 'CUSTOMER',
+        description: 'Customer',
+        dashboardRoute: '/customer/dashboard',
+      });
 
-    let adminRole = await RoleModel.findOne({ roleCode: 'ADMIN' }) || await RoleModel.findOne({ roleName: /admin/i });
-    if (!adminRole) adminRole = await RoleModel.create({ roleName: 'Admin', roleCode: 'ADMIN', description: 'Administrator', dashboardRoute: '/admin/dashboard' });
+    let adminRole =
+      (await RoleModel.findOne({ roleCode: 'ADMIN' })) ||
+      (await RoleModel.findOne({ roleName: /admin/i }));
+    if (!adminRole)
+      adminRole = await RoleModel.create({
+        roleName: 'Admin',
+        roleCode: 'ADMIN',
+        description: 'Administrator',
+        dashboardRoute: '/admin/dashboard',
+      });
 
     const testSuffix = Date.now().toString().slice(-6);
 
@@ -210,7 +242,13 @@ async function runTests() {
           height: 140,
         },
       ],
-      canvasConfig: { width: 1200, height: 800, gridSize: 20, snapToGrid: true, backgroundColor: '#0f172a' },
+      canvasConfig: {
+        width: 1200,
+        height: 800,
+        gridSize: 20,
+        snapToGrid: true,
+        backgroundColor: '#0f172a',
+      },
       createdBy: admin._id,
       lastModifiedBy: admin._id,
     });
@@ -229,7 +267,7 @@ async function runTests() {
     // Create a customer vehicle
     const vehicle = await VehicleModel.create({
       customerId: customer._id,
-      vehicleNumber: `HR26AB${(1000 + Math.floor(Math.random() * 8999))}`,
+      vehicleNumber: `HR26AB${1000 + Math.floor(Math.random() * 8999)}`,
       vehicleType: 'Car',
       vehicleBrand: 'Honda',
       vehicleModel: 'City',
@@ -257,7 +295,9 @@ async function runTests() {
       totalAmount: 100,
     });
 
-    console.log('✓ Initialized mock environment with Owner, Security, Customer, Facility, and Layout.\n');
+    console.log(
+      '✓ Initialized mock environment with Owner, Security, Customer, Facility, and Layout.\n',
+    );
 
     // ==========================================
     // TEST 1: FEATURE 1 — OWNER EMAIL CENTER
@@ -271,12 +311,24 @@ async function runTests() {
       ownerUserId: owner._id.toString(),
       category: 'SECURITY_STAFF',
     });
-    console.log(`Owner recipients: ${customerRecipients.recipients.length} customers, ${staffRecipients.recipients.length} staff`);
-    if (customerRecipients.recipients.length !== 1 || customerRecipients.recipients[0].email !== customer.email) {
-      throw new Error(`Owner recipients failed: Expected customer ${customer.email}, got: ${JSON.stringify(customerRecipients.recipients)}`);
+    console.log(
+      `Owner recipients: ${customerRecipients.recipients.length} customers, ${staffRecipients.recipients.length} staff`,
+    );
+    if (
+      customerRecipients.recipients.length !== 1 ||
+      customerRecipients.recipients[0].email !== customer.email
+    ) {
+      throw new Error(
+        `Owner recipients failed: Expected customer ${customer.email}, got: ${JSON.stringify(customerRecipients.recipients)}`,
+      );
     }
-    if (staffRecipients.recipients.length !== 1 || staffRecipients.recipients[0].email !== securityStaff.email) {
-      throw new Error(`Owner recipients failed: Expected staff ${securityStaff.email}, got: ${JSON.stringify(staffRecipients.recipients)}`);
+    if (
+      staffRecipients.recipients.length !== 1 ||
+      staffRecipients.recipients[0].email !== securityStaff.email
+    ) {
+      throw new Error(
+        `Owner recipients failed: Expected staff ${securityStaff.email}, got: ${JSON.stringify(staffRecipients.recipients)}`,
+      );
     }
     console.log('✓ Owner recipient scoping strictly verified.');
 
@@ -312,7 +364,9 @@ async function runTests() {
         content: 'Please ensure gate barrier is functioning smoothly.',
       },
     });
-    console.log(`✓ Owner email sent successfully (Dispatched: ${sendResult.sentCount}, Ref: ${sendResult.emailReference})`);
+    console.log(
+      `✓ Owner email sent successfully (Dispatched: ${sendResult.sentCount}, Ref: ${sendResult.emailReference})`,
+    );
 
     const ownerLog = await EmailLogModel.findOne({ emailReference: sendResult.emailReference });
     if (!ownerLog || ownerLog.source !== 'Owner') {
@@ -324,14 +378,20 @@ async function runTests() {
     // TEST 2: FEATURE 2 — SECURITY EMAILER
     // ==========================================
     console.log('\n--- TEST 2: SECURITY EMAILER ---');
-    const assignedOwners = await securityEmailerService.getAssignedOwners(securityStaff._id.toString());
+    const assignedOwners = await securityEmailerService.getAssignedOwners(
+      securityStaff._id.toString(),
+    );
     if (assignedOwners.length === 0) {
       throw new Error('Security Emailer did not find any assigned owners!');
     }
     const assignedOwnerInfo = assignedOwners[0];
-    console.log(`Security assigned owner: ${assignedOwnerInfo.ownerName} (${assignedOwnerInfo.ownerEmail}) for facility: ${assignedOwnerInfo.parkingLotName}`);
+    console.log(
+      `Security assigned owner: ${assignedOwnerInfo.ownerName} (${assignedOwnerInfo.ownerEmail}) for facility: ${assignedOwnerInfo.parkingLotName}`,
+    );
     if (assignedOwnerInfo.ownerEmail !== owner.email) {
-      throw new Error(`Security Emailer did not resolve assigned owner! Expected ${owner.email}, got: ${assignedOwnerInfo.ownerEmail}`);
+      throw new Error(
+        `Security Emailer did not resolve assigned owner! Expected ${owner.email}, got: ${assignedOwnerInfo.ownerEmail}`,
+      );
     }
     console.log('✓ Security assigned owner automatically resolved and verified.');
 
@@ -356,11 +416,15 @@ async function runTests() {
     // TEST 3: FEATURE 3 — SECURITY 2D LIVE VIEWER
     // ==========================================
     console.log('\n--- TEST 3: SECURITY 2D LIVE PARKING VIEWER ---');
-    const facilities = await securityLiveViewerService.getAssignedFacilities(securityStaff._id.toString());
+    const facilities = await securityLiveViewerService.getAssignedFacilities(
+      securityStaff._id.toString(),
+    );
     if (facilities.length === 0 || facilities[0].parkingLotId !== parkingLot._id.toString()) {
       throw new Error('Security Live Viewer failed to retrieve assigned facility!');
     }
-    console.log(`✓ Security assigned facilities: ${facilities.length} facility found (${facilities[0].parkingName})`);
+    console.log(
+      `✓ Security assigned facilities: ${facilities.length} facility found (${facilities[0].parkingName})`,
+    );
 
     // Mark regular slot as occupied with active booking
     const liveBooking = await BookingModel.create({
@@ -392,15 +456,29 @@ async function runTests() {
       parkingLotId: parkingLot._id.toString(),
       floorId: floor._id.toString(),
     });
-    console.log(`✓ Live layout retrieved: ${liveLayout.elements.length} elements, occupied count: ${liveLayout.stats.occupiedSlots}`);
+    console.log(
+      `✓ Live layout retrieved: ${liveLayout.elements.length} elements, occupied count: ${liveLayout.stats.occupiedSlots}`,
+    );
 
-    const occupiedEl: any = liveLayout.elements.find((el: any) => el.slotId === regularSlot._id.toString());
-    if (!occupiedEl || occupiedEl.effectiveStatus !== 'Occupied' || occupiedEl.vehicleNumber !== vehicle.vehicleNumber) {
-      throw new Error(`Live layout bay did not show vehicle registration plate! Found: ${JSON.stringify(occupiedEl)}`);
+    const occupiedEl: any = liveLayout.elements.find(
+      (el: any) => el.slotId === regularSlot._id.toString(),
+    );
+    if (
+      !occupiedEl ||
+      occupiedEl.effectiveStatus !== 'Occupied' ||
+      occupiedEl.vehicleNumber !== vehicle.vehicleNumber
+    ) {
+      throw new Error(
+        `Live layout bay did not show vehicle registration plate! Found: ${JSON.stringify(occupiedEl)}`,
+      );
     }
-    console.log(`✓ Occupied bay A-01 correctly rendered vehicle number: "${occupiedEl.vehicleNumber}" on canvas.`);
+    console.log(
+      `✓ Occupied bay A-01 correctly rendered vehicle number: "${occupiedEl.vehicleNumber}" on canvas.`,
+    );
 
-    const overflowEl: any = liveLayout.elements.find((el: any) => el.slotId === overflowSlot._id.toString());
+    const overflowEl: any = liveLayout.elements.find(
+      (el: any) => el.slotId === overflowSlot._id.toString(),
+    );
     if (!overflowEl || !overflowEl.isOverflow) {
       throw new Error('Overflow bay failed to render isOverflow indicator badge on canvas!');
     }
@@ -412,10 +490,15 @@ async function runTests() {
       parkingLotId: parkingLot._id.toString(),
       slotId: regularSlot._id.toString(),
     });
-    if (!slotDetails.activeBooking || slotDetails.activeBooking.vehicle.vehicleNumber !== vehicle.vehicleNumber) {
+    if (
+      !slotDetails.activeBooking ||
+      slotDetails.activeBooking.vehicle.vehicleNumber !== vehicle.vehicleNumber
+    ) {
       throw new Error('Security slot details modal info failed to return active booking vehicle!');
     }
-    console.log(`✓ Slot details modal retrieved: Customer ${slotDetails.activeBooking.customerName}, Vehicle: ${slotDetails.activeBooking.vehicle.vehicleNumber}`);
+    console.log(
+      `✓ Slot details modal retrieved: Customer ${slotDetails.activeBooking.customerName}, Vehicle: ${slotDetails.activeBooking.vehicle.vehicleNumber}`,
+    );
 
     // 3C. Security slot status update test
     const secUpdateRes = await securityLiveViewerService.updateSlotStatus({
@@ -471,19 +554,37 @@ async function runTests() {
       admin._id.toString(),
     );
     if (updatedOverflow.overflowCapacity !== 3) {
-      throw new Error(`Failed to update overflow capacity! Got: ${updatedOverflow.overflowCapacity}`);
+      throw new Error(
+        `Failed to update overflow capacity! Got: ${updatedOverflow.overflowCapacity}`,
+      );
     }
-    console.log(`✓ Admin updated overflow capacity threshold to: ${updatedOverflow.overflowCapacity}`);
+    console.log(
+      `✓ Admin updated overflow capacity threshold to: ${updatedOverflow.overflowCapacity}`,
+    );
 
     // 4B. Universal vehicle compatibility test
     // Overflow slots accept Car, Bike, SUV, EV
-    const bikeCompatible = (customerBookingService as any).isSlotCompatibleWithVehicle('Car', 'Bike', true);
-    const evCompatible = (customerBookingService as any).isSlotCompatibleWithVehicle('Car', 'EV', true);
-    const suvCompatible = (customerBookingService as any).isSlotCompatibleWithVehicle('Car', 'SUV', true);
+    const bikeCompatible = (customerBookingService as any).isSlotCompatibleWithVehicle(
+      'Car',
+      'Bike',
+      true,
+    );
+    const evCompatible = (customerBookingService as any).isSlotCompatibleWithVehicle(
+      'Car',
+      'EV',
+      true,
+    );
+    const suvCompatible = (customerBookingService as any).isSlotCompatibleWithVehicle(
+      'Car',
+      'SUV',
+      true,
+    );
     if (!bikeCompatible || !evCompatible || !suvCompatible) {
       throw new Error('Universal vehicle compatibility failed for overflow slots!');
     }
-    console.log('✓ Universal vehicle compatibility verified (Bike, EV, SUV all accepted by overflow slot).');
+    console.log(
+      '✓ Universal vehicle compatibility verified (Bike, EV, SUV all accepted by overflow slot).',
+    );
 
     // 4C. Allocation Priority Rule 1: Regular compatible slots first
     // Reset regular slot to Available
@@ -507,9 +608,13 @@ async function runTests() {
       }
     }
     if (!customerOverflowBlocked) {
-      throw new Error('Rule 1 violation: Overflow slot was not blocked for customer online booking!');
+      throw new Error(
+        'Rule 1 violation: Overflow slot was not blocked for customer online booking!',
+      );
     }
-    console.log('✓ Rule 1 verified: Customer online booking for overflow slot strictly blocked with OVERFLOW_SLOT_NOT_BOOKABLE_BY_CUSTOMER.');
+    console.log(
+      '✓ Rule 1 verified: Customer online booking for overflow slot strictly blocked with OVERFLOW_SLOT_NOT_BOOKABLE_BY_CUSTOMER.',
+    );
 
     // 4D. Customer Floor Booking Context: Overflow slots must be frozen (isEligible: false)
     const floorContext = await customerBookingService.getBookingContext({
@@ -519,11 +624,17 @@ async function runTests() {
       scheduledEntryTime: new Date(Date.now() + 10000000).toISOString(),
       scheduledExitTime: new Date(Date.now() + 14000000).toISOString(),
     });
-    const overflowContextSlot = floorContext.activeFloor.slots.find((s) => s._id.toString() === overflowSlot._id.toString());
+    const overflowContextSlot = floorContext.activeFloor.slots.find(
+      (s) => s._id.toString() === overflowSlot._id.toString(),
+    );
     if (!overflowContextSlot || overflowContextSlot.isEligible !== false) {
-      throw new Error('Rule 2 violation: Overflow slot was not marked isEligible: false in customer booking context!');
+      throw new Error(
+        'Rule 2 violation: Overflow slot was not marked isEligible: false in customer booking context!',
+      );
     }
-    console.log(`✓ Rule 2 verified: Customer booking map freezes overflow bays (isEligible: false, reason: "${overflowContextSlot.ineligibilityReason}").`);
+    console.log(
+      `✓ Rule 2 verified: Customer booking map freezes overflow bays (isEligible: false, reason: "${overflowContextSlot.ineligibilityReason}").`,
+    );
 
     // Reserve/Occupy regular slot A-01 for walk-in test
     const targetEntry = new Date(Date.now() + 10000000);
@@ -560,10 +671,15 @@ async function runTests() {
       exitTime: targetExit.toISOString(),
     });
 
-    if (!walkInSlots.recommendedSlot || walkInSlots.recommendedSlot.slotId !== overflowSlot._id.toString()) {
+    if (
+      !walkInSlots.recommendedSlot ||
+      walkInSlots.recommendedSlot.slotId !== overflowSlot._id.toString()
+    ) {
       throw new Error('Security Walk-in recommendation failed to fallback to overflow bay!');
     }
-    console.log(`✓ Security Walk-in recommendation correctly allocated overflow bay: ${walkInSlots.recommendedSlot.slotNumber} when regular bay was occupied.`);
+    console.log(
+      `✓ Security Walk-in recommendation correctly allocated overflow bay: ${walkInSlots.recommendedSlot.slotNumber} when regular bay was occupied.`,
+    );
 
     // 4F. Test Safety Protection: Cannot reduce overflow capacity below active overflow bookings
     // Create booking on overflow slot
@@ -602,7 +718,9 @@ async function runTests() {
     if (!capacityReductionBlocked) {
       throw new Error('Failed to prevent reducing overflow capacity below active bookings count!');
     }
-    console.log('✓ Safety Rule verified: Cannot reduce overflow capacity below active/confirmed bookings on overflow bays.');
+    console.log(
+      '✓ Safety Rule verified: Cannot reduce overflow capacity below active/confirmed bookings on overflow bays.',
+    );
 
     // 4G. Overstay Conflict Reassignment: Regular Slot -> Overflow Slot -> 100% Full Refund
     console.log('\n--- TEST 4G: OVERSTAY CONFLICT REASSIGNMENT PRIORITY & FULL REFUND ---');
@@ -637,10 +755,17 @@ async function runTests() {
       parkingLot._id as mongoose.Types.ObjectId,
       'SIMULATOR',
     );
-    if (!overstayReassignRes.success || overstayReassignRes.booking?.currentSlotId?._id?.toString() !== overflowSlot._id.toString()) {
-      throw new Error(`Overstay reassignment failed to assign overflow slot! Got: ${JSON.stringify(overstayReassignRes)}`);
+    if (
+      !overstayReassignRes.success ||
+      overstayReassignRes.booking?.currentSlotId?._id?.toString() !== overflowSlot._id.toString()
+    ) {
+      throw new Error(
+        `Overstay reassignment failed to assign overflow slot! Got: ${JSON.stringify(overstayReassignRes)}`,
+      );
     }
-    console.log(`✓ Overstay conflict reassignment Stage 2: Successfully assigned fallback overflow bay (${overflowSlot.slotNumber}) when regular bay was occupied.`);
+    console.log(
+      `✓ Overstay conflict reassignment Stage 2: Successfully assigned fallback overflow bay (${overflowSlot.slotNumber}) when regular bay was occupied.`,
+    );
 
     // Subtest 2: When both regularSlot and overflowSlot are blocked, resolveOverstaySlotConflict executes 100% FULL REFUND
     const incomingBooking2 = await BookingModel.create({
@@ -673,7 +798,9 @@ async function runTests() {
       'SIMULATOR',
     );
     if (fullRefundRes.success) {
-      throw new Error('Overstay conflict should have failed and initiated full refund when no bay was available!');
+      throw new Error(
+        'Overstay conflict should have failed and initiated full refund when no bay was available!',
+      );
     }
 
     const refundedBooking = await BookingModel.findById(incomingBooking2._id);
@@ -682,9 +809,13 @@ async function runTests() {
       refundedBooking?.slotReassignmentStatus !== 'CANCELLED_REFUNDED' ||
       refundedBooking?.refundAmount !== 100
     ) {
-      throw new Error(`Full refund not initiated properly on overstay conflict! Booking: ${JSON.stringify(refundedBooking)}`);
+      throw new Error(
+        `Full refund not initiated properly on overstay conflict! Booking: ${JSON.stringify(refundedBooking)}`,
+      );
     }
-    console.log(`✓ Overstay conflict reassignment Stage 3: 100% full refund (₹${refundedBooking.refundAmount}) initiated when no regular or overflow bays were available.`);
+    console.log(
+      `✓ Overstay conflict reassignment Stage 3: 100% full refund (₹${refundedBooking.refundAmount}) initiated when no regular or overflow bays were available.`,
+    );
 
     // Cleanup created test documents
     console.log('\n--- CLEANING UP TEST DATA ---');
@@ -697,7 +828,9 @@ async function runTests() {
     await ParkingFloorModel.deleteMany({ parkingLotId: parkingLot._id });
     await ParkingLotModel.deleteMany({ _id: parkingLot._id });
     await VehicleModel.deleteMany({ customerId: customer._id });
-    await UserModel.deleteMany({ _id: { $in: [owner._id, securityStaff._id, customer._id, admin._id] } });
+    await UserModel.deleteMany({
+      _id: { $in: [owner._id, securityStaff._id, customer._id, admin._id] },
+    });
     console.log('✓ Test cleanup complete.');
 
     console.log('\n======================================================');

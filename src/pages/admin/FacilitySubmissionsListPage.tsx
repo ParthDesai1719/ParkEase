@@ -57,42 +57,45 @@ export const FacilitySubmissionsListPage: React.FC = () => {
   const [totalPages, setTotalPages] = useState(1);
   const [totalCount, setTotalCount] = useState(0);
 
-  const loadSubmissions = useCallback(async (isSilent = false) => {
-    try {
-      if (!isSilent) {
-        setLoading(true);
-        setError(null);
-      }
-      const res = await getAdminFacilitySubmissions({
-        status: currentStatus === 'All' ? undefined : currentStatus,
-        search: currentSearch || undefined,
-        ownerId: currentOwnerId || undefined,
-        page: currentPage,
-        limit: 10,
-        sortBy: 'createdAt',
-        sortOrder: 'desc',
-      });
-
-      if (res.success && res.data) {
-        setSubmissions(res.data.submissions);
-        setTotalPages(res.data.totalPages);
-        setTotalCount(res.data.total);
-        if (res.data.stats) {
-          setStats(res.data.stats);
+  const loadSubmissions = useCallback(
+    async (isSilent = false) => {
+      try {
+        if (!isSilent) {
+          setLoading(true);
+          setError(null);
         }
-      } else if (!isSilent) {
-        setError(res.message || 'Failed to load facility submissions.');
+        const res = await getAdminFacilitySubmissions({
+          status: currentStatus === 'All' ? undefined : currentStatus,
+          search: currentSearch || undefined,
+          ownerId: currentOwnerId || undefined,
+          page: currentPage,
+          limit: 10,
+          sortBy: 'createdAt',
+          sortOrder: 'desc',
+        });
+
+        if (res.success && res.data) {
+          setSubmissions(res.data.submissions);
+          setTotalPages(res.data.totalPages);
+          setTotalCount(res.data.total);
+          if (res.data.stats) {
+            setStats(res.data.stats);
+          }
+        } else if (!isSilent) {
+          setError(res.message || 'Failed to load facility submissions.');
+        }
+      } catch (err: unknown) {
+        if (!isSilent) {
+          setError(err instanceof Error ? err.message : 'Error connecting to the server.');
+        }
+      } finally {
+        if (!isSilent) {
+          setLoading(false);
+        }
       }
-    } catch (err: unknown) {
-      if (!isSilent) {
-        setError(err instanceof Error ? err.message : 'Error connecting to the server.');
-      }
-    } finally {
-      if (!isSilent) {
-        setLoading(false);
-      }
-    }
-  }, [currentStatus, currentSearch, currentOwnerId, currentPage]);
+    },
+    [currentStatus, currentSearch, currentOwnerId, currentPage],
+  );
 
   useEffect(() => {
     void loadSubmissions();
@@ -236,8 +239,9 @@ export const FacilitySubmissionsListPage: React.FC = () => {
             Parking Facility Submissions
           </h1>
           <p className="text-xs text-muted-foreground sm:text-sm mt-1 max-w-2xl">
-            Review incoming parking facility survey records from owners. Inspect capacity breakdowns,
-            operating rules, and reference photos before approving for administrative layout design.
+            Review incoming parking facility survey records from owners. Inspect capacity
+            breakdowns, operating rules, and reference photos before approving for administrative
+            layout design.
           </p>
         </div>
 
@@ -277,9 +281,7 @@ export const FacilitySubmissionsListPage: React.FC = () => {
             <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block">
               Total Facilities
             </span>
-            <div className="text-2xl font-bold text-foreground">
-              {stats.total}
-            </div>
+            <div className="text-2xl font-bold text-foreground">{stats.total}</div>
             <p className="text-[10px] text-muted-foreground">All onboarding records</p>
           </CardContent>
         </Card>
@@ -365,9 +367,7 @@ export const FacilitySubmissionsListPage: React.FC = () => {
             <span className="text-[11px] font-semibold text-destructive uppercase tracking-wider block">
               Rejected
             </span>
-            <div className="text-2xl font-bold text-destructive">
-              {stats.rejected}
-            </div>
+            <div className="text-2xl font-bold text-destructive">{stats.rejected}</div>
             <p className="text-[10px] text-muted-foreground">Declined facilities</p>
           </CardContent>
         </Card>
@@ -513,7 +513,9 @@ export const FacilitySubmissionsListPage: React.FC = () => {
                           </span>
                         )}
                         <span>
-                          {sub.location?.city ? `${sub.location.city}, ${sub.location.state}` : 'Location Set'}
+                          {sub.location?.city
+                            ? `${sub.location.city}, ${sub.location.state}`
+                            : 'Location Set'}
                         </span>
                         <span className="flex items-center gap-1">
                           <Car className="h-3.5 w-3.5 text-primary" />
@@ -529,12 +531,12 @@ export const FacilitySubmissionsListPage: React.FC = () => {
                             : 'Draft (Not Submitted)'}
                         </span>
                         {sub.reviewedAt && (
-                          <span>
-                            Reviewed: {format(new Date(sub.reviewedAt), 'MMM dd, yyyy')}
-                          </span>
+                          <span>Reviewed: {format(new Date(sub.reviewedAt), 'MMM dd, yyyy')}</span>
                         )}
                         {sub.photos && (
-                          <span>{sub.photos.length} Photo{sub.photos.length === 1 ? '' : 's'}</span>
+                          <span>
+                            {sub.photos.length} Photo{sub.photos.length === 1 ? '' : 's'}
+                          </span>
                         )}
                         {sub.parkingPlanPdf && (
                           <span className="text-primary font-medium">PDF Plan Attached</span>
@@ -552,11 +554,17 @@ export const FacilitySubmissionsListPage: React.FC = () => {
                       </Button>
                       {sub.submissionStatus === 'Approved' ? (
                         sub.officialParkingLotId ? (
-                          <Badge variant="outline" className="text-[10px] bg-emerald-500/10 text-emerald-600 border-emerald-500/30">
+                          <Badge
+                            variant="outline"
+                            className="text-[10px] bg-emerald-500/10 text-emerald-600 border-emerald-500/30"
+                          >
                             Lot Created
                           </Badge>
                         ) : (
-                          <Badge variant="outline" className="text-[10px] bg-blue-500/10 text-blue-600 border-blue-500/30">
+                          <Badge
+                            variant="outline"
+                            className="text-[10px] bg-blue-500/10 text-blue-600 border-blue-500/30"
+                          >
                             Ready for Conversion
                           </Badge>
                         )
@@ -565,8 +573,8 @@ export const FacilitySubmissionsListPage: React.FC = () => {
                           {sub.submissionStatus === 'Submitted'
                             ? 'Review Pending'
                             : sub.submissionStatus === 'Under Review'
-                            ? 'In Review'
-                            : sub.submissionStatus}
+                              ? 'In Review'
+                              : sub.submissionStatus}
                         </span>
                       )}
                     </div>

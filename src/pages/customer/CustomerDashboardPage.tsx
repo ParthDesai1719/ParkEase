@@ -15,7 +15,6 @@ import {
   QrCode,
   RefreshCw,
   Search,
-  Bell,
   ArrowRight,
   AlertTriangle,
   Sparkles,
@@ -39,6 +38,7 @@ import {
 } from '@/api/customerParking.api';
 import { BookingQrPassDialog } from '@/components/customer/booking/BookingQrPassDialog';
 import { BookingConfirmationDialog } from '@/components/customer/booking/BookingConfirmationDialog';
+import { MotionPage, LivePulseDot } from '@/components/common/MotionPrimitives';
 import { buildReceiptConfirmationFromBooking } from '@/lib/bookingReceiptHelper';
 import { getSocket } from '@/lib/socket';
 import { cn } from '@/lib/utils';
@@ -51,8 +51,9 @@ export const CustomerDashboardPage: React.FC = () => {
   const [userCoords, setUserCoords] = useState<{ latitude?: number; longitude?: number }>({});
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedQrBooking, setSelectedQrBooking] = useState<CustomerBookingItem | null>(null);
-  const [selectedReceiptBooking, setSelectedReceiptBooking] =
-    useState<CustomerBookingItem | null>(null);
+  const [selectedReceiptBooking, setSelectedReceiptBooking] = useState<CustomerBookingItem | null>(
+    null,
+  );
 
   // Request browser geolocation for distance calculation on facilities
   useEffect(() => {
@@ -176,7 +177,10 @@ export const CustomerDashboardPage: React.FC = () => {
       );
     }
     return (
-      <Badge variant="outline" className="text-[10px] font-bold border-primary/30 text-primary bg-primary/5">
+      <Badge
+        variant="outline"
+        className="text-[10px] font-bold border-primary/30 text-primary bg-primary/5"
+      >
         {eventType}
       </Badge>
     );
@@ -249,22 +253,15 @@ export const CustomerDashboardPage: React.FC = () => {
     );
   }
 
-  const {
-    stats,
-    activeBooking,
-    upcomingBooking,
-    recentActivity,
-    favouriteLocations,
-    unreadNotificationCount,
-  } = dashboard;
+  const { stats, activeBooking, upcomingBooking, recentActivity, favouriteLocations } = dashboard;
 
   const receiptConfirmation = selectedReceiptBooking
     ? buildReceiptConfirmationFromBooking(selectedReceiptBooking, user)
     : null;
 
   return (
-    <div
-      className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8 space-y-6 animate-in fade-in-50 duration-300"
+    <MotionPage
+      className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8 space-y-6"
       data-testid="customer-dashboard-page"
     >
       {/* 1. WELCOME & LIVE STATUS HEADER */}
@@ -276,7 +273,7 @@ export const CustomerDashboardPage: React.FC = () => {
             </h1>
             {stats.activeBookingsCount > 0 && (
               <Badge className="bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30 text-xs font-bold gap-1.5 py-0.5">
-                <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
+                <LivePulseDot colorClass="bg-emerald-500" />
                 Active Session
               </Badge>
             )}
@@ -284,33 +281,6 @@ export const CustomerDashboardPage: React.FC = () => {
           <p className="text-xs sm:text-sm text-muted-foreground mt-1">
             Find nearby parking, access your live QR pass, and manage bookings within 3 taps.
           </p>
-        </div>
-
-        <div className="flex items-center gap-2.5 shrink-0">
-          {unreadNotificationCount > 0 && (
-            <Button
-              variant="outline"
-              size="sm"
-              asChild
-              className="text-xs gap-1.5 h-9 border-primary/40 bg-primary/5 text-primary"
-            >
-              <Link to="/customer/notifications">
-                <Bell className="h-3.5 w-3.5 text-primary" />
-                <span>{unreadNotificationCount} New</span>
-              </Link>
-            </Button>
-          )}
-
-          <Button
-            size="sm"
-            asChild
-            className="text-xs font-bold gap-1.5 h-9 bg-primary hover:bg-primary/90 text-primary-foreground shadow-sm"
-          >
-            <Link to="/customer/search">
-              <Search className="h-3.5 w-3.5" />
-              Find Parking
-            </Link>
-          </Button>
         </div>
       </div>
 
@@ -643,8 +613,9 @@ export const CustomerDashboardPage: React.FC = () => {
                 </span>
                 <span>&bull;</span>
                 <span>
-                  Bay <strong className="text-primary">{upcomingBooking.currentSlot.slotNumber}</strong> (
-                  {upcomingBooking.floor.floorName})
+                  Bay{' '}
+                  <strong className="text-primary">{upcomingBooking.currentSlot.slotNumber}</strong>{' '}
+                  ({upcomingBooking.floor.floorName})
                 </span>
                 <span>&bull;</span>
                 <span className="font-mono">{upcomingBooking.vehicle.vehicleNumber}</span>
@@ -687,7 +658,7 @@ export const CustomerDashboardPage: React.FC = () => {
         >
           <Link
             to="/customer/search"
-            className="group relative overflow-hidden rounded-xl border border-border/80 bg-card p-4 transition-all hover:border-primary/60 hover:shadow-sm flex flex-col justify-between gap-3"
+            className="parkease-interactive-card group relative overflow-hidden rounded-xl border border-border/80 bg-card p-4 hover:-translate-y-0.5 flex flex-col justify-between gap-3"
           >
             <div className="flex items-center justify-between">
               <div className="h-10 w-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center group-hover:bg-primary group-hover:text-primary-foreground transition-colors shrink-0">
@@ -707,7 +678,7 @@ export const CustomerDashboardPage: React.FC = () => {
 
           <Link
             to="/customer/bookings"
-            className="group relative overflow-hidden rounded-xl border border-border/80 bg-card p-4 transition-all hover:border-primary/60 hover:shadow-sm flex flex-col justify-between gap-3"
+            className="parkease-interactive-card group relative overflow-hidden rounded-xl border border-border/80 bg-card p-4 hover:-translate-y-0.5 flex flex-col justify-between gap-3"
           >
             <div className="flex items-center justify-between">
               <div className="h-10 w-10 rounded-xl bg-orange-500/10 text-orange-600 dark:text-orange-400 flex items-center justify-center group-hover:bg-orange-500 group-hover:text-white transition-colors shrink-0">
@@ -727,7 +698,7 @@ export const CustomerDashboardPage: React.FC = () => {
 
           <Link
             to="/customer/favourites"
-            className="group relative overflow-hidden rounded-xl border border-border/80 bg-card p-4 transition-all hover:border-primary/60 hover:shadow-sm flex flex-col justify-between gap-3"
+            className="parkease-interactive-card group relative overflow-hidden rounded-xl border border-border/80 bg-card p-4 hover:-translate-y-0.5 flex flex-col justify-between gap-3"
           >
             <div className="flex items-center justify-between">
               <div className="h-10 w-10 rounded-xl bg-rose-500/10 text-rose-600 dark:text-rose-400 flex items-center justify-center group-hover:bg-rose-500 group-hover:text-white transition-colors shrink-0">
@@ -875,7 +846,8 @@ export const CustomerDashboardPage: React.FC = () => {
                 <div className="space-y-1">
                   <p className="text-xs font-bold text-foreground">No Saved Parking Spots</p>
                   <p className="text-[11px] text-muted-foreground max-w-xs mx-auto">
-                    Save parking facilities you visit often for one-tap booking and live slot checks.
+                    Save parking facilities you visit often for one-tap booking and live slot
+                    checks.
                   </p>
                 </div>
                 <Button size="sm" variant="outline" asChild className="text-xs h-8">
@@ -1000,7 +972,7 @@ export const CustomerDashboardPage: React.FC = () => {
           }}
         />
       )}
-    </div>
+    </MotionPage>
   );
 };
 

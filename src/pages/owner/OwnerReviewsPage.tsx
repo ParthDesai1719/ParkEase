@@ -156,7 +156,10 @@ export const OwnerReviewsPage: React.FC = () => {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-border/80 pb-6">
         <div>
           <div className="flex items-center gap-2 mb-1.5">
-            <Badge variant="outline" className="border-primary/40 text-primary bg-primary/10 font-bold text-xs">
+            <Badge
+              variant="outline"
+              className="border-primary/40 text-primary bg-primary/10 font-bold text-xs"
+            >
               Customer Feedback &amp; Reputation
             </Badge>
             <Badge variant="secondary" className="font-mono text-xs font-bold">
@@ -168,7 +171,8 @@ export const OwnerReviewsPage: React.FC = () => {
             Reviews &amp; Ratings
           </h1>
           <p className="text-xs sm:text-sm font-medium text-muted-foreground mt-1">
-            Monitor customer satisfaction, review verified parking experiences, and publish authoritative owner replies.
+            Monitor customer satisfaction, review verified parking experiences, and publish
+            authoritative owner replies.
           </p>
         </div>
       </div>
@@ -198,8 +202,8 @@ export const OwnerReviewsPage: React.FC = () => {
           </div>
 
           <p className="text-xs text-muted-foreground border-t border-border/70 pt-3 font-medium">
-            Based on <span className="font-extrabold text-foreground">{summary.totalReviews}</span> verified
-            checkout ratings across your facilities.
+            Based on <span className="font-extrabold text-foreground">{summary.totalReviews}</span>{' '}
+            verified checkout ratings across your facilities.
           </p>
         </Card>
 
@@ -273,9 +277,7 @@ export const OwnerReviewsPage: React.FC = () => {
                 <p className="text-[11px] font-extrabold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
                   Replied
                 </p>
-                <p className="text-2xl font-black text-foreground mt-0.5">
-                  {summary.repliedCount}
-                </p>
+                <p className="text-2xl font-black text-foreground mt-0.5">{summary.repliedCount}</p>
               </div>
               <div className="p-2 rounded-xl bg-emerald-500/20 text-emerald-600 dark:text-emerald-400">
                 <CheckCircle2 className="w-5 h-5" />
@@ -399,7 +401,10 @@ export const OwnerReviewsPage: React.FC = () => {
             <p className="text-xs text-muted-foreground max-w-sm mx-auto mt-1 font-medium">
               There are no reviews matching your search and filter criteria.
             </p>
-            {(search || selectedLotId !== 'all' || starRating !== 'all' || replyStatus !== 'all') && (
+            {(search ||
+              selectedLotId !== 'all' ||
+              starRating !== 'all' ||
+              replyStatus !== 'all') && (
               <Button
                 variant="outline"
                 size="sm"
@@ -490,7 +495,10 @@ export const OwnerReviewsPage: React.FC = () => {
                             Your Official Response
                           </span>
                           {review.replyEdited && (
-                            <Badge variant="outline" className="text-[10px] font-bold text-muted-foreground py-0">
+                            <Badge
+                              variant="outline"
+                              className="text-[10px] font-bold text-muted-foreground py-0"
+                            >
                               Edited
                             </Badge>
                           )}
@@ -524,7 +532,8 @@ export const OwnerReviewsPage: React.FC = () => {
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-2">
                       <span className="text-xs text-primary font-bold flex items-center gap-1.5">
                         <Clock className="w-3.5 h-3.5 text-primary" />
-                        This review is awaiting your response. Replying promptly improves customer trust.
+                        This review is awaiting your response. Replying promptly improves customer
+                        trust.
                       </span>
                       <Button
                         size="sm"
@@ -581,7 +590,8 @@ export const OwnerReviewsPage: React.FC = () => {
               {activeReview?.ownerReply ? 'Edit Official Response' : 'Reply to Customer Review'}
             </DialogTitle>
             <DialogDescription className="text-xs text-muted-foreground font-medium">
-              Your response will be visible on the public listing and sent directly as a notification to{' '}
+              Your response will be visible on the public listing and sent directly as a
+              notification to{' '}
               <span className="font-bold text-foreground">{activeReview?.customerName}</span>.
             </DialogDescription>
           </DialogHeader>
@@ -591,10 +601,14 @@ export const OwnerReviewsPage: React.FC = () => {
               {/* Customer Review Quote Snippet */}
               <div className="p-3.5 rounded-xl bg-muted/60 border border-border text-xs space-y-1.5">
                 <div className="flex items-center justify-between">
-                  <span className="font-extrabold text-foreground">{activeReview.customerName}</span>
+                  <span className="font-extrabold text-foreground">
+                    {activeReview.customerName}
+                  </span>
                   {renderStars(activeReview.overallRating)}
                 </div>
-                <p className="text-foreground/80 italic font-medium">&ldquo;{activeReview.comment}&rdquo;</p>
+                <p className="text-foreground/80 italic font-medium">
+                  &ldquo;{activeReview.comment}&rdquo;
+                </p>
               </div>
 
               {/* Textarea */}
@@ -615,7 +629,9 @@ export const OwnerReviewsPage: React.FC = () => {
                   <span
                     className={cn(
                       'font-mono font-bold',
-                      replyText.length > MAX_REPLY_CHARS - 50 ? 'text-rose-500' : 'text-muted-foreground',
+                      replyText.length > MAX_REPLY_CHARS - 50
+                        ? 'text-rose-500'
+                        : 'text-muted-foreground',
                     )}
                   >
                     {replyText.length} / {MAX_REPLY_CHARS}

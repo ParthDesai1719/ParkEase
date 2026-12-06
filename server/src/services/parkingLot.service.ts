@@ -1,7 +1,10 @@
 import crypto from 'node:crypto';
 import mongoose from 'mongoose';
 import { AuditLogModel } from '../models/AuditLog.js';
-import { ParkingFacilitySubmissionModel, type ParkingFacilitySubmission } from '../models/ParkingFacilitySubmission.js';
+import {
+  ParkingFacilitySubmissionModel,
+  type ParkingFacilitySubmission,
+} from '../models/ParkingFacilitySubmission.js';
 import { ParkingLotModel, type ParkingLot } from '../models/ParkingLot.js';
 import { ParkingFloorModel, type ParkingFloor } from '../models/ParkingFloor.js';
 import { ParkingZoneModel, type ParkingZone } from '../models/ParkingZone.js';
@@ -79,7 +82,9 @@ export class ParkingLotService {
   /**
    * Helper: Map amenities from submission to ParkingLot enum
    */
-  private mapAmenities(submittedAmenities: string[]): Array<
+  private mapAmenities(
+    submittedAmenities: string[],
+  ): Array<
     | 'CCTV Surveillance'
     | 'Covered Parking'
     | 'EV Charging'
@@ -147,7 +152,8 @@ export class ParkingLotService {
   private mapZoneVehicleType(type?: string): 'Bike' | 'Car' | 'SUV' | 'EV' | 'Accessible' {
     if (!type) return 'Car';
     const lower = type.toLowerCase();
-    if (lower.includes('bike') || lower.includes('two') || lower.includes('motorcycle')) return 'Bike';
+    if (lower.includes('bike') || lower.includes('two') || lower.includes('motorcycle'))
+      return 'Bike';
     if (lower.includes('suv') || lower.includes('large') || lower.includes('truck')) return 'SUV';
     if (lower.includes('ev') || lower.includes('electric')) return 'EV';
     if (lower.includes('access') || lower.includes('disabled')) return 'Accessible';
@@ -157,7 +163,9 @@ export class ParkingLotService {
   /**
    * Retrieve approved submissions eligible for official Parking Lot creation
    */
-  public async getEligibleApprovedSubmissions(search?: string): Promise<ParkingFacilitySubmission[]> {
+  public async getEligibleApprovedSubmissions(
+    search?: string,
+  ): Promise<ParkingFacilitySubmission[]> {
     const query: Record<string, unknown> = {
       submissionStatus: 'Approved',
       officialParkingLotId: null,
@@ -240,17 +248,29 @@ export class ParkingLotService {
 
     // 4. Data validation
     if (!submission.facilityName || !submission.facilityName.trim()) {
-      throw new AppError('Facility submission is missing a facility name.', 400, 'INVALID_SUBMISSION_DATA');
+      throw new AppError(
+        'Facility submission is missing a facility name.',
+        400,
+        'INVALID_SUBMISSION_DATA',
+      );
     }
 
     const totalCapacity = submission.capacity?.totalSlots || 0;
     if (totalCapacity < 1) {
-      throw new AppError('Approved facility capacity must be at least 1 slot.', 400, 'INVALID_CAPACITY');
+      throw new AppError(
+        'Approved facility capacity must be at least 1 slot.',
+        400,
+        'INVALID_CAPACITY',
+      );
     }
 
     const floors = submission.floors || [];
     if (floors.length === 0) {
-      throw new AppError('Facility submission must have at least one floor defined.', 400, 'NO_FLOORS_DEFINED');
+      throw new AppError(
+        'Facility submission must have at least one floor defined.',
+        400,
+        'NO_FLOORS_DEFINED',
+      );
     }
 
     // Floor capacity sum validation
@@ -267,7 +287,9 @@ export class ParkingLotService {
     const submittedZones = submission.zones || [];
     for (const fl of floors) {
       const flNameNorm = fl.floorName.trim().toLowerCase();
-      const floorZones = submittedZones.filter((z) => z.floorName.trim().toLowerCase() === flNameNorm);
+      const floorZones = submittedZones.filter(
+        (z) => z.floorName.trim().toLowerCase() === flNameNorm,
+      );
 
       if (floorZones.length > 0) {
         const zoneSlotSum = floorZones.reduce((acc, z) => acc + (z.slotCount || 0), 0);
@@ -335,7 +357,10 @@ export class ParkingLotService {
         longitude: submission.location.longitude ?? 72.5714,
         location: {
           type: 'Point',
-          coordinates: [submission.location.longitude ?? 72.5714, submission.location.latitude ?? 23.0225],
+          coordinates: [
+            submission.location.longitude ?? 72.5714,
+            submission.location.latitude ?? 23.0225,
+          ],
         },
         contactNumber: submission.contactPhone || '0000000000',
         supportEmail: submission.contactEmail || null,
@@ -382,7 +407,9 @@ export class ParkingLotService {
       for (let fIdx = 0; fIdx < floors.length; fIdx++) {
         const fl = floors[fIdx]!;
         const flNameNorm = fl.floorName.trim().toLowerCase();
-        const floorZones = submittedZones.filter((z) => z.floorName.trim().toLowerCase() === flNameNorm);
+        const floorZones = submittedZones.filter(
+          (z) => z.floorName.trim().toLowerCase() === flNameNorm,
+        );
 
         const floorDocData: Partial<ParkingFloor> = {
           parkingLotId: createdLot._id,
@@ -400,12 +427,17 @@ export class ParkingLotService {
 
         let createdFloor: ParkingFloor & { _id: mongoose.Types.ObjectId };
         if (useTransaction && mongoSession) {
-          const [floor] = await (ParkingFloorModel as mongoose.Model<ParkingFloor>).create([floorDocData], {
-            session: mongoSession,
-          });
+          const [floor] = await (ParkingFloorModel as mongoose.Model<ParkingFloor>).create(
+            [floorDocData],
+            {
+              session: mongoSession,
+            },
+          );
           createdFloor = floor as unknown as ParkingFloor & { _id: mongoose.Types.ObjectId };
         } else {
-          const floor = await (ParkingFloorModel as mongoose.Model<ParkingFloor>).create(floorDocData);
+          const floor = await (ParkingFloorModel as mongoose.Model<ParkingFloor>).create(
+            floorDocData,
+          );
           createdFloor = floor as unknown as ParkingFloor & { _id: mongoose.Types.ObjectId };
         }
 
@@ -446,7 +478,9 @@ export class ParkingLotService {
             floorId: createdFloor._id,
             zoneName: zn.zoneName.trim(),
             zoneCode,
-            description: ('description' in zn ? (zn as { description?: string }).description : null) || `Zone ${zoneCode} on ${createdFloor.floorName}`,
+            description:
+              ('description' in zn ? (zn as { description?: string }).description : null) ||
+              `Zone ${zoneCode} on ${createdFloor.floorName}`,
             vehicleType: zoneVehicle,
             totalSlots: zn.slotCount,
             availableSlots: zn.slotCount,
@@ -458,12 +492,17 @@ export class ParkingLotService {
 
           let createdZone: ParkingZone & { _id: mongoose.Types.ObjectId };
           if (useTransaction && mongoSession) {
-            const [zone] = await (ParkingZoneModel as mongoose.Model<ParkingZone>).create([zoneDocData], {
-              session: mongoSession,
-            });
+            const [zone] = await (ParkingZoneModel as mongoose.Model<ParkingZone>).create(
+              [zoneDocData],
+              {
+                session: mongoSession,
+              },
+            );
             createdZone = zone as unknown as ParkingZone & { _id: mongoose.Types.ObjectId };
           } else {
-            const zone = await (ParkingZoneModel as mongoose.Model<ParkingZone>).create(zoneDocData);
+            const zone = await (ParkingZoneModel as mongoose.Model<ParkingZone>).create(
+              zoneDocData,
+            );
             createdZone = zone as unknown as ParkingZone & { _id: mongoose.Types.ObjectId };
           }
 
@@ -485,13 +524,24 @@ export class ParkingLotService {
             usedSlotNumbers.add(candidateSlotNum);
 
             // Determine slotType from zone characteristics
-            let slotType: 'Standard' | 'Compact' | 'Premium' | 'EV Charging' | 'Accessible' | 'Reserved' =
+            let slotType:
+              'Standard' | 'Compact' | 'Premium' | 'EV Charging' | 'Accessible' | 'Reserved' =
               'Standard';
-            const znTypeLower = ((zn.zoneType || '') + ' ' + (zn.supportedVehicleType || '')).toLowerCase();
+            const znTypeLower = (
+              (zn.zoneType || '') +
+              ' ' +
+              (zn.supportedVehicleType || '')
+            ).toLowerCase();
             if (znTypeLower.includes('ev')) slotType = 'EV Charging';
-            else if (znTypeLower.includes('access') || znTypeLower.includes('disabled')) slotType = 'Accessible';
+            else if (znTypeLower.includes('access') || znTypeLower.includes('disabled'))
+              slotType = 'Accessible';
             else if (znTypeLower.includes('reserve')) slotType = 'Reserved';
-            else if (znTypeLower.includes('vip') || znTypeLower.includes('suv') || znTypeLower.includes('large')) slotType = 'Premium';
+            else if (
+              znTypeLower.includes('vip') ||
+              znTypeLower.includes('suv') ||
+              znTypeLower.includes('large')
+            )
+              slotType = 'Premium';
             else if (znTypeLower.includes('compact')) slotType = 'Compact';
 
             // Unique QR Identifier (per appendix-8.txt line 5266-5277)
@@ -524,17 +574,18 @@ export class ParkingLotService {
 
       // 9. Update the original submission record with officialParkingLotId
       if (useTransaction && mongoSession) {
-        await (ParkingFacilitySubmissionModel as mongoose.Model<ParkingFacilitySubmission>).updateOne(
+        await (
+          ParkingFacilitySubmissionModel as mongoose.Model<ParkingFacilitySubmission>
+        ).updateOne(
           { _id: submission._id },
           { $set: { officialParkingLotId: createdLot._id } },
           { session: mongoSession },
         );
         await mongoSession.commitTransaction();
       } else {
-        await (ParkingFacilitySubmissionModel as mongoose.Model<ParkingFacilitySubmission>).updateOne(
-          { _id: submission._id },
-          { $set: { officialParkingLotId: createdLot._id } },
-        );
+        await (
+          ParkingFacilitySubmissionModel as mongoose.Model<ParkingFacilitySubmission>
+        ).updateOne({ _id: submission._id }, { $set: { officialParkingLotId: createdLot._id } });
       }
 
       // 10. Record Audit Log entry
@@ -598,14 +649,19 @@ export class ParkingLotService {
       } else if (createdLotId) {
         // Safe rollback stack
         try {
-          await (ParkingSlotModel as mongoose.Model<ParkingSlot>).deleteMany({ parkingLotId: createdLotId });
-          await (ParkingZoneModel as mongoose.Model<ParkingZone>).deleteMany({ parkingLotId: createdLotId });
-          await (ParkingFloorModel as mongoose.Model<ParkingFloor>).deleteMany({ parkingLotId: createdLotId });
+          await (ParkingSlotModel as mongoose.Model<ParkingSlot>).deleteMany({
+            parkingLotId: createdLotId,
+          });
+          await (ParkingZoneModel as mongoose.Model<ParkingZone>).deleteMany({
+            parkingLotId: createdLotId,
+          });
+          await (ParkingFloorModel as mongoose.Model<ParkingFloor>).deleteMany({
+            parkingLotId: createdLotId,
+          });
           await (ParkingLotModel as mongoose.Model<ParkingLot>).deleteOne({ _id: createdLotId });
-          await (ParkingFacilitySubmissionModel as mongoose.Model<ParkingFacilitySubmission>).updateOne(
-            { _id: submission._id },
-            { $set: { officialParkingLotId: null } },
-          );
+          await (
+            ParkingFacilitySubmissionModel as mongoose.Model<ParkingFacilitySubmission>
+          ).updateOne({ _id: submission._id }, { $set: { officialParkingLotId: null } });
         } catch (rollbackErr) {
           console.error('Manual rollback encountered an error:', rollbackErr);
         }
@@ -692,9 +748,15 @@ export class ParkingLotService {
     }
 
     if (ownerId) {
-      const lotOwnerId = (lot.ownerId as { _id?: mongoose.Types.ObjectId })?._id?.toString() || lot.ownerId?.toString();
+      const lotOwnerId =
+        (lot.ownerId as { _id?: mongoose.Types.ObjectId })?._id?.toString() ||
+        lot.ownerId?.toString();
       if (lotOwnerId !== ownerId) {
-        throw new AppError('Access denied: You do not own this parking facility.', 403, 'FORBIDDEN');
+        throw new AppError(
+          'Access denied: You do not own this parking facility.',
+          403,
+          'FORBIDDEN',
+        );
       }
     }
 
@@ -723,9 +785,15 @@ export class ParkingLotService {
     }
 
     if (ownerId) {
-      const lotOwnerId = (lot.ownerId as { _id?: mongoose.Types.ObjectId })?._id?.toString() || lot.ownerId?.toString();
+      const lotOwnerId =
+        (lot.ownerId as { _id?: mongoose.Types.ObjectId })?._id?.toString() ||
+        lot.ownerId?.toString();
       if (lotOwnerId !== ownerId) {
-        throw new AppError('Access denied: You do not own this parking facility.', 403, 'FORBIDDEN');
+        throw new AppError(
+          'Access denied: You do not own this parking facility.',
+          403,
+          'FORBIDDEN',
+        );
       }
     }
 

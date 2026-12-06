@@ -43,44 +43,48 @@ export function useLiveSync(
   onSync: () => void | Promise<void>,
   options: LiveSyncOptions = {},
 ): void {
-  const {
-    intervalMs = 6000,
-    events = DEFAULT_EVENTS,
-    enabled = true,
-  } = options;
+  const { intervalMs = 6000, events = DEFAULT_EVENTS, enabled = true } = options;
 
   const onSyncRef = useRef(onSync);
   onSyncRef.current = onSync;
 
+  const isSyncingRef = useRef(false);
+  const eventsKey = events.join(',');
+
   useEffect(() => {
     if (!enabled) return;
+
+    const runSync = async () => {
+      if (isSyncingRef.current) return;
+      isSyncingRef.current = true;
+      try {
+        await onSyncRef.current();
+      } catch (err) {
+        console.warn('[useLiveSync] Background sync warning:', err);
+      } finally {
+        isSyncingRef.current = false;
+      }
+    };
 
     // 1. Instantaneous Socket.IO updates
     const socket = getSocket();
     const handleEvent = () => {
-      try {
-        void onSyncRef.current();
-      } catch (err) {
-        console.warn('[useLiveSync] Socket event handler warning:', err);
-      }
+      void runSync();
     };
 
-    events.forEach((ev) => socket.on(ev, handleEvent));
+    const eventList = eventsKey ? eventsKey.split(',') : [];
+    eventList.forEach((ev) => socket.on(ev, handleEvent));
 
     // 2. Smooth silent heartbeat interval while document is active/visible
     const timer = setInterval(() => {
       if (typeof document !== 'undefined' && document.visibilityState === 'visible') {
-        try {
-          void onSyncRef.current();
-        } catch (err) {
-          console.warn('[useLiveSync] Background sync warning:', err);
-        }
+        void runSync();
       }
     }, intervalMs);
 
     return () => {
       clearInterval(timer);
-      events.forEach((ev) => socket.off(ev, handleEvent));
+      eventList.forEach((ev) => socket.off(ev, handleEvent));
     };
-  }, [enabled, intervalMs, events]);
+  }, [enabled, intervalMs, eventsKey]);
 }

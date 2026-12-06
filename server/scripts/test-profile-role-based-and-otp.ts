@@ -20,7 +20,9 @@ async function runTests() {
   // Verify Roles exist
   const customerRole = await RoleModel.findOne({ roleCode: 'CUSTOMER' });
   const ownerRole = await RoleModel.findOne({ roleCode: { $in: ['OWNER', 'PARKING_OWNER'] } });
-  const securityRole = await RoleModel.findOne({ roleCode: { $in: ['SECURITY_STAFF', 'SECURITY'] } });
+  const securityRole = await RoleModel.findOne({
+    roleCode: { $in: ['SECURITY_STAFF', 'SECURITY'] },
+  });
   const adminRole = await RoleModel.findOne({ roleCode: 'ADMIN' });
 
   assert(customerRole, 'Customer role must exist');
@@ -117,19 +119,31 @@ async function runTests() {
 
   // TEST 1: Role-Specific Profile Retrieval
   console.log('--- Test 1: Role-Specific Profile Retrieval ---');
-  const custProf = (await profileService.getProfile(customerUser._id.toString())) as Record<string, any>;
+  const custProf = (await profileService.getProfile(customerUser._id.toString())) as Record<
+    string,
+    any
+  >;
   assert.strictEqual(custProf.roleType, 'CUSTOMER');
   assert(Array.isArray(custProf.vehicles), 'Customer profile must return vehicles list');
-  assert(typeof custProf.totalBookings === 'number', 'Customer profile must return totalBookings count');
+  assert(
+    typeof custProf.totalBookings === 'number',
+    'Customer profile must return totalBookings count',
+  );
   console.log('✓ Customer profile contains roleType=CUSTOMER, vehicles, and booking counter.');
 
-  const ownerProf = (await profileService.getProfile(ownerUser._id.toString())) as Record<string, any>;
+  const ownerProf = (await profileService.getProfile(ownerUser._id.toString())) as Record<
+    string,
+    any
+  >;
   assert.strictEqual(ownerProf.roleType, 'OWNER');
   assert(ownerProf.business, 'Owner profile must return business details');
   assert.strictEqual(ownerProf.business.businessName, `Metro Park Facilities ${runId}`);
   console.log('✓ Owner profile contains roleType=OWNER and authoritative business details.');
 
-  const secProf = (await profileService.getProfile(securityUser._id.toString())) as Record<string, any>;
+  const secProf = (await profileService.getProfile(securityUser._id.toString())) as Record<
+    string,
+    any
+  >;
   assert.strictEqual(secProf.roleType, 'SECURITY_STAFF');
   if (sampleLot) {
     assert(secProf.assignment, 'Security staff profile must return facility assignment');
@@ -137,7 +151,10 @@ async function runTests() {
     console.log('✓ Security staff profile contains assigned parking facility details.');
   }
 
-  const admProf = (await profileService.getProfile(adminUser._id.toString())) as Record<string, any>;
+  const admProf = (await profileService.getProfile(adminUser._id.toString())) as Record<
+    string,
+    any
+  >;
   assert.strictEqual(admProf.roleType, 'ADMIN');
   assert.strictEqual(admProf.isSystemAdmin, true);
   console.log('✓ Admin profile contains roleType=ADMIN and governance indicators.\n');
@@ -157,7 +174,9 @@ async function runTests() {
   // Check protected field roleId is unchanged
   assert.strictEqual(updatedCust.user.role._id.toString(), customerRole._id.toString());
   assert.strictEqual(updatedCust.user.accountStatus, 'Active');
-  console.log('✓ Personal info successfully updated; protected role and account status remained secure.');
+  console.log(
+    '✓ Personal info successfully updated; protected role and account status remained secure.',
+  );
 
   // TEST 3: Parking Owner Permitted Business Details Update
   console.log('--- Test 3: Owner Business Information Update ---');
@@ -166,11 +185,16 @@ async function runTests() {
     businessAddress: '100 Sunset Boulevard',
     city: 'Surat',
   });
-  const refreshedOwner = (await profileService.getProfile(ownerUser._id.toString())) as Record<string, any>;
+  const refreshedOwner = (await profileService.getProfile(ownerUser._id.toString())) as Record<
+    string,
+    any
+  >;
   assert.strictEqual(refreshedOwner.business.businessName, `Metro Park Renovated ${runId}`);
   assert.strictEqual(refreshedOwner.business.businessAddress, '100 Sunset Boulevard');
   assert.strictEqual(refreshedOwner.business.city, 'Surat');
-  console.log('✓ Owner permitted business information successfully updated through profile service.\n');
+  console.log(
+    '✓ Owner permitted business information successfully updated through profile service.\n',
+  );
 
   // TEST 4: Email Change OTP Workflow
   console.log('--- Test 4: Email Change OTP Workflow ---');
@@ -197,7 +221,10 @@ async function runTests() {
   console.log('✓ Rejected duplicate email registered to another user.');
 
   // 4c. Request OTP for new email (delivered to currently registered email)
-  const reqEmailResult = await profileService.requestEmailChangeOtp(customerUser._id.toString(), newEmail);
+  const reqEmailResult = await profileService.requestEmailChangeOtp(
+    customerUser._id.toString(),
+    newEmail,
+  );
   assert(reqEmailResult.cooldownSeconds > 0);
   console.log(`✓ OTP request created. Message: "${reqEmailResult.message}"`);
 
@@ -210,7 +237,9 @@ async function runTests() {
   }).sort({ createdAt: -1 });
 
   assert(emailOtpRecord, 'Pending CHANGE_EMAIL OTP record must exist for current registered email');
-  console.log('✓ Confirmed OTP record created with verificationType=CHANGE_EMAIL for current registered email.');
+  console.log(
+    '✓ Confirmed OTP record created with verificationType=CHANGE_EMAIL for current registered email.',
+  );
 
   // 4d. Reject invalid OTP
   await assert.rejects(
@@ -227,7 +256,10 @@ async function runTests() {
   // Let's test using a known code hash
   const crypto = await import('node:crypto');
   const validTestCode = '839201';
-  emailOtpRecord.otpCodeHash = crypto.default.createHash('sha256').update(validTestCode).digest('hex');
+  emailOtpRecord.otpCodeHash = crypto.default
+    .createHash('sha256')
+    .update(validTestCode)
+    .digest('hex');
   await emailOtpRecord.save();
 
   const emailChangeSuccess = (await profileService.verifyEmailChangeOtp(
@@ -255,7 +287,10 @@ async function runTests() {
   // 5a. Reject identical mobile
   await assert.rejects(
     async () => {
-      await profileService.requestMobileChangeOtp(customerUser._id.toString(), customerUser.mobileNumber);
+      await profileService.requestMobileChangeOtp(
+        customerUser._id.toString(),
+        customerUser.mobileNumber,
+      );
     },
     (err: any) => err.message.includes('cannot be identical'),
     'Should reject same mobile',
@@ -265,7 +300,10 @@ async function runTests() {
   // 5b. Reject duplicate mobile
   await assert.rejects(
     async () => {
-      await profileService.requestMobileChangeOtp(customerUser._id.toString(), ownerUser.mobileNumber);
+      await profileService.requestMobileChangeOtp(
+        customerUser._id.toString(),
+        ownerUser.mobileNumber,
+      );
     },
     (err: any) => err.message.includes('already registered'),
     'Should reject mobile belonging to another user',
@@ -273,7 +311,10 @@ async function runTests() {
   console.log('✓ Rejected duplicate mobile number registered to another user.');
 
   // 5c. Request OTP for mobile change (delivered to currently registered email per V1 rules)
-  const reqMobileResult = await profileService.requestMobileChangeOtp(customerUser._id.toString(), newMobile);
+  const reqMobileResult = await profileService.requestMobileChangeOtp(
+    customerUser._id.toString(),
+    newMobile,
+  );
   assert(reqMobileResult.cooldownSeconds > 0);
   console.log(`✓ OTP request created for mobile change. Message: "${reqMobileResult.message}"`);
 
@@ -285,8 +326,13 @@ async function runTests() {
     verificationStatus: 'Pending',
   }).sort({ createdAt: -1 });
 
-  assert(mobileOtpRecord, 'Pending CHANGE_MOBILE OTP record must exist for current registered email');
-  console.log('✓ Confirmed OTP record created with verificationType=CHANGE_MOBILE delivered via email.');
+  assert(
+    mobileOtpRecord,
+    'Pending CHANGE_MOBILE OTP record must exist for current registered email',
+  );
+  console.log(
+    '✓ Confirmed OTP record created with verificationType=CHANGE_MOBILE delivered via email.',
+  );
 
   // 5d. Reject invalid OTP
   await assert.rejects(
@@ -300,7 +346,10 @@ async function runTests() {
 
   // 5e. Verify with correct OTP
   const validMobileCode = '472910';
-  mobileOtpRecord.otpCodeHash = crypto.default.createHash('sha256').update(validMobileCode).digest('hex');
+  mobileOtpRecord.otpCodeHash = crypto.default
+    .createHash('sha256')
+    .update(validMobileCode)
+    .digest('hex');
   await mobileOtpRecord.save();
 
   const mobileChangeSuccess = (await profileService.verifyMobileChangeOtp(
@@ -315,14 +364,20 @@ async function runTests() {
   // Verify DB reflects updated mobile
   const dbUserAfterMobile = await UserModel.findById(customerUser._id);
   assert.strictEqual(dbUserAfterMobile?.mobileNumber, newMobile);
-  console.log('✓ Mobile number change verified and committed to database; OTP successfully consumed.\n');
+  console.log(
+    '✓ Mobile number change verified and committed to database; OTP successfully consumed.\n',
+  );
 
   // CLEANUP test data
   console.log('--- Cleaning Up Test Data ---');
-  await UserModel.deleteMany({ _id: { $in: [customerUser._id, ownerUser._id, securityUser._id, adminUser._id] } });
+  await UserModel.deleteMany({
+    _id: { $in: [customerUser._id, ownerUser._id, securityUser._id, adminUser._id] },
+  });
   await OwnerApplicationModel.deleteMany({ _id: ownerApp._id });
   await SecurityStaffAssignmentModel.deleteMany({ securityStaffId: securityUser._id });
-  await OtpVerificationModel.deleteMany({ userId: { $in: [customerUser._id, ownerUser._id, securityUser._id, adminUser._id] } });
+  await OtpVerificationModel.deleteMany({
+    userId: { $in: [customerUser._id, ownerUser._id, securityUser._id, adminUser._id] },
+  });
   console.log('✓ Test fixtures successfully cleaned up.');
 
   await mongoose.disconnect();
@@ -335,4 +390,3 @@ runTests().catch((err) => {
   console.error('\n❌ Test Suite Failed:', err);
   process.exit(1);
 });
-

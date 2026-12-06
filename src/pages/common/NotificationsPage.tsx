@@ -81,7 +81,7 @@ export const NotificationsPage: React.FC = () => {
         setTotal(data.total);
         setUnreadCount(data.unreadCount);
         if (isManual) {
-          toast.success('Notifications refreshed.');
+          setIsRefreshing(false);
         }
       } catch (err: unknown) {
         if (isManual) {
@@ -101,11 +101,14 @@ export const NotificationsPage: React.FC = () => {
   }, [loadNotifications]);
 
   // Live real-time notification sync without ghost reload
-  useLiveSync(() => {
-    void loadNotifications(false);
-  }, {
-    events: ['new_notification', 'admin_notification'],
-  });
+  useLiveSync(
+    () => {
+      void loadNotifications(false);
+    },
+    {
+      events: ['new_notification', 'admin_notification'],
+    },
+  );
 
   // Real-time socket listener
   useEffect(() => {
@@ -152,7 +155,9 @@ export const NotificationsPage: React.FC = () => {
     try {
       await markNotificationAsRead(id);
       setNotifications((prev) =>
-        prev.map((n) => (n._id === id ? { ...n, isRead: true, readAt: new Date().toISOString() } : n)),
+        prev.map((n) =>
+          n._id === id ? { ...n, isRead: true, readAt: new Date().toISOString() } : n,
+        ),
       );
       setUnreadCount((c) => Math.max(0, c - 1));
       toast.success('Marked as read.');
@@ -221,25 +226,37 @@ export const NotificationsPage: React.FC = () => {
     switch (type) {
       case 'Parking Facility':
         return (
-          <Badge variant="outline" className="text-[10px] font-semibold bg-sky-500/10 text-sky-600 border-sky-500/30">
+          <Badge
+            variant="outline"
+            className="text-[10px] font-semibold bg-sky-500/10 text-sky-600 border-sky-500/30"
+          >
             Parking Facility
           </Badge>
         );
       case 'Parking Owner Registration':
         return (
-          <Badge variant="outline" className="text-[10px] font-semibold bg-indigo-500/10 text-indigo-600 border-indigo-500/30">
+          <Badge
+            variant="outline"
+            className="text-[10px] font-semibold bg-indigo-500/10 text-indigo-600 border-indigo-500/30"
+          >
             Registration
           </Badge>
         );
       case 'Account':
         return (
-          <Badge variant="outline" className="text-[10px] font-semibold bg-emerald-500/10 text-emerald-600 border-emerald-500/30">
+          <Badge
+            variant="outline"
+            className="text-[10px] font-semibold bg-emerald-500/10 text-emerald-600 border-emerald-500/30"
+          >
             Account
           </Badge>
         );
       case 'System':
         return (
-          <Badge variant="outline" className="text-[10px] font-semibold bg-amber-500/10 text-amber-600 border-amber-500/30">
+          <Badge
+            variant="outline"
+            className="text-[10px] font-semibold bg-amber-500/10 text-amber-600 border-amber-500/30"
+          >
             System
           </Badge>
         );
@@ -255,11 +272,26 @@ export const NotificationsPage: React.FC = () => {
   const getPriorityBadge = (priority: string) => {
     switch (priority) {
       case 'Critical':
-        return <Badge variant="destructive" className="text-[10px] uppercase font-bold">Critical</Badge>;
+        return (
+          <Badge variant="destructive" className="text-[10px] uppercase font-bold">
+            Critical
+          </Badge>
+        );
       case 'High':
-        return <Badge variant="outline" className="border-amber-500/40 text-amber-600 bg-amber-500/10 text-[10px] font-semibold">High Priority</Badge>;
+        return (
+          <Badge
+            variant="outline"
+            className="border-amber-500/40 text-amber-600 bg-amber-500/10 text-[10px] font-semibold"
+          >
+            High Priority
+          </Badge>
+        );
       case 'Low':
-        return <Badge variant="outline" className="border-slate-500/30 text-slate-500 text-[10px]">Low</Badge>;
+        return (
+          <Badge variant="outline" className="border-slate-500/30 text-slate-500 text-[10px]">
+            Low
+          </Badge>
+        );
       default:
         return null;
     }
@@ -345,19 +377,18 @@ export const NotificationsPage: React.FC = () => {
             {/* Middle Content */}
             <div className="flex-1 min-w-0 space-y-1.5">
               <div className="flex items-center gap-2 flex-wrap">
-                <span className="font-semibold text-sm text-foreground">
-                  {item.title}
-                </span>
+                <span className="font-semibold text-sm text-foreground">{item.title}</span>
                 {!item.isRead && (
-                  <span className="h-2 w-2 rounded-full bg-primary shrink-0" title="Unread notification" />
+                  <span
+                    className="h-2 w-2 rounded-full bg-primary shrink-0"
+                    title="Unread notification"
+                  />
                 )}
                 {getCategoryBadge(item.notificationType)}
                 {getPriorityBadge(item.priority)}
               </div>
 
-              <p className="text-xs text-muted-foreground leading-relaxed">
-                {item.message}
-              </p>
+              <p className="text-xs text-muted-foreground leading-relaxed">{item.message}</p>
 
               <div className="flex items-center gap-3 pt-1 text-[11px] text-muted-foreground/80 flex-wrap">
                 <span title={exactDate}>{timeAgo}</span>
@@ -455,27 +486,31 @@ export const NotificationsPage: React.FC = () => {
         <span className="text-xs text-muted-foreground font-medium">Notification Center</span>
       </div>
 
-          {/* 1. HEADER */}
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-border/60 pb-6">
-            <div>
-              <div className="flex items-center gap-2 mb-1.5">
-                <Badge variant="outline" className="border-primary/30 text-primary bg-primary/5 text-xs font-semibold gap-1.5">
-                  <Bell className="h-3 w-3" />
-                  Live Notification Center
-                </Badge>
-                {unreadCount > 0 && (
-                  <Badge className="bg-primary text-primary-foreground font-mono text-xs">
-                    {unreadCount} Unread
-                  </Badge>
-                )}
-              </div>
-              <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
-                Notifications &amp; Activity
-              </h1>
-              <p className="text-xs text-muted-foreground sm:text-sm mt-0.5">
-                Stay updated with real-time system alerts, facility review timelines, approvals, and operational changes.
-              </p>
-            </div>
+      {/* 1. HEADER */}
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-border/60 pb-6">
+        <div>
+          <div className="flex items-center gap-2 mb-1.5">
+            <Badge
+              variant="outline"
+              className="border-primary/30 text-primary bg-primary/5 text-xs font-semibold gap-1.5"
+            >
+              <Bell className="h-3 w-3" />
+              Live Notification Center
+            </Badge>
+            {unreadCount > 0 && (
+              <Badge className="bg-primary text-primary-foreground font-mono text-xs">
+                {unreadCount} Unread
+              </Badge>
+            )}
+          </div>
+          <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+            Notifications &amp; Activity
+          </h1>
+          <p className="text-xs text-muted-foreground sm:text-sm mt-0.5">
+            Stay updated with real-time system alerts, facility review timelines, approvals, and
+            operational changes.
+          </p>
+        </div>
 
         {/* Action Controls */}
         <div className="flex items-center gap-2 flex-wrap">
@@ -534,17 +569,19 @@ export const NotificationsPage: React.FC = () => {
         {/* Category Pills */}
         <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
           <Filter className="h-3.5 w-3.5 text-muted-foreground mr-1 shrink-0" />
-          {['All', 'Parking Facility', 'Parking Owner Registration', 'Account', 'System'].map((type) => (
-            <Button
-              key={type}
-              variant={selectedType === type ? 'secondary' : 'ghost'}
-              size="sm"
-              onClick={() => setSelectedType(type)}
-              className="text-xs h-7 px-2.5 rounded-full shrink-0"
-            >
-              {type === 'All' ? 'All Types' : type}
-            </Button>
-          ))}
+          {['All', 'Parking Facility', 'Parking Owner Registration', 'Account', 'System'].map(
+            (type) => (
+              <Button
+                key={type}
+                variant={selectedType === type ? 'secondary' : 'ghost'}
+                size="sm"
+                onClick={() => setSelectedType(type)}
+                className="text-xs h-7 px-2.5 rounded-full shrink-0"
+              >
+                {type === 'All' ? 'All Types' : type}
+              </Button>
+            ),
+          )}
         </div>
       </div>
 
@@ -637,7 +674,8 @@ export const NotificationsPage: React.FC = () => {
               Clear All Notifications
             </DialogTitle>
             <DialogDescription className="text-xs leading-relaxed pt-2">
-              Are you sure you want to delete all notifications? This action cannot be undone and will remove all in-app alerts from your history.
+              Are you sure you want to delete all notifications? This action cannot be undone and
+              will remove all in-app alerts from your history.
             </DialogDescription>
           </DialogHeader>
 

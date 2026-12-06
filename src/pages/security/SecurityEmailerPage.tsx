@@ -81,7 +81,9 @@ export const SecurityEmailerPage: React.FC = () => {
   const [_historyTotalPages, setHistoryTotalPages] = useState(1);
   const [historyLoading, setHistoryLoading] = useState(false);
   const [historySearch, setHistorySearch] = useState('');
-  const [selectedHistoryItem, setSelectedHistoryItem] = useState<SecurityEmailHistoryItem | null>(null);
+  const [selectedHistoryItem, setSelectedHistoryItem] = useState<SecurityEmailHistoryItem | null>(
+    null,
+  );
 
   // Fetch assigned owners on mount
   useEffect(() => {
@@ -269,8 +271,9 @@ export const SecurityEmailerPage: React.FC = () => {
                 </Badge>
               </div>
               <p className="text-xs text-muted-foreground mt-0.5">
-                Sent to <strong>{lastSentBanner.ownerName}</strong> ({lastSentBanner.ownerEmail}) for facility{' '}
-                <strong>{lastSentBanner.facilityName}</strong> at {lastSentBanner.sentAt}.
+                Sent to <strong>{lastSentBanner.ownerName}</strong> ({lastSentBanner.ownerEmail})
+                for facility <strong>{lastSentBanner.facilityName}</strong> at{' '}
+                {lastSentBanner.sentAt}.
               </p>
             </div>
           </div>
@@ -289,7 +292,9 @@ export const SecurityEmailerPage: React.FC = () => {
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-border/80 pb-5">
         <div>
           <div className="flex items-center gap-2">
-            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-foreground">Facility Owner Emailer</h1>
+            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-foreground">
+              Facility Owner Emailer
+            </h1>
             <Badge variant="outline" className="text-xs font-bold border-primary/30 text-primary">
               Security Operations
             </Badge>
@@ -334,7 +339,9 @@ export const SecurityEmailerPage: React.FC = () => {
                 <span className="text-[11px] font-extrabold uppercase tracking-wider text-muted-foreground block">
                   Designated Recipient
                 </span>
-                <h3 className="text-sm font-bold text-foreground mt-1">Facility Owner Information</h3>
+                <h3 className="text-sm font-bold text-foreground mt-1">
+                  Facility Owner Information
+                </h3>
                 <p className="text-xs text-muted-foreground mt-0.5">
                   Automatically mapped to your active security staff assignment.
                 </p>
@@ -352,7 +359,8 @@ export const SecurityEmailerPage: React.FC = () => {
                     <span>No Active Assignment Found</span>
                   </div>
                   <p className="leading-relaxed">
-                    You are not currently assigned to any active parking facility. Please contact management or your administrator.
+                    You are not currently assigned to any active parking facility. Please contact
+                    management or your administrator.
                   </p>
                 </div>
               ) : (
@@ -369,7 +377,11 @@ export const SecurityEmailerPage: React.FC = () => {
                         </SelectTrigger>
                         <SelectContent>
                           {assignedOwners.map((item) => (
-                            <SelectItem key={item.parkingLotId} value={item.parkingLotId} className="text-xs">
+                            <SelectItem
+                              key={item.parkingLotId}
+                              value={item.parkingLotId}
+                              className="text-xs"
+                            >
                               {item.parkingLotName}
                             </SelectItem>
                           ))}
@@ -382,7 +394,9 @@ export const SecurityEmailerPage: React.FC = () => {
                   {activeOwner && (
                     <div className="p-3.5 rounded-xl bg-muted/40 border border-border/80 text-xs space-y-3">
                       <div>
-                        <span className="text-[11px] text-muted-foreground font-semibold block">Facility Name</span>
+                        <span className="text-[11px] text-muted-foreground font-semibold block">
+                          Facility Name
+                        </span>
                         <div className="font-bold text-foreground text-sm flex items-center gap-1.5 mt-0.5">
                           <Building2 className="w-4 h-4 text-primary shrink-0" />
                           <span>{activeOwner.parkingLotName}</span>
@@ -390,7 +404,9 @@ export const SecurityEmailerPage: React.FC = () => {
                       </div>
 
                       <div className="border-t border-border/60 pt-2">
-                        <span className="text-[11px] text-muted-foreground font-semibold block">Parking Owner</span>
+                        <span className="text-[11px] text-muted-foreground font-semibold block">
+                          Parking Owner
+                        </span>
                         <div className="font-bold text-foreground flex items-center gap-1.5 mt-0.5">
                           <User className="w-3.5 h-3.5 text-primary shrink-0" />
                           <span>{activeOwner.ownerName}</span>
@@ -398,7 +414,9 @@ export const SecurityEmailerPage: React.FC = () => {
                       </div>
 
                       <div className="border-t border-border/60 pt-2">
-                        <span className="text-[11px] text-muted-foreground font-semibold block">Verified Email</span>
+                        <span className="text-[11px] text-muted-foreground font-semibold block">
+                          Verified Email
+                        </span>
                         <div className="font-mono text-[11px] text-foreground font-medium flex items-center gap-1.5 mt-0.5">
                           <Mail className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
                           <span>{activeOwner.ownerEmail}</span>
@@ -473,7 +491,8 @@ export const SecurityEmailerPage: React.FC = () => {
               <div>
                 <h3 className="text-sm font-bold text-foreground">Message Composition</h3>
                 <p className="text-xs text-muted-foreground mt-0.5">
-                  Compose your operational message. It will be sent via official ParkEase branded HTML email.
+                  Compose your operational message. It will be sent via official ParkEase branded
+                  HTML email.
                 </p>
               </div>
 
@@ -567,8 +586,9 @@ export const SecurityEmailerPage: React.FC = () => {
               {/* Actions Footer */}
               <div className="flex items-center justify-between pt-2 border-t border-border/60">
                 <div className="text-xs text-muted-foreground">
-                  Recipient: <strong className="text-foreground">{activeOwner?.ownerName || 'None'}</strong>{' '}
-                  ({activeOwner?.ownerEmail || 'Unassigned'})
+                  Recipient:{' '}
+                  <strong className="text-foreground">{activeOwner?.ownerName || 'None'}</strong> (
+                  {activeOwner?.ownerEmail || 'Unassigned'})
                 </div>
                 <div className="flex items-center gap-2">
                   <Button
@@ -734,7 +754,9 @@ export const SecurityEmailerPage: React.FC = () => {
             <div className="p-5 bg-card space-y-4">
               <div className="border-b border-border/60 pb-2">
                 <span className="text-[11px] text-muted-foreground block">Facility</span>
-                <div className="font-bold text-foreground text-xs">{activeOwner?.parkingLotName}</div>
+                <div className="font-bold text-foreground text-xs">
+                  {activeOwner?.parkingLotName}
+                </div>
               </div>
               <div className="border-b border-border/60 pb-2">
                 <span className="text-[11px] text-muted-foreground block">Subject</span>
@@ -822,7 +844,10 @@ export const SecurityEmailerPage: React.FC = () => {
       {/* ===================================================================== */}
       {/* VIEW SENT MESSAGE MODAL */}
       {/* ===================================================================== */}
-      <Dialog open={Boolean(selectedHistoryItem)} onOpenChange={(open) => !open && setSelectedHistoryItem(null)}>
+      <Dialog
+        open={Boolean(selectedHistoryItem)}
+        onOpenChange={(open) => !open && setSelectedHistoryItem(null)}
+      >
         <DialogContent className="max-w-lg">
           {selectedHistoryItem && (
             <>
@@ -844,11 +869,17 @@ export const SecurityEmailerPage: React.FC = () => {
                   </div>
                   <div className="flex justify-between">
                     <span className="text-muted-foreground">Recipient Email:</span>
-                    <strong className="font-mono text-foreground">{selectedHistoryItem.recipientEmails?.[0]}</strong>
+                    <strong className="font-mono text-foreground">
+                      {selectedHistoryItem.recipientEmails?.[0]}
+                    </strong>
                   </div>
                   <div className="flex justify-between">
                     <span className="text-muted-foreground">Delivery Status:</span>
-                    <Badge variant={selectedHistoryItem.deliveryStatus === 'Sent' ? 'default' : 'destructive'}>
+                    <Badge
+                      variant={
+                        selectedHistoryItem.deliveryStatus === 'Sent' ? 'default' : 'destructive'
+                      }
+                    >
                       {selectedHistoryItem.deliveryStatus}
                     </Badge>
                   </div>

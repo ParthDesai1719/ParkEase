@@ -27,14 +27,18 @@ async function runTests() {
   // Verify Roles exist
   const customerRole = await RoleModel.findOne({ roleCode: 'CUSTOMER' });
   const ownerRole = await RoleModel.findOne({ roleCode: { $in: ['OWNER', 'PARKING_OWNER'] } });
-  const securityRole = await RoleModel.findOne({ roleCode: { $in: ['SECURITY_STAFF', 'SECURITY'] } });
+  const securityRole = await RoleModel.findOne({
+    roleCode: { $in: ['SECURITY_STAFF', 'SECURITY'] },
+  });
   const adminRole = await RoleModel.findOne({ roleCode: 'ADMIN' });
 
   assert(customerRole, 'Customer role must exist');
   assert(ownerRole, 'Owner role must exist');
   assert(securityRole, 'Security staff role must exist');
   assert(adminRole, 'Admin role must exist');
-  console.log('✓ Verified all 4 system roles exist in database (Customer, Owner, Security, Admin).');
+  console.log(
+    '✓ Verified all 4 system roles exist in database (Customer, Owner, Security, Admin).',
+  );
 
   const runId = Date.now().toString().slice(-6);
 
@@ -91,8 +95,14 @@ async function runTests() {
     };
   })();
 
-  assert(loginResult2.user.isFirstLogin === false, 'Owner returning login must have isFirstLogin === false');
-  const ownerReturningGreeting = getGreetingMessage(ownerUser.fullName, Boolean(loginResult2.user.isFirstLogin));
+  assert(
+    loginResult2.user.isFirstLogin === false,
+    'Owner returning login must have isFirstLogin === false',
+  );
+  const ownerReturningGreeting = getGreetingMessage(
+    ownerUser.fullName,
+    Boolean(loginResult2.user.isFirstLogin),
+  );
   assert.strictEqual(
     ownerReturningGreeting,
     `Welcome back to ParkEase, Rajesh Patel ${runId}! It's great to see you again.`,
@@ -126,7 +136,11 @@ async function runTests() {
   securityUser.lastLogin = new Date();
   await securityUser.save();
   const isSecReturningLogin = !securityUser.lastLogin;
-  assert.strictEqual(isSecReturningLogin, false, 'Security returning login must have isFirstLogin === false');
+  assert.strictEqual(
+    isSecReturningLogin,
+    false,
+    'Security returning login must have isFirstLogin === false',
+  );
   const secReturningGreeting = getGreetingMessage(securityUser.fullName, isSecReturningLogin);
   assert.strictEqual(
     secReturningGreeting,
@@ -148,9 +162,15 @@ async function runTests() {
 
   // Test 7: Clean name and fallback handling
   const blankNameGreeting = getGreetingMessage('', true);
-  assert.strictEqual(blankNameGreeting, "Welcome to ParkEase, there! We're happy to have you here.");
+  assert.strictEqual(
+    blankNameGreeting,
+    "Welcome to ParkEase, there! We're happy to have you here.",
+  );
   const paddedNameGreeting = getGreetingMessage('  Priya Nair  ', false);
-  assert.strictEqual(paddedNameGreeting, "Welcome back to ParkEase, Priya Nair! It's great to see you again.");
+  assert.strictEqual(
+    paddedNameGreeting,
+    "Welcome back to ParkEase, Priya Nair! It's great to see you again.",
+  );
   console.log('✓ Scenario 7: Name formatting & fallback handling verified.');
 
   // Clean up test records

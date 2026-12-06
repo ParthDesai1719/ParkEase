@@ -38,8 +38,12 @@ async function run() {
   const runId = Date.now().toString().slice(-6);
 
   // Fetch roles
-  const ownerRole = await (RoleModel as mongoose.Model<Role>).findOne({ roleCode: { $in: ['OWNER', 'PARKING_OWNER'] } });
-  const staffRole = await (RoleModel as mongoose.Model<Role>).findOne({ roleCode: { $in: ['SECURITY', 'SECURITY_STAFF'] } });
+  const ownerRole = await (RoleModel as mongoose.Model<Role>).findOne({
+    roleCode: { $in: ['OWNER', 'PARKING_OWNER'] },
+  });
+  const staffRole = await (RoleModel as mongoose.Model<Role>).findOne({
+    roleCode: { $in: ['SECURITY', 'SECURITY_STAFF'] },
+  });
   const customerRole = await (RoleModel as mongoose.Model<Role>).findOne({ roleCode: 'CUSTOMER' });
 
   assert(ownerRole, 'Owner role must exist');
@@ -386,7 +390,9 @@ async function run() {
     assert.strictEqual(jsonPlate.success, true);
     assert(jsonPlate.data.bookings.length >= 2, 'Should find at least 2 bookings for vehicle 1');
     assert.strictEqual(jsonPlate.data.bookings[0].vehicle.vehicleNumber, plate1);
-    console.log(`  ✓ Subtest 1A: Search by vehicle plate (${plate1}) found ${jsonPlate.data.bookings.length} records.`);
+    console.log(
+      `  ✓ Subtest 1A: Search by vehicle plate (${plate1}) found ${jsonPlate.data.bookings.length} records.`,
+    );
 
     // 1B. Search by Booking Reference
     const resSearchRef = await fetch(
@@ -397,7 +403,9 @@ async function run() {
     const jsonRef = await resSearchRef.json();
     assert.strictEqual(jsonRef.data.bookings.length, 1);
     assert.strictEqual(jsonRef.data.bookings[0].bookingReference, `BK-CONF-${runId}`);
-    console.log(`  ✓ Subtest 1B: Search by booking reference (BK-CONF-${runId}) found exact match.`);
+    console.log(
+      `  ✓ Subtest 1B: Search by booking reference (BK-CONF-${runId}) found exact match.`,
+    );
 
     // 1C. Search by Customer Name
     const resSearchName = await fetch(
@@ -406,8 +414,13 @@ async function run() {
     );
     assert.strictEqual(resSearchName.status, 200);
     const jsonName = await resSearchName.json();
-    assert(jsonName.data.bookings.length >= 3, 'Search by customer name should find all test bookings');
-    console.log(`  ✓ Subtest 1C: Search by customer name found ${jsonName.data.bookings.length} records.`);
+    assert(
+      jsonName.data.bookings.length >= 3,
+      'Search by customer name should find all test bookings',
+    );
+    console.log(
+      `  ✓ Subtest 1C: Search by customer name found ${jsonName.data.bookings.length} records.`,
+    );
 
     // 1D. Search by Customer Mobile Number
     const resSearchPhone = await fetch(
@@ -428,10 +441,16 @@ async function run() {
       `${baseUrl}/security/manual-lookup?parkingLotId=${lotB._id.toString()}`,
       { headers: { Authorization: `Bearer ${staffToken}` } },
     );
-    assert.strictEqual(resForbidden.status, 403, `Accessing unassigned lot must return 403, got ${resForbidden.status}`);
+    assert.strictEqual(
+      resForbidden.status,
+      403,
+      `Accessing unassigned lot must return 403, got ${resForbidden.status}`,
+    );
     const jsonForbidden = await resForbidden.json();
     assert.strictEqual(jsonForbidden.success, false);
-    console.log(`✓ TEST 2 PASSED: Guard blocked from unassigned facility (${jsonForbidden.message}).\n`);
+    console.log(
+      `✓ TEST 2 PASSED: Guard blocked from unassigned facility (${jsonForbidden.message}).\n`,
+    );
 
     // =========================================================================
     // TEST 3: Status Filters & Summary Counters
@@ -448,7 +467,9 @@ async function run() {
     assert(jsonFilterConfirmed.data.summary.confirmed >= 1);
     assert(jsonFilterConfirmed.data.summary.active >= 1);
     assert(jsonFilterConfirmed.data.summary.overstay >= 1);
-    console.log(`  ✓ Filter summary: Total=${jsonFilterConfirmed.data.summary.total}, Confirmed=${jsonFilterConfirmed.data.summary.confirmed}, Active=${jsonFilterConfirmed.data.summary.active}, Overstay=${jsonFilterConfirmed.data.summary.overstay}`);
+    console.log(
+      `  ✓ Filter summary: Total=${jsonFilterConfirmed.data.summary.total}, Confirmed=${jsonFilterConfirmed.data.summary.confirmed}, Active=${jsonFilterConfirmed.data.summary.active}, Overstay=${jsonFilterConfirmed.data.summary.overstay}`,
+    );
     console.log('✓ TEST 3 PASSED: Status filter and metrics summary confirmed.\n');
 
     // =========================================================================
@@ -469,7 +490,11 @@ async function run() {
       }),
     });
 
-    assert.strictEqual(resManualEntry.status, 200, `Manual entry must return 200, got ${resManualEntry.status}`);
+    assert.strictEqual(
+      resManualEntry.status,
+      200,
+      `Manual entry must return 200, got ${resManualEntry.status}`,
+    );
     const jsonManualEntry = await resManualEntry.json();
     assert.strictEqual(jsonManualEntry.success, true);
     assert.strictEqual(jsonManualEntry.data.bookingStatus, 'Active');
@@ -495,7 +520,9 @@ async function run() {
       eventCode: 'MANUAL_ENTRY_APPROVED',
     });
     assert(dbTimeline1, 'MANUAL_ENTRY_APPROVED timeline event must be written');
-    console.log('✓ TEST 4 PASSED: Manual gate entry successfully verified, slot occupied, movement & timeline recorded.\n');
+    console.log(
+      '✓ TEST 4 PASSED: Manual gate entry successfully verified, slot occupied, movement & timeline recorded.\n',
+    );
 
     // =========================================================================
     // TEST 5: Double Entry Prevention
@@ -514,7 +541,11 @@ async function run() {
       }),
     });
 
-    assert.strictEqual(resDoubleEntry.status, 409, `Double entry must return 409, got ${resDoubleEntry.status}`);
+    assert.strictEqual(
+      resDoubleEntry.status,
+      409,
+      `Double entry must return 409, got ${resDoubleEntry.status}`,
+    );
     const jsonDoubleEntry = await resDoubleEntry.json();
     assert.strictEqual(jsonDoubleEntry.success, false);
     console.log(`✓ TEST 5 PASSED: Double entry prevented with 409 (${jsonDoubleEntry.message}).\n`);
@@ -537,7 +568,11 @@ async function run() {
       }),
     });
 
-    assert.strictEqual(resManualExit.status, 200, `Manual exit must return 200, got ${resManualExit.status}`);
+    assert.strictEqual(
+      resManualExit.status,
+      200,
+      `Manual exit must return 200, got ${resManualExit.status}`,
+    );
     const jsonManualExit = await resManualExit.json();
     assert.strictEqual(jsonManualExit.success, true);
     assert.strictEqual(jsonManualExit.data.bookingStatus, 'Completed');
@@ -558,7 +593,9 @@ async function run() {
     assert(dbMovement2, 'Movement log must exist');
     assert.strictEqual(dbMovement2.exitMethod, 'Manual Verification');
     assert.strictEqual(dbMovement2.movementStatus, 'Vehicle Exited');
-    console.log('✓ TEST 6 PASSED: Manual gate exit authorized, slot released to Available, stay duration computed.\n');
+    console.log(
+      '✓ TEST 6 PASSED: Manual gate exit authorized, slot released to Available, stay duration computed.\n',
+    );
 
     // =========================================================================
     // TEST 7: Double Exit Prevention
@@ -577,7 +614,11 @@ async function run() {
       }),
     });
 
-    assert.strictEqual(resDoubleExit.status, 409, `Double exit must return 409, got ${resDoubleExit.status}`);
+    assert.strictEqual(
+      resDoubleExit.status,
+      409,
+      `Double exit must return 409, got ${resDoubleExit.status}`,
+    );
     const jsonDoubleExit = await resDoubleExit.json();
     assert.strictEqual(jsonDoubleExit.success, false);
     console.log(`✓ TEST 7 PASSED: Double exit prevented with 409 (${jsonDoubleExit.message}).\n`);
@@ -599,10 +640,16 @@ async function run() {
       }),
     });
 
-    assert.strictEqual(resOverstayBlocked.status, 409, `Unpaid overstay must return 409, got ${resOverstayBlocked.status}`);
+    assert.strictEqual(
+      resOverstayBlocked.status,
+      409,
+      `Unpaid overstay must return 409, got ${resOverstayBlocked.status}`,
+    );
     const jsonOverstayBlocked = await resOverstayBlocked.json();
     assert.strictEqual(jsonOverstayBlocked.success, false);
-    console.log(`✓ TEST 8 PASSED: Exit strictly blocked due to pending overstay fee (${jsonOverstayBlocked.message}).\n`);
+    console.log(
+      `✓ TEST 8 PASSED: Exit strictly blocked due to pending overstay fee (${jsonOverstayBlocked.message}).\n`,
+    );
 
     // =========================================================================
     // TEST 9: Overstay Cash Collection and Subsequent Exit Authorization
@@ -622,12 +669,18 @@ async function run() {
       }),
     });
 
-    assert.strictEqual(resCashCollect.status, 200, `Cash collection must return 200, got ${resCashCollect.status}`);
+    assert.strictEqual(
+      resCashCollect.status,
+      200,
+      `Cash collection must return 200, got ${resCashCollect.status}`,
+    );
     const jsonCash = await resCashCollect.json();
     assert.strictEqual(jsonCash.success, true);
     assert.strictEqual(jsonCash.data.paymentStatus, 'SUCCESSFUL');
     assert.strictEqual(jsonCash.data.additionalChargePaymentStatus, 'PAID');
-    console.log(`  ✓ Cash of ₹${jsonCash.data.amount} collected, payment ref: ${jsonCash.data.paymentReference}`);
+    console.log(
+      `  ✓ Cash of ₹${jsonCash.data.amount} collected, payment ref: ${jsonCash.data.paymentReference}`,
+    );
 
     // Now complete manual exit after cash payment
     const resExitAfterCash = await fetch(`${baseUrl}/security/manual-lookup/exit`, {
@@ -643,12 +696,18 @@ async function run() {
       }),
     });
 
-    assert.strictEqual(resExitAfterCash.status, 200, `Exit after cash must return 200, got ${resExitAfterCash.status}`);
+    assert.strictEqual(
+      resExitAfterCash.status,
+      200,
+      `Exit after cash must return 200, got ${resExitAfterCash.status}`,
+    );
     const jsonExitAfterCash = await resExitAfterCash.json();
     assert.strictEqual(jsonExitAfterCash.data.bookingStatus, 'Completed');
     assert.strictEqual(jsonExitAfterCash.data.overstaySettled, true);
     assert.strictEqual(jsonExitAfterCash.data.slot.slotStatus, 'Available');
-    console.log('✓ TEST 9 PASSED: Cash collected at barrier, overstay cleared, exit completed and slot released.\n');
+    console.log(
+      '✓ TEST 9 PASSED: Cash collected at barrier, overstay cleared, exit completed and slot released.\n',
+    );
 
     // =========================================================================
     // TEST 10: Operational Rejection & Booking Details/Timeline Inspection
@@ -694,7 +753,9 @@ async function run() {
     assert(jsonDetails.data.timeline.length >= 1, 'Should have timeline events');
     assert(jsonDetails.data.movementLogs.length >= 1, 'Should have movement logs');
     assert(jsonDetails.data.payments.length >= 1, 'Should have payment history');
-    console.log(`  ✓ Subtest 10B: Full details retrieved: ${jsonDetails.data.timeline.length} timeline events, ${jsonDetails.data.movementLogs.length} movement logs, ${jsonDetails.data.payments.length} payments.`);
+    console.log(
+      `  ✓ Subtest 10B: Full details retrieved: ${jsonDetails.data.timeline.length} timeline events, ${jsonDetails.data.movementLogs.length} movement logs, ${jsonDetails.data.payments.length} payments.`,
+    );
 
     console.log('✓ TEST 10 PASSED: Operational rejection and full inspection details verified.\n');
 
@@ -703,18 +764,26 @@ async function run() {
     console.log('========================================================================\n');
   } finally {
     console.log('Cleaning up test data...');
-    await (BookingTimelineModel as any).deleteMany({ bookingId: { $in: [bookingConfirmed._id, bookingActive._id, bookingOverstay._id] } });
-    await (VehicleMovementLogModel as any).deleteMany({ parkingLotId: { $in: [lotA._id, lotB._id] } });
+    await (BookingTimelineModel as any).deleteMany({
+      bookingId: { $in: [bookingConfirmed._id, bookingActive._id, bookingOverstay._id] },
+    });
+    await (VehicleMovementLogModel as any).deleteMany({
+      parkingLotId: { $in: [lotA._id, lotB._id] },
+    });
     await (PaymentModel as any).deleteMany({ parkingLotId: { $in: [lotA._id, lotB._id] } });
     await (BookingModel as any).deleteMany({ parkingLotId: { $in: [lotA._id, lotB._id] } });
-    await (AuditLogModel as any).deleteMany({ userId: { $in: [customerUser._id, securityUser._id, testOwner._id] } });
+    await (AuditLogModel as any).deleteMany({
+      userId: { $in: [customerUser._id, securityUser._id, testOwner._id] },
+    });
     await (SecurityStaffAssignmentModel as any).deleteMany({ securityStaffId: securityUser._id });
     await (ParkingSlotModel as any).deleteMany({ parkingLotId: { $in: [lotA._id, lotB._id] } });
     await (ParkingZoneModel as any).deleteMany({ parkingLotId: { $in: [lotA._id, lotB._id] } });
     await (ParkingFloorModel as any).deleteMany({ parkingLotId: { $in: [lotA._id, lotB._id] } });
     await (ParkingLotModel as any).deleteMany({ _id: { $in: [lotA._id, lotB._id] } });
     await (VehicleModel as any).deleteMany({ customerId: customerUser._id });
-    await (UserModel as any).deleteMany({ _id: { $in: [testOwner._id, securityUser._id, customerUser._id] } });
+    await (UserModel as any).deleteMany({
+      _id: { $in: [testOwner._id, securityUser._id, customerUser._id] },
+    });
 
     server.close();
     await mongoose.disconnect();

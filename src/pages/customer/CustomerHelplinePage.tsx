@@ -37,6 +37,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { toast } from 'sonner';
+import { MotionPage, LivePulseDot } from '@/components/common/MotionPrimitives';
 import { useAuthStore } from '@/stores/authStore';
 import { useLiveSync } from '@/hooks/useLiveSync';
 import {
@@ -119,7 +120,8 @@ export const CustomerHelplinePage: React.FC = () => {
         const mapped = inquiriesRes.value.map((inq) => ({
           referenceId: inq.incidentReference,
           category: inq.incidentType,
-          facilityName: typeof inq.parkingLotId === 'object' ? inq.parkingLotId.parkingName : 'Facility Gate',
+          facilityName:
+            typeof inq.parkingLotId === 'object' ? inq.parkingLotId.parkingName : 'Facility Gate',
           bookingRef: inq.location?.replace('Booking: ', '') || 'N/A',
           priority: inq.severity,
           message: inq.description,
@@ -180,11 +182,17 @@ export const CustomerHelplinePage: React.FC = () => {
       const submission: SupportInquirySubmission = {
         referenceId: res.incidentReference,
         category: res.incidentType,
-        facilityName: typeof res.parkingLotId === 'object' ? res.parkingLotId.parkingName : selectedFacility?.parkingName || 'Facility Gate',
+        facilityName:
+          typeof res.parkingLotId === 'object'
+            ? res.parkingLotId.parkingName
+            : selectedFacility?.parkingName || 'Facility Gate',
         bookingRef: bookingRefInput.trim() || 'N/A',
         priority: res.severity,
         message: res.description,
-        submittedAt: new Date(res.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        submittedAt: new Date(res.createdAt).toLocaleTimeString([], {
+          hour: '2-digit',
+          minute: '2-digit',
+        }),
         status: res.incidentStatus || 'Pending',
       };
 
@@ -225,7 +233,7 @@ export const CustomerHelplinePage: React.FC = () => {
   ];
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-8">
+    <MotionPage className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-8">
       {/* 1. HERO BANNER */}
       <div className="relative overflow-hidden rounded-3xl border border-border/80 bg-linear-to-br from-card via-card/90 to-blue-950/20 p-6 sm:p-8 shadow-sm">
         <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-6 relative z-10">
@@ -235,8 +243,8 @@ export const CustomerHelplinePage: React.FC = () => {
                 <LifeBuoy className="h-3.5 w-3.5" />
                 24/7 Dedicated Support &amp; Incident Helpline
               </Badge>
-              <Badge className="bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 text-xs font-bold gap-1 px-2.5 py-1">
-                <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
+              <Badge className="bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 text-xs font-bold gap-1.5 px-2.5 py-1">
+                <LivePulseDot colorClass="bg-emerald-500" />
                 Live Dispatch Ready
               </Badge>
             </div>
@@ -244,7 +252,8 @@ export const CustomerHelplinePage: React.FC = () => {
               ParkEase Customer Helpline
             </h1>
             <p className="text-xs sm:text-sm text-muted-foreground max-w-2xl leading-relaxed">
-              Immediate assistance for gate barrier errors, occupied slot conflicts, on-site security contact, billing disputes, and emergency roadside help.
+              Immediate assistance for gate barrier errors, occupied slot conflicts, on-site
+              security contact, billing disputes, and emergency roadside help.
             </p>
           </div>
 
@@ -267,18 +276,27 @@ export const CustomerHelplinePage: React.FC = () => {
             <div className="h-10 w-10 rounded-xl bg-blue-500/15 border border-blue-500/30 flex items-center justify-center text-blue-600 dark:text-blue-400">
               <PhoneCall className="h-5 w-5" />
             </div>
-            <Badge variant="outline" className="text-[10px] font-mono border-blue-500/40 text-blue-600">
+            <Badge
+              variant="outline"
+              className="text-[10px] font-mono border-blue-500/40 text-blue-600"
+            >
               Toll-Free
             </Badge>
           </div>
           <div>
             <h3 className="font-bold text-sm text-foreground">Central Support Helpline</h3>
-            <p className="text-[11px] text-muted-foreground mt-0.5">General reservations, pricing &amp; account queries</p>
+            <p className="text-[11px] text-muted-foreground mt-0.5">
+              General reservations, pricing &amp; account queries
+            </p>
           </div>
           <div className="pt-2 border-t border-border/40 flex items-center justify-between">
             <span className="font-mono font-black text-sm text-foreground">1800-727-53273</span>
             <a href="tel:180072753273">
-              <Button size="sm" variant="ghost" className="h-7 px-2.5 text-xs text-primary font-semibold">
+              <Button
+                size="sm"
+                variant="ghost"
+                className="h-7 px-2.5 text-xs text-primary font-semibold"
+              >
                 Call Now
               </Button>
             </a>
@@ -297,12 +315,19 @@ export const CustomerHelplinePage: React.FC = () => {
           </div>
           <div>
             <h3 className="font-bold text-sm text-foreground">Gate Barrier Emergency</h3>
-            <p className="text-[11px] text-muted-foreground mt-0.5">Barrier stuck, QR scan failure or slot conflict</p>
+            <p className="text-[11px] text-muted-foreground mt-0.5">
+              Barrier stuck, QR scan failure or slot conflict
+            </p>
           </div>
           <div className="pt-2 border-t border-red-500/20 flex items-center justify-between">
-            <span className="font-mono font-black text-sm text-red-600 dark:text-red-400">+91 98765 43210</span>
+            <span className="font-mono font-black text-sm text-red-600 dark:text-red-400">
+              +91 98765 43210
+            </span>
             <a href="tel:+919876543210">
-              <Button size="sm" className="h-7 px-2.5 text-xs bg-red-600 hover:bg-red-700 text-white font-semibold">
+              <Button
+                size="sm"
+                className="h-7 px-2.5 text-xs bg-red-600 hover:bg-red-700 text-white font-semibold"
+              >
                 Call Guard
               </Button>
             </a>
@@ -321,7 +346,9 @@ export const CustomerHelplinePage: React.FC = () => {
           </div>
           <div>
             <h3 className="font-bold text-sm text-foreground">WhatsApp Instant Help</h3>
-            <p className="text-[11px] text-muted-foreground mt-0.5">Fast resolution with photo/receipt sharing</p>
+            <p className="text-[11px] text-muted-foreground mt-0.5">
+              Fast resolution with photo/receipt sharing
+            </p>
           </div>
           <div className="pt-2 border-t border-emerald-500/20 flex items-center justify-between">
             <span className="font-mono font-semibold text-xs text-foreground">+91 98765 43210</span>
@@ -330,7 +357,11 @@ export const CustomerHelplinePage: React.FC = () => {
               target="_blank"
               rel="noopener noreferrer"
             >
-              <Button size="sm" variant="outline" className="h-7 px-2.5 text-xs text-emerald-600 border-emerald-500/40 hover:bg-emerald-500/10">
+              <Button
+                size="sm"
+                variant="outline"
+                className="h-7 px-2.5 text-xs text-emerald-600 border-emerald-500/40 hover:bg-emerald-500/10"
+              >
                 Chat Now
               </Button>
             </a>
@@ -349,12 +380,20 @@ export const CustomerHelplinePage: React.FC = () => {
           </div>
           <div>
             <h3 className="font-bold text-sm text-foreground">Official Support Desk</h3>
-            <p className="text-[11px] text-muted-foreground mt-0.5">Refund claims, tax receipts &amp; feedback</p>
+            <p className="text-[11px] text-muted-foreground mt-0.5">
+              Refund claims, tax receipts &amp; feedback
+            </p>
           </div>
           <div className="pt-2 border-t border-border/40 flex items-center justify-between">
-            <span className="font-mono text-xs text-foreground truncate max-w-[120px]">support@parkease.io</span>
+            <span className="font-mono text-xs text-foreground truncate max-w-[120px]">
+              support@parkease.io
+            </span>
             <a href="mailto:support@parkease.io?subject=ParkEase%20Support%20Request">
-              <Button size="sm" variant="ghost" className="h-7 px-2.5 text-xs text-primary font-semibold">
+              <Button
+                size="sm"
+                variant="ghost"
+                className="h-7 px-2.5 text-xs text-primary font-semibold"
+              >
                 Send Email
               </Button>
             </a>
@@ -373,7 +412,8 @@ export const CustomerHelplinePage: React.FC = () => {
                 Contact Your Specific Facility
               </h2>
               <p className="text-xs text-muted-foreground mt-0.5">
-                Reach the on-site guard booth, gate security supervisor, or parking manager directly.
+                Reach the on-site guard booth, gate security supervisor, or parking manager
+                directly.
               </p>
             </div>
 
@@ -382,7 +422,9 @@ export const CustomerHelplinePage: React.FC = () => {
               <label className="text-xs font-semibold text-foreground">Select Facility:</label>
               <Select value={selectedFacilityId} onValueChange={setSelectedFacilityId}>
                 <SelectTrigger className="text-xs h-9 bg-background">
-                  <SelectValue placeholder={loadingData ? "Loading facilities..." : "Choose a parking lot..."} />
+                  <SelectValue
+                    placeholder={loadingData ? 'Loading facilities...' : 'Choose a parking lot...'}
+                  />
                 </SelectTrigger>
                 <SelectContent className="max-h-60">
                   {facilities.map((lot) => (
@@ -399,7 +441,9 @@ export const CustomerHelplinePage: React.FC = () => {
               <div className="rounded-xl border border-border/70 bg-muted/30 p-4 space-y-3.5 text-xs">
                 <div>
                   <div className="flex items-center justify-between">
-                    <span className="font-extrabold text-sm text-foreground">{selectedFacility.parkingName}</span>
+                    <span className="font-extrabold text-sm text-foreground">
+                      {selectedFacility.parkingName}
+                    </span>
                     <Badge className="bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 text-[10px]">
                       Verified Facility
                     </Badge>
@@ -422,7 +466,9 @@ export const CustomerHelplinePage: React.FC = () => {
                     </span>
                   </div>
                   <div>
-                    <span className="text-[10px] text-muted-foreground block">Operating Hours:</span>
+                    <span className="text-[10px] text-muted-foreground block">
+                      Operating Hours:
+                    </span>
                     <span className="font-medium text-foreground">24 Hours / 7 Days</span>
                   </div>
                   <div>
@@ -433,7 +479,9 @@ export const CustomerHelplinePage: React.FC = () => {
                   </div>
                   <div>
                     <span className="text-[10px] text-muted-foreground block">Total Capacity:</span>
-                    <span className="font-mono font-bold text-foreground">{selectedFacility.totalSlots || 120} Bays</span>
+                    <span className="font-mono font-bold text-foreground">
+                      {selectedFacility.totalSlots || 120} Bays
+                    </span>
                   </div>
                 </div>
 
@@ -441,18 +489,31 @@ export const CustomerHelplinePage: React.FC = () => {
                 <div className="pt-2 flex flex-wrap gap-2">
                   {selectedFacility.contactNumber ? (
                     <a href={`tel:${selectedFacility.contactNumber}`} className="flex-1">
-                      <Button size="sm" className="w-full text-xs h-8 bg-blue-600 hover:bg-blue-700 text-white font-semibold gap-1.5 cursor-pointer">
-                        <PhoneCall className="h-3.5 w-3.5" /> Call Gate ({selectedFacility.contactNumber})
+                      <Button
+                        size="sm"
+                        className="w-full text-xs h-8 bg-blue-600 hover:bg-blue-700 text-white font-semibold gap-1.5 cursor-pointer"
+                      >
+                        <PhoneCall className="h-3.5 w-3.5" /> Call Gate (
+                        {selectedFacility.contactNumber})
                       </Button>
                     </a>
                   ) : (
-                    <Button size="sm" disabled variant="outline" className="flex-1 text-xs h-8 gap-1.5 opacity-60">
+                    <Button
+                      size="sm"
+                      disabled
+                      variant="outline"
+                      className="flex-1 text-xs h-8 gap-1.5 opacity-60"
+                    >
                       <PhoneCall className="h-3.5 w-3.5" /> Gate Phone Unavailable
                     </Button>
                   )}
                   {selectedFacility.supportEmail ? (
                     <a href={`mailto:${selectedFacility.supportEmail}`} className="flex-1">
-                      <Button size="sm" variant="outline" className="w-full text-xs h-8 gap-1.5 cursor-pointer">
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="w-full text-xs h-8 gap-1.5 cursor-pointer"
+                      >
                         <Mail className="h-3.5 w-3.5" /> Email Gate
                       </Button>
                     </a>
@@ -465,7 +526,11 @@ export const CustomerHelplinePage: React.FC = () => {
                       rel="noopener noreferrer"
                       className="flex-1"
                     >
-                      <Button size="sm" variant="outline" className="w-full text-xs h-8 gap-1.5 cursor-pointer">
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="w-full text-xs h-8 gap-1.5 cursor-pointer"
+                      >
                         <ExternalLink className="h-3.5 w-3.5" /> Map Directions
                       </Button>
                     </a>
@@ -481,7 +546,9 @@ export const CustomerHelplinePage: React.FC = () => {
             {/* Quick Active Bookings Autofill Pill */}
             {bookings.length > 0 && (
               <div className="pt-3 border-t border-border/50 space-y-1.5">
-                <span className="text-[11px] font-semibold text-muted-foreground block">Your Active / Recent Bookings:</span>
+                <span className="text-[11px] font-semibold text-muted-foreground block">
+                  Your Active / Recent Bookings:
+                </span>
                 <div className="flex flex-wrap gap-1.5">
                   {bookings.slice(0, 3).map((b) => (
                     <button
@@ -514,7 +581,10 @@ export const CustomerHelplinePage: React.FC = () => {
               </span>
               <div className="space-y-2">
                 {recentInquiries.map((inq) => (
-                  <div key={inq.referenceId} className="p-2.5 rounded-lg border border-border/60 bg-muted/30 text-xs space-y-1">
+                  <div
+                    key={inq.referenceId}
+                    className="p-2.5 rounded-lg border border-border/60 bg-muted/30 text-xs space-y-1"
+                  >
                     <div className="flex items-center justify-between">
                       <span className="font-mono font-bold text-primary">{inq.referenceId}</span>
                       {(() => {
@@ -566,7 +636,8 @@ export const CustomerHelplinePage: React.FC = () => {
                 </Badge>
               </div>
               <p className="text-xs text-muted-foreground mt-0.5">
-                Our operations desk will receive your request immediately and dispatch resolution instructions.
+                Our operations desk will receive your request immediately and dispatch resolution
+                instructions.
               </p>
             </div>
 
@@ -627,7 +698,9 @@ export const CustomerHelplinePage: React.FC = () => {
               <div className="space-y-1.5">
                 <label className="font-semibold text-foreground flex items-center justify-between">
                   <span>Booking Reference Number (Optional):</span>
-                  <span className="text-[10px] text-muted-foreground font-normal">e.g. BK-20261124-ABCD</span>
+                  <span className="text-[10px] text-muted-foreground font-normal">
+                    e.g. BK-20261124-ABCD
+                  </span>
                 </label>
                 <Input
                   placeholder="Enter or select your booking reference above..."
@@ -639,7 +712,9 @@ export const CustomerHelplinePage: React.FC = () => {
 
               {/* Message Details */}
               <div className="space-y-1.5">
-                <label className="font-semibold text-foreground">Describe your issue or request:</label>
+                <label className="font-semibold text-foreground">
+                  Describe your issue or request:
+                </label>
                 <Textarea
                   rows={4}
                   placeholder="Please specify what happened (e.g. 'I am at Gate 1 at Grand Mall Parking, QR scan says invalid token' or 'Vehicle HR26AB9935 is parked in my assigned bay A-04')..."
@@ -653,7 +728,11 @@ export const CustomerHelplinePage: React.FC = () => {
               {/* User Contact Confirmation */}
               <div className="p-3 rounded-xl border border-border/60 bg-muted/20 flex flex-wrap items-center justify-between gap-2 text-muted-foreground">
                 <span className="text-[11px]">
-                  Dispatching for: <strong className="text-foreground">{user?.fullName || 'Registered Customer'}</strong> ({user?.email})
+                  Dispatching for:{' '}
+                  <strong className="text-foreground">
+                    {user?.fullName || 'Registered Customer'}
+                  </strong>{' '}
+                  ({user?.email})
                 </span>
                 <span className="text-[10px] font-mono">Protected by ParkEase SLA</span>
               </div>
@@ -742,7 +821,9 @@ export const CustomerHelplinePage: React.FC = () => {
             <div className="p-3.5 rounded-xl border border-border/70 bg-muted/30 space-y-2 text-xs">
               <div className="flex items-center justify-between">
                 <span className="text-muted-foreground">Ticket Reference ID:</span>
-                <span className="font-mono font-bold text-primary text-sm">{submittedInquiry.referenceId}</span>
+                <span className="font-mono font-bold text-primary text-sm">
+                  {submittedInquiry.referenceId}
+                </span>
               </div>
               <div className="flex items-center justify-between">
                 <span className="text-muted-foreground">Target Facility:</span>
@@ -771,7 +852,7 @@ export const CustomerHelplinePage: React.FC = () => {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </div>
+    </MotionPage>
   );
 };
 

@@ -438,7 +438,8 @@ export const LoginPage: React.FC = () => {
                   />
                 )}
                 <p className="text-xs text-muted-foreground">
-                  We will dispatch a secure 6-digit verification code to your registered email in Mailpit.
+                  We will dispatch a secure 6-digit verification code to your registered email in
+                  Mailpit.
                 </p>
               </div>
 

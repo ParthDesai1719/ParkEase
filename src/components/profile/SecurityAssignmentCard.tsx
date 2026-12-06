@@ -18,7 +18,8 @@ export const SecurityAssignmentCard: React.FC<SecurityAssignmentCardProps> = ({ 
             Facility Assignment
           </CardTitle>
           <CardDescription className="text-xs">
-            No active parking facility assignment currently active. Contact your facility owner or platform administrator.
+            No active parking facility assignment currently active. Contact your facility owner or
+            platform administrator.
           </CardDescription>
         </CardHeader>
       </Card>
@@ -43,7 +44,8 @@ export const SecurityAssignmentCard: React.FC<SecurityAssignmentCardProps> = ({ 
           </Badge>
         </div>
         <CardDescription className="text-xs">
-          Official physical parking facility where your security credentials and QR verification permissions are active.
+          Official physical parking facility where your security credentials and QR verification
+          permissions are active.
         </CardDescription>
       </CardHeader>
 
@@ -63,7 +65,8 @@ export const SecurityAssignmentCard: React.FC<SecurityAssignmentCardProps> = ({ 
               Facility Address
             </p>
             <p className="mt-1 text-xs font-semibold text-foreground">
-              {parkingLot.physicalAddress}, {parkingLot.city}, {parkingLot.state} - {parkingLot.postalCode}
+              {parkingLot.physicalAddress}, {parkingLot.city}, {parkingLot.state} -{' '}
+              {parkingLot.postalCode}
             </p>
           </div>
 
@@ -73,7 +76,9 @@ export const SecurityAssignmentCard: React.FC<SecurityAssignmentCardProps> = ({ 
               Assignment Date
             </p>
             <p className="mt-1 text-xs font-semibold text-foreground">
-              {assignment.assignedAt ? new Date(assignment.assignedAt).toLocaleDateString() : 'Active'}
+              {assignment.assignedAt
+                ? new Date(assignment.assignedAt).toLocaleDateString()
+                : 'Active'}
             </p>
           </div>
 
@@ -90,7 +95,9 @@ export const SecurityAssignmentCard: React.FC<SecurityAssignmentCardProps> = ({ 
         <div className="rounded-xl border border-amber-500/25 bg-amber-500/5 p-3 text-[11px] text-amber-700 dark:text-amber-400 flex items-start gap-2">
           <Info className="h-4 w-4 shrink-0 mt-0.5" />
           <span>
-            Security staff privileges are strictly scoped to live QR entry/exit scanning and bay guidance. Security accounts have no authority to alter parking structures or pricing schedules.
+            Security staff privileges are strictly scoped to live QR entry/exit scanning and bay
+            guidance. Security accounts have no authority to alter parking structures or pricing
+            schedules.
           </span>
         </div>
       </CardContent>

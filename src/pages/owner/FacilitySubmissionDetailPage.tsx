@@ -53,6 +53,11 @@ export const FacilitySubmissionDetailPage: React.FC = () => {
   const [submission, setSubmission] = useState<FacilitySubmissionData | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
+  const [previewPhoto, setPreviewPhoto] = useState<{
+    url: string;
+    caption?: string;
+    category?: string;
+  } | null>(null);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
 
@@ -72,27 +77,30 @@ export const FacilitySubmissionDetailPage: React.FC = () => {
     }
   };
 
-  const fetchDetail = useCallback(async (isManual = false) => {
-    if (!id) return;
-    try {
-      if (isManual) {
-        setIsRefreshing(true);
+  const fetchDetail = useCallback(
+    async (isManual = false) => {
+      if (!id) return;
+      try {
+        if (isManual) {
+          setIsRefreshing(true);
+        }
+        const data = await getSubmissionById(id);
+        setSubmission(data);
+        if (isManual) {
+          toast.success('Facility submission status updated.');
+        }
+      } catch (err: unknown) {
+        if (isManual) {
+          const msg = err instanceof Error ? err.message : 'Failed to refresh submission';
+          toast.error(msg);
+        }
+      } finally {
+        setIsLoading(false);
+        setIsRefreshing(false);
       }
-      const data = await getSubmissionById(id);
-      setSubmission(data);
-      if (isManual) {
-        toast.success('Facility submission status updated.');
-      }
-    } catch (err: unknown) {
-      if (isManual) {
-        const msg = err instanceof Error ? err.message : 'Failed to refresh submission';
-        toast.error(msg);
-      }
-    } finally {
-      setIsLoading(false);
-      setIsRefreshing(false);
-    }
-  }, [id]);
+    },
+    [id],
+  );
 
   useEffect(() => {
     void fetchDetail();
@@ -171,9 +179,7 @@ export const FacilitySubmissionDetailPage: React.FC = () => {
   const getStatusBadge = (status: string) => {
     switch (status) {
       case 'Submitted':
-        return (
-          <Badge className="bg-sky-600/10 text-sky-600 border-sky-600/30">Submitted</Badge>
-        );
+        return <Badge className="bg-sky-600/10 text-sky-600 border-sky-600/30">Submitted</Badge>;
       case 'Under Review':
         return (
           <Badge className="bg-blue-600/10 text-blue-600 border-blue-600/30">Under Review</Badge>
@@ -241,9 +247,7 @@ export const FacilitySubmissionDetailPage: React.FC = () => {
             <span className="flex items-center gap-1">
               <Calendar className="h-3.5 w-3.5 text-primary" />
               Created:{' '}
-              {submission.createdAt
-                ? format(new Date(submission.createdAt), 'MMM dd, yyyy')
-                : '—'}
+              {submission.createdAt ? format(new Date(submission.createdAt), 'MMM dd, yyyy') : '—'}
             </span>
             {submission.submittedAt && (
               <span className="flex items-center gap-1">
@@ -307,15 +311,19 @@ export const FacilitySubmissionDetailPage: React.FC = () => {
             Facility Setup Under Active Administrator Review
           </div>
           <p className="text-xs text-blue-900 dark:text-blue-200 leading-relaxed">
-            An Administrator has initiated the review of your parking facility setup survey information.
+            An Administrator has initiated the review of your parking facility setup survey
+            information.
             {submission.reviewedAt && (
               <span>
-                {' '}Review commenced on <strong>{format(new Date(submission.reviewedAt), 'MMM dd, yyyy HH:mm')}</strong>.
+                {' '}
+                Review commenced on{' '}
+                <strong>{format(new Date(submission.reviewedAt), 'MMM dd, yyyy HH:mm')}</strong>.
               </span>
             )}
           </p>
           <p className="text-[11px] text-blue-800 dark:text-blue-300 font-medium pt-0.5">
-            The platform team is evaluating your declared floors, zones, slot capacities, and photographs. You will receive an update once the review is completed.
+            The platform team is evaluating your declared floors, zones, slot capacities, and
+            photographs. You will receive an update once the review is completed.
           </p>
         </div>
       )}
@@ -329,8 +337,10 @@ export const FacilitySubmissionDetailPage: React.FC = () => {
           </div>
           <p className="text-xs text-sky-900 dark:text-sky-200 leading-relaxed">
             Your facility setup request was submitted successfully on{' '}
-            {submission.submittedAt ? format(new Date(submission.submittedAt), 'MMM dd, yyyy HH:mm') : 'recently'}.
-            It is in the administrator queue and review will begin shortly.
+            {submission.submittedAt
+              ? format(new Date(submission.submittedAt), 'MMM dd, yyyy HH:mm')
+              : 'recently'}
+            . It is in the administrator queue and review will begin shortly.
           </p>
         </div>
       )}
@@ -378,11 +388,14 @@ export const FacilitySubmissionDetailPage: React.FC = () => {
           </div>
           <p className="text-xs text-emerald-800 dark:text-emerald-300 leading-relaxed">
             Your facility setup survey information has been approved by the platform administration
-            {submission.approvedAt && ` on ${format(new Date(submission.approvedAt), 'MMM dd, yyyy HH:mm')}`}.
-            {submission.adminRemarks && ` Administrator remarks: "${submission.adminRemarks}".`}
+            {submission.approvedAt &&
+              ` on ${format(new Date(submission.approvedAt), 'MMM dd, yyyy HH:mm')}`}
+            .{submission.adminRemarks && ` Administrator remarks: "${submission.adminRemarks}".`}
           </p>
           <p className="text-[11px] text-emerald-700 dark:text-emerald-400 font-medium pt-1">
-            Note: Approval completes Stage 1. Official parking lot record creation, floor &amp; zone slotting, and 2D layout publication are performed separately by the platform Administrator.
+            Note: Approval completes Stage 1. Official parking lot record creation, floor &amp; zone
+            slotting, and 2D layout publication are performed separately by the platform
+            Administrator.
           </p>
         </div>
       )}
@@ -401,41 +414,55 @@ export const FacilitySubmissionDetailPage: React.FC = () => {
           {/* Stage 1: Submission & Review */}
           <div className="rounded-lg border border-border/80 bg-card p-3.5 space-y-2">
             <div className="flex items-center justify-between">
-              <span className="text-[11px] font-bold text-muted-foreground uppercase">1. Submission Review</span>
+              <span className="text-[11px] font-bold text-muted-foreground uppercase">
+                1. Submission Review
+              </span>
               {getStatusBadge(submission.submissionStatus || 'Draft')}
             </div>
             <p className="text-xs font-semibold text-foreground">
               {submission.submissionStatus === 'Approved'
                 ? 'Survey Approved'
                 : submission.submissionStatus === 'Under Review'
-                ? 'Review in Progress'
-                : submission.submissionStatus === 'Changes Requested'
-                ? 'Adjustments Requested'
-                : submission.submissionStatus}
+                  ? 'Review in Progress'
+                  : submission.submissionStatus === 'Changes Requested'
+                    ? 'Adjustments Requested'
+                    : submission.submissionStatus}
             </p>
             <p className="text-[11px] text-muted-foreground">
               {submission.submissionStatus === 'Under Review' && submission.reviewedAt
                 ? `Review started ${format(new Date(submission.reviewedAt), 'MMM dd, HH:mm')}`
                 : submission.submittedAt
-                ? `Submitted ${format(new Date(submission.submittedAt), 'MMM dd')}`
-                : 'Pending submission'}
+                  ? `Submitted ${format(new Date(submission.submittedAt), 'MMM dd')}`
+                  : 'Pending submission'}
             </p>
           </div>
 
           {/* Stage 2: Official Parking Lot Creation */}
           <div className="rounded-lg border border-border/80 bg-card p-3.5 space-y-2">
             <div className="flex items-center justify-between">
-              <span className="text-[11px] font-bold text-muted-foreground uppercase">2. Official Lot</span>
+              <span className="text-[11px] font-bold text-muted-foreground uppercase">
+                2. Official Lot
+              </span>
               {hasOfficialLot ? (
-                <Badge className="bg-emerald-600/10 text-emerald-600 border-emerald-600/30 text-[10px]">Lot Created</Badge>
+                <Badge className="bg-emerald-600/10 text-emerald-600 border-emerald-600/30 text-[10px]">
+                  Lot Created
+                </Badge>
               ) : isApproved ? (
-                <Badge variant="outline" className="text-amber-600 border-amber-600/30 text-[10px]">Pending Creation</Badge>
+                <Badge variant="outline" className="text-amber-600 border-amber-600/30 text-[10px]">
+                  Pending Creation
+                </Badge>
               ) : (
-                <Badge variant="secondary" className="text-[10px]">Awaiting Approval</Badge>
+                <Badge variant="secondary" className="text-[10px]">
+                  Awaiting Approval
+                </Badge>
               )}
             </div>
             <p className="text-xs font-semibold text-foreground">
-              {hasOfficialLot ? 'Lot Record Registered' : isApproved ? 'Pending Admin Lot Creation' : 'Not Started'}
+              {hasOfficialLot
+                ? 'Lot Record Registered'
+                : isApproved
+                  ? 'Pending Admin Lot Creation'
+                  : 'Not Started'}
             </p>
             <p className="text-[11px] text-muted-foreground">
               {hasOfficialLot ? 'Admin created official lot' : 'Requires admin survey'}
@@ -445,21 +472,34 @@ export const FacilitySubmissionDetailPage: React.FC = () => {
           {/* Stage 3: Floor & Slot Layout Design */}
           <div className="rounded-lg border border-border/80 bg-card p-3.5 space-y-2">
             <div className="flex items-center justify-between">
-              <span className="text-[11px] font-bold text-muted-foreground uppercase">3. Layout &amp; Slots</span>
+              <span className="text-[11px] font-bold text-muted-foreground uppercase">
+                3. Layout &amp; Slots
+              </span>
               {hasOfficialLot ? (
-                <Badge variant="outline" className="text-sky-600 border-sky-600/30 text-[10px]">Configured</Badge>
+                <Badge variant="outline" className="text-sky-600 border-sky-600/30 text-[10px]">
+                  Configured
+                </Badge>
               ) : (
-                <Badge variant="secondary" className="text-[10px]">Not Started</Badge>
+                <Badge variant="secondary" className="text-[10px]">
+                  Not Started
+                </Badge>
               )}
             </div>
             <p className="text-xs font-semibold text-foreground">
               {hasOfficialLot ? '2D Layout Active' : 'Not Configured'}
             </p>
             <p className="text-[11px] text-muted-foreground">
-              {hasOfficialLot ? 'Interactive visual plan ready for inspection' : 'Admin configures official slots & aisles'}
+              {hasOfficialLot
+                ? 'Interactive visual plan ready for inspection'
+                : 'Admin configures official slots & aisles'}
             </p>
             {hasOfficialLot && (
-              <Button asChild size="sm" variant="outline" className="w-full h-7 text-xs gap-1.5 border-primary/40 text-primary hover:bg-primary/10">
+              <Button
+                asChild
+                size="sm"
+                variant="outline"
+                className="w-full h-7 text-xs gap-1.5 border-primary/40 text-primary hover:bg-primary/10"
+              >
                 <Link to={`/owner/parking-lots/${submission.officialParkingLotId}/layout`}>
                   <Eye className="h-3 w-3" />
                   Review 2D Plan
@@ -471,9 +511,16 @@ export const FacilitySubmissionDetailPage: React.FC = () => {
           {/* Stage 4: Layout Publication & Activation */}
           <div className="rounded-lg border border-border/80 bg-card p-3.5 space-y-2">
             <div className="flex items-center justify-between">
-              <span className="text-[11px] font-bold text-muted-foreground uppercase">4. Activation</span>
+              <span className="text-[11px] font-bold text-muted-foreground uppercase">
+                4. Activation
+              </span>
               {hasOfficialLot ? (
-                <Badge variant="outline" className="text-emerald-600 border-emerald-600/30 text-[10px]">Ready</Badge>
+                <Badge
+                  variant="outline"
+                  className="text-emerald-600 border-emerald-600/30 text-[10px]"
+                >
+                  Ready
+                </Badge>
               ) : (
                 <Badge variant="secondary" className="text-[10px] flex items-center gap-1">
                   <Lock className="h-2.5 w-2.5" /> Inactive
@@ -481,16 +528,23 @@ export const FacilitySubmissionDetailPage: React.FC = () => {
               )}
             </div>
             <p className="text-xs font-semibold text-foreground">
-              {hasOfficialLot ? 'Owner Review & Go Live' : 'Driver Bookings Disabled'}
+              {hasOfficialLot ? '2D Layout Review Required' : 'Driver Bookings Disabled'}
             </p>
             <p className="text-[11px] text-muted-foreground">
-              {hasOfficialLot ? 'Confirm layout plan to unlock live operations' : 'Activated only after layout publication'}
+              {hasOfficialLot
+                ? 'Confirm published 2D layout to unlock Go Live'
+                : 'Activated only after layout publication'}
             </p>
             {hasOfficialLot && (
-              <Button asChild size="sm" className="w-full h-7 text-xs gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-medium">
+              <Button
+                asChild
+                size="sm"
+                variant="outline"
+                className="w-full h-7 text-xs gap-1.5 border-emerald-500/40 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/10 font-medium"
+              >
                 <Link to={`/owner/parking-lots/${submission.officialParkingLotId}/layout`}>
-                  <CheckCircle2 className="h-3 w-3" />
-                  Review &amp; Go Live
+                  <Eye className="h-3 w-3" />
+                  Open 2D Layout Review
                 </Link>
               </Button>
             )}
@@ -500,7 +554,10 @@ export const FacilitySubmissionDetailPage: React.FC = () => {
         <div className="rounded-lg border border-border/60 bg-muted/20 p-3 flex items-start gap-2.5 text-xs text-muted-foreground">
           <Info className="h-4 w-4 text-primary shrink-0 mt-0.5" />
           <p className="leading-relaxed">
-            <strong>Authoritative Boundary:</strong> As a Parking Owner, your submitted floor and zone details represent survey reference data. Platform Administrators independently verify safety, establish official lots, floors, zones, slots, and 2D visual layouts before publishing and activating the facility.
+            <strong>Authoritative Boundary:</strong> As a Parking Owner, your submitted floor and
+            zone details represent survey reference data. Platform Administrators independently
+            verify safety, establish official lots, floors, zones, slots, and 2D visual layouts
+            before publishing and activating the facility.
           </p>
         </div>
       </div>
@@ -528,7 +585,9 @@ export const FacilitySubmissionDetailPage: React.FC = () => {
                 {submission.location?.addressLine1 && (
                   <p className="text-muted-foreground text-xs mt-1">
                     {submission.location.addressLine1}
-                    {submission.location.addressLine2 ? `, ${submission.location.addressLine2}` : ''}
+                    {submission.location.addressLine2
+                      ? `, ${submission.location.addressLine2}`
+                      : ''}
                   </p>
                 )}
               </div>
@@ -668,7 +727,9 @@ export const FacilitySubmissionDetailPage: React.FC = () => {
                             on Floor: <strong>{zn.floorName}</strong> ({zn.zoneType || 'Standard'})
                           </span>
                           {zn.description && (
-                            <p className="text-[11px] text-muted-foreground/80 mt-0.5">{zn.description}</p>
+                            <p className="text-[11px] text-muted-foreground/80 mt-0.5">
+                              {zn.description}
+                            </p>
                           )}
                         </div>
                         <div className="flex items-center gap-2 shrink-0">
@@ -705,7 +766,9 @@ export const FacilitySubmissionDetailPage: React.FC = () => {
 
               {submission.parkingRules?.entryExitInstructions && (
                 <div className="space-y-1 border-t border-border/40 pt-2">
-                  <span className="text-muted-foreground font-semibold">Entry / Exit Instructions:</span>
+                  <span className="text-muted-foreground font-semibold">
+                    Entry / Exit Instructions:
+                  </span>
                   <p className="text-foreground leading-relaxed">
                     {submission.parkingRules.entryExitInstructions}
                   </p>
@@ -723,7 +786,9 @@ export const FacilitySubmissionDetailPage: React.FC = () => {
 
               {submission.parkingRules?.heightWeightRestrictions && (
                 <div className="space-y-1 border-t border-border/40 pt-2">
-                  <span className="text-muted-foreground font-semibold">Height &amp; Weight Limits:</span>
+                  <span className="text-muted-foreground font-semibold">
+                    Height &amp; Weight Limits:
+                  </span>
                   <p className="text-foreground leading-relaxed">
                     {submission.parkingRules.heightWeightRestrictions}
                   </p>
@@ -732,7 +797,9 @@ export const FacilitySubmissionDetailPage: React.FC = () => {
 
               {submission.parkingRules?.evRules && (
                 <div className="space-y-1 border-t border-border/40 pt-2">
-                  <span className="text-muted-foreground font-semibold">EV Charging Bay Rules:</span>
+                  <span className="text-muted-foreground font-semibold">
+                    EV Charging Bay Rules:
+                  </span>
                   <p className="text-foreground leading-relaxed">
                     {submission.parkingRules.evRules}
                   </p>
@@ -741,7 +808,9 @@ export const FacilitySubmissionDetailPage: React.FC = () => {
 
               {submission.parkingRules?.overnightRules && (
                 <div className="space-y-1 border-t border-border/40 pt-2">
-                  <span className="text-muted-foreground font-semibold">Overnight Parking Policy:</span>
+                  <span className="text-muted-foreground font-semibold">
+                    Overnight Parking Policy:
+                  </span>
                   <p className="text-foreground leading-relaxed">
                     {submission.parkingRules.overnightRules}
                   </p>
@@ -780,16 +849,26 @@ export const FacilitySubmissionDetailPage: React.FC = () => {
                     return (
                       <div
                         key={idx}
-                        className={`rounded-lg border overflow-hidden bg-muted/40 ${
+                        onClick={() =>
+                          setPreviewPhoto({
+                            url: ph.url,
+                            caption: ph.caption || `Facility Photo ${idx + 1}`,
+                            category: ph.category,
+                          })
+                        }
+                        className={`group rounded-lg border overflow-hidden bg-muted/40 cursor-zoom-in transition-all hover:border-primary/60 ${
                           isPrimary ? 'ring-2 ring-primary border-primary' : 'border-border/60'
                         }`}
                       >
-                        <div className="h-28 w-full bg-muted/60 overflow-hidden">
+                        <div className="relative h-28 w-full bg-muted/60 overflow-hidden">
                           <AuthenticatedImage
                             src={ph.url}
                             alt={ph.caption || 'Facility Photo'}
-                            className="h-full w-full object-cover"
+                            className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
                           />
+                          <span className="pointer-events-none absolute bottom-1.5 right-1.5 rounded-full bg-black/60 px-2 py-0.5 text-[10px] font-medium text-white opacity-0 transition-opacity group-hover:opacity-100">
+                            Preview
+                          </span>
                         </div>
                         <div className="p-2 flex items-center justify-between text-[11px]">
                           <span className="text-muted-foreground truncate">{ph.category}</span>
@@ -840,7 +919,9 @@ export const FacilitySubmissionDetailPage: React.FC = () => {
                         <div key={idx} className="flex justify-between text-[11px]">
                           <span className="text-muted-foreground">{ds.day}</span>
                           <span className="font-medium text-foreground">
-                            {ds.isOpen ? `${ds.openingTime || '—'} - ${ds.closingTime || '—'}` : 'Closed'}
+                            {ds.isOpen
+                              ? `${ds.openingTime || '—'} - ${ds.closingTime || '—'}`
+                              : 'Closed'}
                           </span>
                         </div>
                       ))}
@@ -994,11 +1075,15 @@ export const FacilitySubmissionDetailPage: React.FC = () => {
               Are you sure you want to permanently delete this draft
               {submission.facilityName ? (
                 <>
-                  {' '}for <strong>&ldquo;{submission.facilityName}&rdquo;</strong>
+                  {' '}
+                  for <strong>&ldquo;{submission.facilityName}&rdquo;</strong>
                 </>
-              ) : null}?
-              <br /><br />
-              All entered details, floor/zone breakdowns, and uploaded media will be permanently deleted. This action cannot be undone.
+              ) : null}
+              ?
+              <br />
+              <br />
+              All entered details, floor/zone breakdowns, and uploaded media will be permanently
+              deleted. This action cannot be undone.
             </DialogDescription>
           </DialogHeader>
 
@@ -1021,6 +1106,41 @@ export const FacilitySubmissionDetailPage: React.FC = () => {
             >
               <Trash2 className="h-3.5 w-3.5" />
               {isDeleting ? 'Deleting...' : 'Yes, Delete Draft'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Photo Lightbox Preview Dialog */}
+      <Dialog open={Boolean(previewPhoto)} onOpenChange={(open) => !open && setPreviewPhoto(null)}>
+        <DialogContent className="max-w-3xl">
+          <DialogHeader>
+            <DialogTitle className="text-base font-bold">
+              {previewPhoto?.category
+                ? `${previewPhoto.category} Photograph`
+                : 'Facility Photograph Preview'}
+            </DialogTitle>
+            {previewPhoto?.caption && (
+              <DialogDescription className="text-xs">{previewPhoto.caption}</DialogDescription>
+            )}
+          </DialogHeader>
+          {previewPhoto && (
+            <div className="overflow-hidden rounded-xl border border-border/60 bg-black/20 max-h-[70vh] flex items-center justify-center">
+              <AuthenticatedImage
+                src={previewPhoto.url}
+                alt={previewPhoto.caption || 'Facility Photo'}
+                className="max-h-[68vh] w-auto max-w-full object-contain"
+              />
+            </div>
+          )}
+          <DialogFooter>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setPreviewPhoto(null)}
+              className="text-xs"
+            >
+              Close
             </Button>
           </DialogFooter>
         </DialogContent>

@@ -35,9 +35,13 @@ export const ProfilePersonalForm: React.FC<ProfilePersonalFormProps> = ({ user, 
   useEffect(() => {
     if (user) {
       setFullName(user.fullName || '');
-      setDateOfBirth(user.dateOfBirth ? new Date(user.dateOfBirth).toISOString().split('T')[0] : '');
+      setDateOfBirth(
+        user.dateOfBirth ? new Date(user.dateOfBirth).toISOString().split('T')[0] : '',
+      );
       setGender(user.gender || 'Prefer Not To Say');
-      setPreferredLanguage((user.preferredLanguage as 'English' | 'Hindi' | 'Gujarati') || 'English');
+      setPreferredLanguage(
+        (user.preferredLanguage as 'English' | 'Hindi' | 'Gujarati') || 'English',
+      );
       setTimezone(user.timezone || 'Asia/Kolkata');
     }
   }, [user]);
@@ -95,7 +99,8 @@ export const ProfilePersonalForm: React.FC<ProfilePersonalFormProps> = ({ user, 
 
   const isDirty =
     fullName.trim() !== (user.fullName || '').trim() ||
-    dateOfBirth !== (user.dateOfBirth ? new Date(user.dateOfBirth).toISOString().split('T')[0] : '') ||
+    dateOfBirth !==
+      (user.dateOfBirth ? new Date(user.dateOfBirth).toISOString().split('T')[0] : '') ||
     gender !== (user.gender || 'Prefer Not To Say') ||
     preferredLanguage !== (user.preferredLanguage || 'English') ||
     timezone.trim() !== (user.timezone || 'Asia/Kolkata').trim();
@@ -228,4 +233,3 @@ export const ProfilePersonalForm: React.FC<ProfilePersonalFormProps> = ({ user, 
     </Card>
   );
 };
-

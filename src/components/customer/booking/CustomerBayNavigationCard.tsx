@@ -35,7 +35,9 @@ const DEFAULT_CANVAS_CONFIG: LayoutCanvasConfig = {
   backgroundColor: '#0f172a',
 };
 
-export const CustomerBayNavigationCard: React.FC<CustomerBayNavigationCardProps> = ({ booking }) => {
+export const CustomerBayNavigationCard: React.FC<CustomerBayNavigationCardProps> = ({
+  booking,
+}) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const [zoom, setZoom] = useState<number>(0.75);
   const [panX, setPanX] = useState<number>(0);
@@ -98,7 +100,8 @@ export const CustomerBayNavigationCard: React.FC<CustomerBayNavigationCardProps>
         (l.elements || []).some(
           (el: any) =>
             el.elementType === 'ParkingSlot' &&
-            (el.slotNumber === targetSlotNumber || (targetSlotId && el.slotId === targetSlotId.toString())),
+            (el.slotNumber === targetSlotNumber ||
+              (targetSlotId && el.slotId === targetSlotId.toString())),
         ),
       );
     }
@@ -114,21 +117,27 @@ export const CustomerBayNavigationCard: React.FC<CustomerBayNavigationCardProps>
     }));
 
     // Find the target slot element
-    const foundTargetSlot = rawElements.find(
-      (el) =>
-        el.elementType === 'ParkingSlot' &&
-        (el.slotNumber === targetSlotNumber || (targetSlotId && el.slotId === targetSlotId.toString())),
-    ) || null;
+    const foundTargetSlot =
+      rawElements.find(
+        (el) =>
+          el.elementType === 'ParkingSlot' &&
+          (el.slotNumber === targetSlotNumber ||
+            (targetSlotId && el.slotId === targetSlotId.toString())),
+      ) || null;
 
     // Find entrance element
-    const foundEntrance = rawElements.find(
-      (el) => el.elementType === 'Entrance' || el.elementType === 'BuildingEntrance',
-    ) || null;
+    const foundEntrance =
+      rawElements.find(
+        (el) => el.elementType === 'Entrance' || el.elementType === 'BuildingEntrance',
+      ) || null;
 
     // Enrich elements with visual highlight markers for navigation
     const enriched = rawElements.map((el) => {
       if (el.elementType === 'ParkingSlot') {
-        if (el.slotNumber === targetSlotNumber || (targetSlotId && el.slotId === targetSlotId.toString())) {
+        if (
+          el.slotNumber === targetSlotNumber ||
+          (targetSlotId && el.slotId === targetSlotId.toString())
+        ) {
           return {
             ...el,
             label: `YOUR BAY (${el.slotNumber})`,
@@ -159,7 +168,15 @@ export const CustomerBayNavigationCard: React.FC<CustomerBayNavigationCardProps>
       entranceEl: foundEntrance,
       activeFloorName: resolvedFloorName,
     };
-  }, [layoutQuery.data, targetSlotNumber, targetSlotId, targetFloorId, originalSlotNumber, isReassigned, booking.floor]);
+  }, [
+    layoutQuery.data,
+    targetSlotNumber,
+    targetSlotId,
+    targetFloorId,
+    originalSlotNumber,
+    isReassigned,
+    booking.floor,
+  ]);
 
   // Fits both entrance and bay (the navigation corridor), or centers on bay
   const handleFitRouteOrBay = useCallback(() => {
@@ -174,8 +191,16 @@ export const CustomerBayNavigationCard: React.FC<CustomerBayNavigationCardProps>
       const pad = 100;
       const minX = Math.min(entranceEl.x, targetSlotEl.x) - pad;
       const minY = Math.min(entranceEl.y, targetSlotEl.y) - pad;
-      const maxX = Math.max(entranceEl.x + (entranceEl.width || 80), targetSlotEl.x + (targetSlotEl.width || 80)) + pad;
-      const maxY = Math.max(entranceEl.y + (entranceEl.height || 60), targetSlotEl.y + (targetSlotEl.height || 60)) + pad;
+      const maxX =
+        Math.max(
+          entranceEl.x + (entranceEl.width || 80),
+          targetSlotEl.x + (targetSlotEl.width || 80),
+        ) + pad;
+      const maxY =
+        Math.max(
+          entranceEl.y + (entranceEl.height || 60),
+          targetSlotEl.y + (targetSlotEl.height || 60),
+        ) + pad;
 
       const boxW = Math.max(260, maxX - minX);
       const boxH = Math.max(200, maxY - minY);
@@ -297,7 +322,10 @@ export const CustomerBayNavigationCard: React.FC<CustomerBayNavigationCardProps>
             <div>
               <CardTitle className="text-base font-bold flex items-center gap-2">
                 Turn-by-Turn Bay Navigation
-                <Badge variant="outline" className="text-[10px] bg-emerald-500/10 text-emerald-600 border-emerald-500/30">
+                <Badge
+                  variant="outline"
+                  className="text-[10px] bg-emerald-500/10 text-emerald-600 border-emerald-500/30"
+                >
                   <ShieldCheck className="h-3 w-3 mr-1" />
                   Live 2D Map
                 </Badge>
@@ -327,8 +355,9 @@ export const CustomerBayNavigationCard: React.FC<CustomerBayNavigationCardProps>
               <div>
                 <p className="font-bold">Slot Reassignment Navigation Active</p>
                 <p className="mt-0.5 text-[11px] leading-relaxed">
-                  Your original Bay <span className="font-mono font-bold">{originalSlotNumber}</span> was occupied by an
-                  overstay vehicle. Your navigation route has been dynamically updated to{' '}
+                  Your original Bay{' '}
+                  <span className="font-mono font-bold">{originalSlotNumber}</span> was occupied by
+                  an overstay vehicle. Your navigation route has been dynamically updated to{' '}
                   <span className="font-mono font-bold text-emerald-600 dark:text-emerald-400">
                     Bay {targetSlotNumber}
                   </span>
@@ -346,7 +375,9 @@ export const CustomerBayNavigationCard: React.FC<CustomerBayNavigationCardProps>
               <MapPin className="h-4 w-4" />
             </div>
             <div>
-              <p className="text-[10px] text-muted-foreground uppercase font-semibold">Start Point</p>
+              <p className="text-[10px] text-muted-foreground uppercase font-semibold">
+                Start Point
+              </p>
               <p className="font-medium text-foreground">Main Facility Entrance Gate</p>
             </div>
           </div>
@@ -356,7 +387,9 @@ export const CustomerBayNavigationCard: React.FC<CustomerBayNavigationCardProps>
               <Compass className="h-4 w-4" />
             </div>
             <div>
-              <p className="text-[10px] text-muted-foreground uppercase font-semibold">Floor & Zone</p>
+              <p className="text-[10px] text-muted-foreground uppercase font-semibold">
+                Floor & Zone
+              </p>
               <p className="font-medium text-foreground">
                 {activeFloorName} • {booking.zoneName || booking.zone?.zoneName || 'General Zone'}
               </p>
@@ -368,7 +401,9 @@ export const CustomerBayNavigationCard: React.FC<CustomerBayNavigationCardProps>
               <CheckCircle2 className="h-4 w-4" />
             </div>
             <div>
-              <p className="text-[10px] text-emerald-600 uppercase font-semibold">Destination Bay</p>
+              <p className="text-[10px] text-emerald-600 uppercase font-semibold">
+                Destination Bay
+              </p>
               <p className="font-mono font-bold text-foreground">
                 Slot {targetSlotNumber} ({booking.currentSlot?.slotType || 'Standard'})
               </p>
@@ -390,7 +425,9 @@ export const CustomerBayNavigationCard: React.FC<CustomerBayNavigationCardProps>
             <div className="flex flex-col items-center justify-center h-full p-12 text-center text-xs text-muted-foreground">
               <Navigation className="h-8 w-8 text-muted-foreground/40 mb-2" />
               <p className="font-medium">Published layout map not available for this facility.</p>
-              <p className="text-[11px] mt-1">Please refer to signage at the gate for Bay {targetSlotNumber}.</p>
+              <p className="text-[11px] mt-1">
+                Please refer to signage at the gate for Bay {targetSlotNumber}.
+              </p>
             </div>
           ) : (
             <>
@@ -441,8 +478,23 @@ export const CustomerBayNavigationCard: React.FC<CustomerBayNavigationCardProps>
                         }}
                       />
                       {/* Start Waypoint Marker at Entrance */}
-                      <circle cx={navPoints.ex} cy={navPoints.ey} r={12} fill="#3b82f6" stroke="#ffffff" strokeWidth={2.5} />
-                      <circle cx={navPoints.ex} cy={navPoints.ey} r={18} fill="none" stroke="#60a5fa" strokeWidth={2} opacity="0.6" />
+                      <circle
+                        cx={navPoints.ex}
+                        cy={navPoints.ey}
+                        r={12}
+                        fill="#3b82f6"
+                        stroke="#ffffff"
+                        strokeWidth={2.5}
+                      />
+                      <circle
+                        cx={navPoints.ex}
+                        cy={navPoints.ey}
+                        r={18}
+                        fill="none"
+                        stroke="#60a5fa"
+                        strokeWidth={2}
+                        opacity="0.6"
+                      />
                       <text
                         x={navPoints.ex}
                         y={navPoints.ey - 16}
@@ -468,7 +520,14 @@ export const CustomerBayNavigationCard: React.FC<CustomerBayNavigationCardProps>
                         stroke="#10b981"
                         strokeWidth={1.5}
                       />
-                      <circle cx={navPoints.sx} cy={navPoints.sy} r={12} fill="#10b981" stroke="#ffffff" strokeWidth={2.5} />
+                      <circle
+                        cx={navPoints.sx}
+                        cy={navPoints.sy}
+                        r={12}
+                        fill="#10b981"
+                        stroke="#ffffff"
+                        strokeWidth={2.5}
+                      />
                       <circle cx={navPoints.sx} cy={navPoints.sy} r={4} fill="#ffffff" />
                       <text
                         x={navPoints.sx}
@@ -580,7 +639,8 @@ export const CustomerBayNavigationCard: React.FC<CustomerBayNavigationCardProps>
         <div className="flex items-center justify-between text-xs text-muted-foreground pt-1">
           <p className="flex items-center gap-1.5 text-[11px]">
             <ArrowRight className="h-3.5 w-3.5 text-primary" />
-            Scan your QR code at the reader on <strong>Bay {targetSlotNumber}</strong> to lower the bay barrier.
+            Scan your QR code at the reader on <strong>Bay {targetSlotNumber}</strong> to lower the
+            bay barrier.
           </p>
           <span className="text-[10px] text-muted-foreground/70 hidden sm:inline">
             Interactive Navigation • Pan &amp; Zoom enabled

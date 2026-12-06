@@ -42,7 +42,10 @@ export const SecurityProfilePage: React.FC = () => {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-border/80 pb-6">
         <div>
           <div className="flex items-center gap-2 mb-2">
-            <Badge variant="outline" className="border-primary/30 bg-primary/5 text-primary text-xs font-semibold">
+            <Badge
+              variant="outline"
+              className="border-primary/30 bg-primary/5 text-primary text-xs font-semibold"
+            >
               <Shield className="mr-1 h-3 w-3" />
               Security Staff Account
             </Badge>
@@ -58,7 +61,8 @@ export const SecurityProfilePage: React.FC = () => {
             Staff Profile &amp; Post Assignment
           </h1>
           <p className="text-xs text-muted-foreground sm:text-sm mt-0.5">
-            Manage your personal profile details, verified contact credentials, and view your current parking facility assignment.
+            Manage your personal profile details, verified contact credentials, and view your
+            current parking facility assignment.
           </p>
         </div>
 
@@ -99,4 +103,3 @@ export const SecurityProfilePage: React.FC = () => {
 };
 
 export default SecurityProfilePage;
-

@@ -10,9 +10,12 @@ const objectIdValidator = z
 
 const optionalObjectIdValidator = z
   .union([
-    z.string().trim().refine((val) => !val || mongoose.Types.ObjectId.isValid(val), {
-      message: 'Invalid ObjectId format.',
-    }),
+    z
+      .string()
+      .trim()
+      .refine((val) => !val || mongoose.Types.ObjectId.isValid(val), {
+        message: 'Invalid ObjectId format.',
+      }),
     z.null(),
     z.undefined(),
   ])
@@ -37,23 +40,11 @@ export const layoutElementTypeEnum = z.enum([
   'BuildingEntrance',
 ]);
 
-export const laneDirectionEnum = z.enum([
-  'Two-Way',
-  'One-Way-Forward',
-  'One-Way-Backward',
-]);
+export const laneDirectionEnum = z.enum(['Two-Way', 'One-Way-Forward', 'One-Way-Backward']);
 
-export const rampDirectionEnum = z.enum([
-  'Up',
-  'Down',
-  'Two-Way',
-]);
+export const rampDirectionEnum = z.enum(['Up', 'Down', 'Two-Way']);
 
-export const portalTypeEnum = z.enum([
-  'Entry',
-  'Exit',
-  'Two-Way',
-]);
+export const portalTypeEnum = z.enum(['Entry', 'Exit', 'Two-Way']);
 
 export const canvasConfigInputSchema = z.object({
   width: z.number().min(400).max(10000).default(1600),
@@ -138,4 +129,3 @@ export const replicateLaneNetworkSchema = z.object({
     .min(1, 'At least one target floor must be selected.'),
   replaceExisting: z.boolean().optional().default(true),
 });
-

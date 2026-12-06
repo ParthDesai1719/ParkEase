@@ -29,16 +29,21 @@ export interface SecurityEmailHistoryItem {
   source: string;
   sentAt: string | null;
   createdAt: string;
-  parkingLotId?: {
-    _id: string;
-    parkingName: string;
-    city?: string | undefined;
-  } | null | undefined;
-  recipientIds?: Array<{
-    _id: string;
-    fullName: string;
-    email: string;
-  }> | undefined;
+  parkingLotId?:
+    | {
+        _id: string;
+        parkingName: string;
+        city?: string | undefined;
+      }
+    | null
+    | undefined;
+  recipientIds?:
+    | Array<{
+        _id: string;
+        fullName: string;
+        email: string;
+      }>
+    | undefined;
 }
 
 export interface SecurityEmailHistoryResponse {

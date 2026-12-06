@@ -60,38 +60,43 @@ export const AdminDashboardPage: React.FC = () => {
   const [customTo, setCustomTo] = useState<string>('');
   const [showCustomPicker, setShowCustomPicker] = useState<boolean>(false);
 
-  const [growthMetric, setGrowthMetric] = useState<'revenue' | 'users' | 'owners' | 'bookings'>('revenue');
+  const [growthMetric, setGrowthMetric] = useState<'revenue' | 'users' | 'owners' | 'bookings'>(
+    'revenue',
+  );
 
   const [data, setData] = useState<AdminDashboardData | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [, setRefreshing] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
 
-  const fetchDashboard = useCallback(async (isManual = false) => {
-    try {
-      if (isManual) setRefreshing(true);
-      setError(null);
+  const fetchDashboard = useCallback(
+    async (isManual = false) => {
+      try {
+        if (isManual) setRefreshing(true);
+        setError(null);
 
-      const res = await adminInsightsApi.getDashboardData(
-        period,
-        period === 'custom' ? customFrom : undefined,
-        period === 'custom' ? customTo : undefined,
-      );
-      setData(res);
+        const res = await adminInsightsApi.getDashboardData(
+          period,
+          period === 'custom' ? customFrom : undefined,
+          period === 'custom' ? customTo : undefined,
+        );
+        setData(res);
 
-      if (isManual) {
-        toast.success('Dashboard metrics refreshed from live database.');
+        if (isManual) {
+          setRefreshing(false);
+        }
+      } catch (err: any) {
+        console.error('Failed to load dashboard metrics:', err);
+        const msg = err.response?.data?.message || 'Unable to retrieve dashboard metrics.';
+        setError(msg);
+        if (isManual) toast.error(msg);
+      } finally {
+        setLoading(false);
+        setRefreshing(false);
       }
-    } catch (err: any) {
-      console.error('Failed to load dashboard metrics:', err);
-      const msg = err.response?.data?.message || 'Unable to retrieve dashboard metrics.';
-      setError(msg);
-      if (isManual) toast.error(msg);
-    } finally {
-      setLoading(false);
-      setRefreshing(false);
-    }
-  }, [period, customFrom, customTo]);
+    },
+    [period, customFrom, customTo],
+  );
 
   useEffect(() => {
     fetchDashboard();
@@ -143,7 +148,11 @@ export const AdminDashboardPage: React.FC = () => {
             : 'bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20'
         }`}
       >
-        {isPositive ? <ArrowUpRight className="h-3 w-3 mr-0.5" /> : <ArrowDownRight className="h-3 w-3 mr-0.5" />}
+        {isPositive ? (
+          <ArrowUpRight className="h-3 w-3 mr-0.5" />
+        ) : (
+          <ArrowDownRight className="h-3 w-3 mr-0.5" />
+        )}
         {Math.abs(growth)}%
       </span>
     );
@@ -157,20 +166,27 @@ export const AdminDashboardPage: React.FC = () => {
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-border/80 pb-6">
         <div>
           <div className="flex items-center gap-2 mb-2">
-            <Badge variant="outline" className="border-orange-500/30 text-orange-600 dark:text-orange-400 bg-orange-500/10 px-2.5 py-0.5 text-xs font-semibold gap-1.5 shadow-2xs">
+            <Badge
+              variant="outline"
+              className="border-orange-400/40 dark:border-orange-400/35 text-orange-600 dark:text-orange-300 bg-orange-500/12 dark:bg-orange-500/15 backdrop-blur-md px-2.5 py-0.5 text-xs font-semibold gap-1.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.5),0_4px_12px_-2px_rgba(249,115,22,0.18)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_4px_14px_-2px_rgba(249,115,22,0.22)]"
+            >
               <ShieldCheck className="h-3.5 w-3.5" />
               Platform Administration
             </Badge>
-            <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground font-medium px-2 py-0.5 rounded-full bg-muted/60">
+            <Badge
+              variant="outline"
+              className="gap-1.5 text-xs text-foreground/85 font-medium px-2.5 py-0.5 border-white/55 dark:border-white/15 bg-white/50 dark:bg-white/[0.08] backdrop-blur-md shadow-[inset_0_1px_0_rgba(255,255,255,0.7)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.16)]"
+            >
               <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
               Live Sync Active
-            </span>
+            </Badge>
           </div>
           <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-foreground">
             Platform Insights &amp; Command Center
           </h1>
           <p className="text-xs sm:text-sm text-muted-foreground mt-1 max-w-2xl leading-relaxed">
-            Real-time multi-tenant monitoring, operational throughput, statutory compliance, and facility lifecycle management.
+            Real-time multi-tenant monitoring, operational throughput, statutory compliance, and
+            facility lifecycle management.
           </p>
         </div>
 
@@ -197,12 +213,12 @@ export const AdminDashboardPage: React.FC = () => {
               {p === 'today'
                 ? 'Today'
                 : p === 'week'
-                ? 'This Week'
-                : p === 'month'
-                ? 'This Month'
-                : p === 'year'
-                ? 'This Year'
-                : 'Custom'}
+                  ? 'This Week'
+                  : p === 'month'
+                    ? 'This Month'
+                    : p === 'year'
+                      ? 'This Year'
+                      : 'Custom'}
             </button>
           ))}
         </div>
@@ -222,7 +238,11 @@ export const AdminDashboardPage: React.FC = () => {
               onChange={(e) => setCustomTo(e.target.value)}
               className="h-8 text-xs w-32 border-border/80"
             />
-            <Button size="sm" className="h-8 text-xs px-3 shadow-xs" onClick={() => fetchDashboard()}>
+            <Button
+              size="sm"
+              className="h-8 text-xs px-3 shadow-xs"
+              onClick={() => fetchDashboard()}
+            >
               Apply
             </Button>
           </div>
@@ -232,8 +252,17 @@ export const AdminDashboardPage: React.FC = () => {
           <div className="text-xs font-mono text-muted-foreground sm:ml-auto flex items-center gap-1.5 bg-muted/40 px-2.5 py-1 rounded-md border border-border/40">
             <Calendar className="h-3.5 w-3.5 text-muted-foreground" />
             <span>
-              {new Date(data.dateRange.start).toLocaleDateString('en-IN', { month: 'short', day: 'numeric', year: 'numeric' })} —{' '}
-              {new Date(data.dateRange.end).toLocaleDateString('en-IN', { month: 'short', day: 'numeric', year: 'numeric' })}
+              {new Date(data.dateRange.start).toLocaleDateString('en-IN', {
+                month: 'short',
+                day: 'numeric',
+                year: 'numeric',
+              })}{' '}
+              —{' '}
+              {new Date(data.dateRange.end).toLocaleDateString('en-IN', {
+                month: 'short',
+                day: 'numeric',
+                year: 'numeric',
+              })}
             </span>
           </div>
         )}
@@ -247,7 +276,12 @@ export const AdminDashboardPage: React.FC = () => {
               <AlertCircle className="h-4 w-4 shrink-0" />
               <span>{error}</span>
             </div>
-            <Button variant="outline" size="sm" onClick={() => fetchDashboard(true)} className="h-7 text-xs">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => fetchDashboard(true)}
+              className="h-7 text-xs"
+            >
               Retry
             </Button>
           </CardContent>
@@ -280,7 +314,9 @@ export const AdminDashboardPage: React.FC = () => {
                     </span>
                     {renderGrowthPill(data.kpis.users.changePercentage)}
                   </div>
-                  <p className="text-[11px] text-muted-foreground font-medium">{data.kpis.users.secondaryText}</p>
+                  <p className="text-[11px] text-muted-foreground font-medium">
+                    {data.kpis.users.secondaryText}
+                  </p>
                 </div>
               )}
             </CardContent>
@@ -309,7 +345,9 @@ export const AdminDashboardPage: React.FC = () => {
                     </span>
                     {renderGrowthPill(data.kpis.owners.changePercentage)}
                   </div>
-                  <p className="text-[11px] text-muted-foreground font-medium">{data.kpis.owners.secondaryText}</p>
+                  <p className="text-[11px] text-muted-foreground font-medium">
+                    {data.kpis.owners.secondaryText}
+                  </p>
                 </div>
               )}
             </CardContent>
@@ -335,7 +373,9 @@ export const AdminDashboardPage: React.FC = () => {
                   <div className="text-2xl font-extrabold text-foreground tracking-tight">
                     {data.kpis.parkingLots.value.toLocaleString()}
                   </div>
-                  <p className="text-[11px] text-muted-foreground font-medium">{data.kpis.parkingLots.secondaryText}</p>
+                  <p className="text-[11px] text-muted-foreground font-medium">
+                    {data.kpis.parkingLots.secondaryText}
+                  </p>
                 </div>
               )}
             </CardContent>
@@ -364,7 +404,9 @@ export const AdminDashboardPage: React.FC = () => {
                     </span>
                     {renderGrowthPill(data.kpis.bookings.changePercentage)}
                   </div>
-                  <p className="text-[11px] text-muted-foreground font-medium">{data.kpis.bookings.secondaryText}</p>
+                  <p className="text-[11px] text-muted-foreground font-medium">
+                    {data.kpis.bookings.secondaryText}
+                  </p>
                 </div>
               )}
             </CardContent>
@@ -393,7 +435,9 @@ export const AdminDashboardPage: React.FC = () => {
                     </span>
                     {renderGrowthPill(data.kpis.revenue.changePercentage)}
                   </div>
-                  <p className="text-[11px] text-muted-foreground font-medium">{data.kpis.revenue.secondaryText}</p>
+                  <p className="text-[11px] text-muted-foreground font-medium">
+                    {data.kpis.revenue.secondaryText}
+                  </p>
                 </div>
               )}
             </CardContent>
@@ -419,7 +463,9 @@ export const AdminDashboardPage: React.FC = () => {
                   <div className="text-2xl font-extrabold text-foreground tracking-tight">
                     {data.kpis.occupancy.value}%
                   </div>
-                  <p className="text-[11px] text-muted-foreground font-medium">{data.kpis.occupancy.secondaryText}</p>
+                  <p className="text-[11px] text-muted-foreground font-medium">
+                    {data.kpis.occupancy.secondaryText}
+                  </p>
                 </div>
               )}
             </CardContent>
@@ -448,7 +494,9 @@ export const AdminDashboardPage: React.FC = () => {
                     </span>
                     {renderGrowthPill(data.kpis.payments.changePercentage)}
                   </div>
-                  <p className="text-[11px] text-muted-foreground font-medium">{data.kpis.payments.secondaryText}</p>
+                  <p className="text-[11px] text-muted-foreground font-medium">
+                    {data.kpis.payments.secondaryText}
+                  </p>
                 </div>
               )}
             </CardContent>
@@ -475,12 +523,17 @@ export const AdminDashboardPage: React.FC = () => {
                     <span className="text-2xl font-extrabold text-foreground tracking-tight">
                       {data.kpis.reviews.value.toLocaleString()}
                     </span>
-                    <Badge variant="outline" className="text-xs bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/30 gap-1 font-bold">
+                    <Badge
+                      variant="outline"
+                      className="text-xs bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/30 gap-1 font-bold"
+                    >
                       <Star className="h-3 w-3 fill-amber-400 text-amber-400" />
                       {data.kpis.reviews.averageRating}★
                     </Badge>
                   </div>
-                  <p className="text-[11px] text-muted-foreground font-medium">{data.kpis.reviews.secondaryText}</p>
+                  <p className="text-[11px] text-muted-foreground font-medium">
+                    {data.kpis.reviews.secondaryText}
+                  </p>
                 </div>
               )}
             </CardContent>
@@ -500,11 +553,13 @@ export const AdminDashboardPage: React.FC = () => {
               <CardTitle className="text-xs font-bold uppercase tracking-wider text-amber-700 dark:text-amber-400">
                 Pending Owner Approvals
               </CardTitle>
-              <div className={`h-8 w-8 rounded-lg flex items-center justify-center border ${
-                data?.kpis.pendingOwnerApprovals.actionRequired
-                  ? 'bg-amber-500/20 text-amber-700 dark:text-amber-300 border-amber-500/30 animate-pulse'
-                  : 'bg-muted text-muted-foreground border-border/80'
-              }`}>
+              <div
+                className={`h-8 w-8 rounded-lg flex items-center justify-center border ${
+                  data?.kpis.pendingOwnerApprovals.actionRequired
+                    ? 'bg-amber-500/20 text-amber-700 dark:text-amber-300 border-amber-500/30 animate-pulse'
+                    : 'bg-muted text-muted-foreground border-border/80'
+                }`}
+              >
                 <Clock className="h-4 w-4" />
               </div>
             </CardHeader>
@@ -549,7 +604,10 @@ export const AdminDashboardPage: React.FC = () => {
                 Platform gross revenue and fees for the selected date range.
               </CardDescription>
             </div>
-            <Badge variant="outline" className="text-xs font-semibold px-2.5 py-1 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/30">
+            <Badge
+              variant="outline"
+              className="text-xs font-semibold px-2.5 py-1 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/30"
+            >
               ₹{data?.kpis.revenue.value.toLocaleString() || 0} Total
             </Badge>
           </CardHeader>
@@ -566,21 +624,40 @@ export const AdminDashboardPage: React.FC = () => {
             ) : (
               <div className="h-64 w-full">
                 <ResponsiveContainer width="100%" height="100%">
-                  <AreaChart data={data.charts.revenueTrend} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
+                  <AreaChart
+                    data={data.charts.revenueTrend}
+                    margin={{ top: 10, right: 10, left: 0, bottom: 0 }}
+                  >
                     <defs>
                       <linearGradient id="colorRev" x1="0" y1="0" x2="0" y2="1">
                         <stop offset="5%" stopColor="#10b981" stopOpacity={0.4} />
                         <stop offset="95%" stopColor="#10b981" stopOpacity={0} />
                       </linearGradient>
                     </defs>
-                    <CartesianGrid strokeDasharray="3 3" stroke="currentColor" className="text-border/40" />
+                    <CartesianGrid
+                      strokeDasharray="3 3"
+                      stroke="currentColor"
+                      className="text-border/40"
+                    />
                     <XAxis dataKey="date" tick={{ fontSize: 11 }} />
                     <YAxis tick={{ fontSize: 11 }} tickFormatter={(val) => `₹${val}`} />
                     <Tooltip
                       formatter={(val: any) => [`₹${Number(val).toLocaleString()}`, 'Revenue']}
-                      contentStyle={{ borderRadius: 8, fontSize: 12, backgroundColor: 'var(--card)', borderColor: 'var(--border)' }}
+                      contentStyle={{
+                        borderRadius: 8,
+                        fontSize: 12,
+                        backgroundColor: 'var(--card)',
+                        borderColor: 'var(--border)',
+                      }}
                     />
-                    <Area type="monotone" dataKey="revenue" stroke="#10b981" strokeWidth={2.5} fillOpacity={1} fill="url(#colorRev)" />
+                    <Area
+                      type="monotone"
+                      dataKey="revenue"
+                      stroke="#10b981"
+                      strokeWidth={2.5}
+                      fillOpacity={1}
+                      fill="url(#colorRev)"
+                    />
                   </AreaChart>
                 </ResponsiveContainer>
               </div>
@@ -620,14 +697,25 @@ export const AdminDashboardPage: React.FC = () => {
                         <Cell key={`cell-${index}`} fill={entry.color} />
                       ))}
                     </Pie>
-                    <Tooltip formatter={(v: any) => [`${v} slots`, 'Count']} contentStyle={{ borderRadius: 8, fontSize: 12, backgroundColor: 'var(--card)', borderColor: 'var(--border)' }} />
+                    <Tooltip
+                      formatter={(v: any) => [`${v} slots`, 'Count']}
+                      contentStyle={{
+                        borderRadius: 8,
+                        fontSize: 12,
+                        backgroundColor: 'var(--card)',
+                        borderColor: 'var(--border)',
+                      }}
+                    />
                   </PieChart>
                 </ResponsiveContainer>
                 {/* Custom Legend */}
                 <div className="grid grid-cols-2 gap-2 w-full pt-2.5 border-t border-border/60 text-[11px]">
                   {data.charts.occupancyDistribution.map((item) => (
                     <div key={item.name} className="flex items-center gap-1.5">
-                      <span className="h-2.5 w-2.5 rounded-full shrink-0 shadow-2xs" style={{ backgroundColor: item.color }} />
+                      <span
+                        className="h-2.5 w-2.5 rounded-full shrink-0 shadow-2xs"
+                        style={{ backgroundColor: item.color }}
+                      />
                       <span className="text-muted-foreground truncate">{item.name}:</span>
                       <span className="font-bold text-foreground">{item.count}</span>
                     </div>
@@ -664,14 +752,40 @@ export const AdminDashboardPage: React.FC = () => {
             ) : (
               <div className="h-60 w-full">
                 <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={data.charts.bookingsTrend} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="currentColor" className="text-border/40" />
+                  <BarChart
+                    data={data.charts.bookingsTrend}
+                    margin={{ top: 10, right: 10, left: 0, bottom: 0 }}
+                  >
+                    <CartesianGrid
+                      strokeDasharray="3 3"
+                      stroke="currentColor"
+                      className="text-border/40"
+                    />
                     <XAxis dataKey="date" tick={{ fontSize: 11 }} />
                     <YAxis tick={{ fontSize: 11 }} />
-                    <Tooltip contentStyle={{ borderRadius: 8, fontSize: 12, backgroundColor: 'var(--card)', borderColor: 'var(--border)' }} />
+                    <Tooltip
+                      contentStyle={{
+                        borderRadius: 8,
+                        fontSize: 12,
+                        backgroundColor: 'var(--card)',
+                        borderColor: 'var(--border)',
+                      }}
+                    />
                     <Legend wrapperStyle={{ fontSize: 11 }} />
-                    <Bar dataKey="online" name="Online" fill="#3b82f6" stackId="a" radius={[0, 0, 0, 0]} />
-                    <Bar dataKey="walkIn" name="Walk-in" fill="#10b981" stackId="a" radius={[4, 4, 0, 0]} />
+                    <Bar
+                      dataKey="online"
+                      name="Online"
+                      fill="#3b82f6"
+                      stackId="a"
+                      radius={[0, 0, 0, 0]}
+                    />
+                    <Bar
+                      dataKey="walkIn"
+                      name="Walk-in"
+                      fill="#10b981"
+                      stackId="a"
+                      radius={[4, 4, 0, 0]}
+                    />
                   </BarChart>
                 </ResponsiveContainer>
               </div>
@@ -698,7 +812,9 @@ export const AdminDashboardPage: React.FC = () => {
                   key={m}
                   onClick={() => setGrowthMetric(m)}
                   className={`px-2.5 py-1 rounded-md capitalize font-medium transition-all ${
-                    growthMetric === m ? 'bg-background text-foreground shadow-xs font-bold' : 'text-muted-foreground hover:text-foreground'
+                    growthMetric === m
+                      ? 'bg-background text-foreground shadow-xs font-bold'
+                      : 'text-muted-foreground hover:text-foreground'
                   }`}
                 >
                   {m}
@@ -714,17 +830,31 @@ export const AdminDashboardPage: React.FC = () => {
             ) : (
               <div className="h-60 w-full">
                 <ResponsiveContainer width="100%" height="100%">
-                  <AreaChart data={data.charts.growthTrend} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
+                  <AreaChart
+                    data={data.charts.growthTrend}
+                    margin={{ top: 10, right: 10, left: 0, bottom: 0 }}
+                  >
                     <defs>
                       <linearGradient id="colorGrowth" x1="0" y1="0" x2="0" y2="1">
                         <stop offset="5%" stopColor="#8b5cf6" stopOpacity={0.4} />
                         <stop offset="95%" stopColor="#8b5cf6" stopOpacity={0} />
                       </linearGradient>
                     </defs>
-                    <CartesianGrid strokeDasharray="3 3" stroke="currentColor" className="text-border/40" />
+                    <CartesianGrid
+                      strokeDasharray="3 3"
+                      stroke="currentColor"
+                      className="text-border/40"
+                    />
                     <XAxis dataKey="date" tick={{ fontSize: 11 }} />
                     <YAxis tick={{ fontSize: 11 }} />
-                    <Tooltip contentStyle={{ borderRadius: 8, fontSize: 12, backgroundColor: 'var(--card)', borderColor: 'var(--border)' }} />
+                    <Tooltip
+                      contentStyle={{
+                        borderRadius: 8,
+                        fontSize: 12,
+                        backgroundColor: 'var(--card)',
+                        borderColor: 'var(--border)',
+                      }}
+                    />
                     <Area
                       type="monotone"
                       dataKey={growthMetric}
@@ -752,7 +882,8 @@ export const AdminDashboardPage: React.FC = () => {
               Parking Facility Lifecycle Status
             </CardTitle>
             <CardDescription className="text-xs">
-              Complete status breakdown across submission review, 2D visual layout, and official lot activation.
+              Complete status breakdown across submission review, 2D visual layout, and official lot
+              activation.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
@@ -764,27 +895,49 @@ export const AdminDashboardPage: React.FC = () => {
               <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 text-center text-xs">
                 <div className="p-2.5 rounded-lg bg-muted/40 border border-border/60 hover:bg-muted/60 transition-colors">
                   <span className="text-muted-foreground text-[10px] block font-medium">Draft</span>
-                  <span className="font-extrabold text-foreground text-sm">{data?.facilityStatusOverview.submissions.draft || 0}</span>
+                  <span className="font-extrabold text-foreground text-sm">
+                    {data?.facilityStatusOverview.submissions.draft || 0}
+                  </span>
                 </div>
                 <div className="p-2.5 rounded-lg bg-sky-500/10 border border-sky-500/20 hover:bg-sky-500/15 transition-colors">
-                  <span className="text-sky-600 dark:text-sky-400 text-[10px] block font-medium">Submitted</span>
-                  <span className="font-extrabold text-sky-700 dark:text-sky-300 text-sm">{data?.facilityStatusOverview.submissions.submitted || 0}</span>
+                  <span className="text-sky-600 dark:text-sky-400 text-[10px] block font-medium">
+                    Submitted
+                  </span>
+                  <span className="font-extrabold text-sky-700 dark:text-sky-300 text-sm">
+                    {data?.facilityStatusOverview.submissions.submitted || 0}
+                  </span>
                 </div>
                 <div className="p-2.5 rounded-lg bg-blue-500/10 border border-blue-500/20 hover:bg-blue-500/15 transition-colors">
-                  <span className="text-blue-600 dark:text-blue-400 text-[10px] block font-medium">Under Review</span>
-                  <span className="font-extrabold text-blue-700 dark:text-blue-300 text-sm">{data?.facilityStatusOverview.submissions.underReview || 0}</span>
+                  <span className="text-blue-600 dark:text-blue-400 text-[10px] block font-medium">
+                    Under Review
+                  </span>
+                  <span className="font-extrabold text-blue-700 dark:text-blue-300 text-sm">
+                    {data?.facilityStatusOverview.submissions.underReview || 0}
+                  </span>
                 </div>
                 <div className="p-2.5 rounded-lg bg-amber-500/10 border border-amber-500/20 hover:bg-amber-500/15 transition-colors">
-                  <span className="text-amber-600 dark:text-amber-400 text-[10px] block font-medium">Changes Req.</span>
-                  <span className="font-extrabold text-amber-700 dark:text-amber-300 text-sm">{data?.facilityStatusOverview.submissions.changesRequested || 0}</span>
+                  <span className="text-amber-600 dark:text-amber-400 text-[10px] block font-medium">
+                    Changes Req.
+                  </span>
+                  <span className="font-extrabold text-amber-700 dark:text-amber-300 text-sm">
+                    {data?.facilityStatusOverview.submissions.changesRequested || 0}
+                  </span>
                 </div>
                 <div className="p-2.5 rounded-lg bg-emerald-500/10 border border-emerald-500/20 hover:bg-emerald-500/15 transition-colors">
-                  <span className="text-emerald-600 dark:text-emerald-400 text-[10px] block font-medium">Approved</span>
-                  <span className="font-extrabold text-emerald-700 dark:text-emerald-300 text-sm">{data?.facilityStatusOverview.submissions.approved || 0}</span>
+                  <span className="text-emerald-600 dark:text-emerald-400 text-[10px] block font-medium">
+                    Approved
+                  </span>
+                  <span className="font-extrabold text-emerald-700 dark:text-emerald-300 text-sm">
+                    {data?.facilityStatusOverview.submissions.approved || 0}
+                  </span>
                 </div>
                 <div className="p-2.5 rounded-lg bg-rose-500/10 border border-rose-500/20 hover:bg-rose-500/15 transition-colors">
-                  <span className="text-rose-600 dark:text-rose-400 text-[10px] block font-medium">Rejected</span>
-                  <span className="font-extrabold text-rose-700 dark:text-rose-300 text-sm">{data?.facilityStatusOverview.submissions.rejected || 0}</span>
+                  <span className="text-rose-600 dark:text-rose-400 text-[10px] block font-medium">
+                    Rejected
+                  </span>
+                  <span className="font-extrabold text-rose-700 dark:text-rose-300 text-sm">
+                    {data?.facilityStatusOverview.submissions.rejected || 0}
+                  </span>
                 </div>
               </div>
             </div>
@@ -796,20 +949,34 @@ export const AdminDashboardPage: React.FC = () => {
               </p>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center text-xs">
                 <div className="p-2.5 rounded-lg bg-muted/40 border border-border/60">
-                  <span className="text-muted-foreground text-[10px] block font-medium">Not Created</span>
-                  <span className="font-extrabold text-foreground text-sm">{data?.facilityStatusOverview.layouts.notCreated || 0}</span>
+                  <span className="text-muted-foreground text-[10px] block font-medium">
+                    Not Created
+                  </span>
+                  <span className="font-extrabold text-foreground text-sm">
+                    {data?.facilityStatusOverview.layouts.notCreated || 0}
+                  </span>
                 </div>
                 <div className="p-2.5 rounded-lg bg-muted/40 border border-border/60">
                   <span className="text-muted-foreground text-[10px] block font-medium">Draft</span>
-                  <span className="font-extrabold text-foreground text-sm">{data?.facilityStatusOverview.layouts.draft || 0}</span>
+                  <span className="font-extrabold text-foreground text-sm">
+                    {data?.facilityStatusOverview.layouts.draft || 0}
+                  </span>
                 </div>
                 <div className="p-2.5 rounded-lg bg-blue-500/10 border border-blue-500/20">
-                  <span className="text-blue-600 dark:text-blue-400 text-[10px] block font-medium">Validated</span>
-                  <span className="font-extrabold text-blue-700 dark:text-blue-300 text-sm">{data?.facilityStatusOverview.layouts.validated || 0}</span>
+                  <span className="text-blue-600 dark:text-blue-400 text-[10px] block font-medium">
+                    Validated
+                  </span>
+                  <span className="font-extrabold text-blue-700 dark:text-blue-300 text-sm">
+                    {data?.facilityStatusOverview.layouts.validated || 0}
+                  </span>
                 </div>
                 <div className="p-2.5 rounded-lg bg-emerald-500/10 border border-emerald-500/20">
-                  <span className="text-emerald-600 dark:text-emerald-400 text-[10px] block font-medium">Published</span>
-                  <span className="font-extrabold text-emerald-700 dark:text-emerald-300 text-sm">{data?.facilityStatusOverview.layouts.published || 0}</span>
+                  <span className="text-emerald-600 dark:text-emerald-400 text-[10px] block font-medium">
+                    Published
+                  </span>
+                  <span className="font-extrabold text-emerald-700 dark:text-emerald-300 text-sm">
+                    {data?.facilityStatusOverview.layouts.published || 0}
+                  </span>
                 </div>
               </div>
             </div>
@@ -817,24 +984,41 @@ export const AdminDashboardPage: React.FC = () => {
             {/* Official Lots Pipeline */}
             <div className="pt-2 border-t border-border/60">
               <p className="text-xs font-bold text-muted-foreground mb-2.5 uppercase tracking-wider">
-                3. Official Parking Lots Activation ({data?.facilityStatusOverview.officialLots.total || 0})
+                3. Official Parking Lots Activation (
+                {data?.facilityStatusOverview.officialLots.total || 0})
               </p>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center text-xs">
                 <div className="p-2.5 rounded-lg bg-emerald-500/10 border border-emerald-500/20">
-                  <span className="text-emerald-600 dark:text-emerald-400 text-[10px] block font-medium">Active (Live)</span>
-                  <span className="font-extrabold text-emerald-700 dark:text-emerald-300 text-sm">{data?.facilityStatusOverview.officialLots.active || 0}</span>
+                  <span className="text-emerald-600 dark:text-emerald-400 text-[10px] block font-medium">
+                    Active (Live)
+                  </span>
+                  <span className="font-extrabold text-emerald-700 dark:text-emerald-300 text-sm">
+                    {data?.facilityStatusOverview.officialLots.active || 0}
+                  </span>
                 </div>
                 <div className="p-2.5 rounded-lg bg-amber-500/10 border border-amber-500/20">
-                  <span className="text-amber-600 dark:text-amber-400 text-[10px] block font-medium">Under Maintenance</span>
-                  <span className="font-extrabold text-amber-700 dark:text-amber-300 text-sm">{data?.facilityStatusOverview.officialLots.underMaintenance || 0}</span>
+                  <span className="text-amber-600 dark:text-amber-400 text-[10px] block font-medium">
+                    Under Maintenance
+                  </span>
+                  <span className="font-extrabold text-amber-700 dark:text-amber-300 text-sm">
+                    {data?.facilityStatusOverview.officialLots.underMaintenance || 0}
+                  </span>
                 </div>
                 <div className="p-2.5 rounded-lg bg-slate-500/10 border border-slate-500/20">
-                  <span className="text-slate-600 dark:text-slate-400 text-[10px] block font-medium">Suspended / Inactive</span>
-                  <span className="font-extrabold text-slate-700 dark:text-slate-300 text-sm">{data?.facilityStatusOverview.officialLots.suspended || 0}</span>
+                  <span className="text-slate-600 dark:text-slate-400 text-[10px] block font-medium">
+                    Suspended / Inactive
+                  </span>
+                  <span className="font-extrabold text-slate-700 dark:text-slate-300 text-sm">
+                    {data?.facilityStatusOverview.officialLots.suspended || 0}
+                  </span>
                 </div>
                 <div className="p-2.5 rounded-lg bg-rose-500/10 border border-rose-500/20">
-                  <span className="text-rose-600 dark:text-rose-400 text-[10px] block font-medium">Deactivated</span>
-                  <span className="font-extrabold text-rose-700 dark:text-rose-300 text-sm">{data?.facilityStatusOverview.officialLots.deactivated || 0}</span>
+                  <span className="text-rose-600 dark:text-rose-400 text-[10px] block font-medium">
+                    Deactivated
+                  </span>
+                  <span className="font-extrabold text-rose-700 dark:text-rose-300 text-sm">
+                    {data?.facilityStatusOverview.officialLots.deactivated || 0}
+                  </span>
                 </div>
               </div>
             </div>
@@ -861,7 +1045,9 @@ export const AdminDashboardPage: React.FC = () => {
             ) : data.facilityAttention.length === 0 ? (
               <div className="p-6 text-center text-xs text-muted-foreground border border-dashed rounded-lg bg-muted/20">
                 <CheckCircle2 className="h-7 w-7 text-emerald-500 mx-auto mb-2" />
-                <span className="font-medium text-foreground block mb-0.5">All Systems Operational</span>
+                <span className="font-medium text-foreground block mb-0.5">
+                  All Systems Operational
+                </span>
                 All facilities and submissions are fully setup and operating cleanly.
               </div>
             ) : (
@@ -883,8 +1069,15 @@ export const AdminDashboardPage: React.FC = () => {
                       {item.severity}
                     </Badge>
                   </div>
-                  <p className="text-muted-foreground text-[11px] leading-relaxed">{item.description}</p>
-                  <Button asChild size="sm" variant="outline" className="h-7 text-xs w-full justify-between mt-1 shadow-2xs">
+                  <p className="text-muted-foreground text-[11px] leading-relaxed">
+                    {item.description}
+                  </p>
+                  <Button
+                    asChild
+                    size="sm"
+                    variant="outline"
+                    className="h-7 text-xs w-full justify-between mt-1 shadow-2xs"
+                  >
                     <Link to={item.actionUrl}>
                       <span>{item.actionText}</span>
                       <ArrowRight className="h-3 w-3 text-muted-foreground" />
@@ -914,19 +1107,25 @@ export const AdminDashboardPage: React.FC = () => {
           </CardHeader>
           <CardContent className="space-y-2.5 text-xs">
             <div className="flex items-center justify-between p-2.5 rounded-lg bg-amber-500/10 border border-amber-500/20">
-              <span className="font-semibold text-amber-700 dark:text-amber-300">Pending Review Applications</span>
+              <span className="font-semibold text-amber-700 dark:text-amber-300">
+                Pending Review Applications
+              </span>
               <span className="font-extrabold text-amber-700 dark:text-amber-300 text-sm">
                 {data?.ownerApprovalSummary.pendingApplications || 0}
               </span>
             </div>
             <div className="flex items-center justify-between p-2.5 rounded-lg bg-emerald-500/10 border border-emerald-500/20">
-              <span className="font-semibold text-emerald-700 dark:text-emerald-300">Approved Active Partners</span>
+              <span className="font-semibold text-emerald-700 dark:text-emerald-300">
+                Approved Active Partners
+              </span>
               <span className="font-extrabold text-emerald-700 dark:text-emerald-300 text-sm">
                 {data?.ownerApprovalSummary.approvedOwners || 0}
               </span>
             </div>
             <div className="flex items-center justify-between p-2.5 rounded-lg bg-muted/40 border border-border/60">
-              <span className="text-muted-foreground font-medium">Registration Fee Pending (₹999)</span>
+              <span className="text-muted-foreground font-medium">
+                Registration Fee Pending (₹999)
+              </span>
               <span className="font-bold text-foreground">
                 {data?.ownerApprovalSummary.registrationFeePending || 0}
               </span>
@@ -943,7 +1142,12 @@ export const AdminDashboardPage: React.FC = () => {
                 {data?.ownerApprovalSummary.rejectedApplications || 0}
               </span>
             </div>
-            <Button asChild variant="outline" size="sm" className="w-full text-xs h-8 mt-2 shadow-2xs font-medium">
+            <Button
+              asChild
+              variant="outline"
+              size="sm"
+              className="w-full text-xs h-8 mt-2 shadow-2xs font-medium"
+            >
               <Link to="/admin/owners">
                 Manage All Owner Applications
                 <ArrowRight className="h-3.5 w-3.5 ml-1.5" />
@@ -964,7 +1168,10 @@ export const AdminDashboardPage: React.FC = () => {
                 Real-time booking and transaction events originating from actual database records.
               </CardDescription>
             </div>
-            <Badge variant="outline" className="text-[10px] font-semibold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/30 gap-1">
+            <Badge
+              variant="outline"
+              className="text-[10px] font-semibold bg-emerald-500/12 dark:bg-emerald-500/15 backdrop-blur-md text-emerald-600 dark:text-emerald-300 border-emerald-400/40 gap-1 shadow-[inset_0_1px_0_rgba(255,255,255,0.45)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.16)]"
+            >
               <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
               Live Feed
             </Badge>
@@ -988,22 +1195,32 @@ export const AdminDashboardPage: React.FC = () => {
                       className="flex items-center justify-between p-3 rounded-xl border border-border/70 bg-muted/30 hover:bg-muted/50 transition-colors text-xs"
                     >
                       <div className="flex items-center gap-3">
-                        <Badge variant="outline" className="font-mono text-[10px] px-2 py-0.5 font-bold bg-background text-foreground border-border/80">
+                        <Badge
+                          variant="outline"
+                          className="font-mono text-[10px] px-2.5 py-0.5 font-bold bg-white/55 dark:bg-white/[0.08] backdrop-blur-md text-foreground border-white/50 dark:border-white/15 shadow-[inset_0_1px_0_rgba(255,255,255,0.65)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.16)]"
+                        >
                           {b.bookingReference}
                         </Badge>
                         <div>
-                          <p className="font-semibold text-foreground">{b.customerName} <span className="text-muted-foreground font-normal">({b.vehicleNumber})</span></p>
+                          <p className="font-semibold text-foreground">
+                            {b.customerName}{' '}
+                            <span className="text-muted-foreground font-normal">
+                              ({b.vehicleNumber})
+                            </span>
+                          </p>
                           <p className="text-[11px] text-muted-foreground">{b.parkingName}</p>
                         </div>
                       </div>
                       <div className="text-right">
-                        <span className="font-extrabold text-foreground block">₹{b.totalAmount}</span>
+                        <span className="font-extrabold text-foreground block">
+                          ₹{b.totalAmount}
+                        </span>
                         <Badge
                           variant="outline"
-                          className={`text-[9px] font-semibold ${
+                          className={`text-[9px] font-semibold backdrop-blur-md shadow-[inset_0_1px_0_rgba(255,255,255,0.45)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.16)] ${
                             b.bookingStatus === 'Completed'
-                              ? 'border-emerald-500/40 text-emerald-600 dark:text-emerald-400 bg-emerald-500/10'
-                              : 'border-amber-500/40 text-amber-600 dark:text-amber-400 bg-amber-500/10'
+                              ? 'border-emerald-400/45 text-emerald-600 dark:text-emerald-300 bg-emerald-500/12 dark:bg-emerald-500/15'
+                              : 'border-amber-400/45 text-amber-600 dark:text-amber-300 bg-amber-500/12 dark:bg-amber-500/15'
                           }`}
                         >
                           {b.bookingStatus}
@@ -1021,31 +1238,56 @@ export const AdminDashboardPage: React.FC = () => {
                 Operational Shortcuts
               </p>
               <div className="flex flex-wrap gap-2">
-                <Button asChild size="sm" variant="outline" className="text-xs h-8 shadow-2xs gap-1.5">
+                <Button
+                  asChild
+                  size="sm"
+                  variant="outline"
+                  className="text-xs h-8 shadow-2xs gap-1.5"
+                >
                   <Link to="/admin/facilities">
                     <Building2 className="h-3.5 w-3.5 text-orange-500" />
                     Review Submissions
                   </Link>
                 </Button>
-                <Button asChild size="sm" variant="outline" className="text-xs h-8 shadow-2xs gap-1.5">
+                <Button
+                  asChild
+                  size="sm"
+                  variant="outline"
+                  className="text-xs h-8 shadow-2xs gap-1.5"
+                >
                   <Link to="/admin/owners">
                     <UserCheck className="h-3.5 w-3.5 text-indigo-500" />
                     Verify Owners
                   </Link>
                 </Button>
-                <Button asChild size="sm" variant="outline" className="text-xs h-8 shadow-2xs gap-1.5">
+                <Button
+                  asChild
+                  size="sm"
+                  variant="outline"
+                  className="text-xs h-8 shadow-2xs gap-1.5"
+                >
                   <Link to="/admin/email-center">
                     <Mail className="h-3.5 w-3.5 text-blue-500" />
                     Compose Broadcast
                   </Link>
                 </Button>
-                <Button asChild size="sm" variant="outline" className="text-xs h-8 shadow-2xs gap-1.5">
+                <Button
+                  asChild
+                  size="sm"
+                  variant="outline"
+                  className="text-xs h-8 shadow-2xs gap-1.5"
+                >
                   <Link to="/admin/reviews">
                     <Star className="h-3.5 w-3.5 text-amber-500" />
                     Review Moderation
                   </Link>
                 </Button>
-                <Button asChild size="sm" variant="outline" className="text-xs h-8 shadow-2xs gap-1.5">
+                <Button
+                  asChild
+                  size="sm"
+                  variant="outline"
+                  className="text-xs h-8 shadow-2xs gap-1.5"
+                >
                   <Link to="/admin/live-vehicles">
                     <Radio className="h-3.5 w-3.5 text-emerald-500" />
                     Live Vehicles

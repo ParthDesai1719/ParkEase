@@ -95,7 +95,9 @@ export const ReplicateLaneNetworkModal: React.FC<ReplicateLaneNetworkModalProps>
               </span>
             </div>
             <div className="flex items-center justify-between">
-              <span className="text-[11px] font-semibold text-muted-foreground">Lane Segments:</span>
+              <span className="text-[11px] font-semibold text-muted-foreground">
+                Lane Segments:
+              </span>
               <Badge variant="outline" className="font-mono text-cyan-400 border-cyan-500/40">
                 {sourceLanesCount} Driving Lanes
               </Badge>
@@ -160,7 +162,9 @@ export const ReplicateLaneNetworkModal: React.FC<ReplicateLaneNetworkModalProps>
                         variant="secondary"
                         className={cn(
                           'text-[9px] font-mono',
-                          isChecked ? 'bg-cyan-500/20 text-cyan-300' : 'bg-muted text-muted-foreground',
+                          isChecked
+                            ? 'bg-cyan-500/20 text-cyan-300'
+                            : 'bg-muted text-muted-foreground',
                         )}
                       >
                         Level {floor.floorNumber}
@@ -185,7 +189,8 @@ export const ReplicateLaneNetworkModal: React.FC<ReplicateLaneNetworkModalProps>
                 Replace existing driving lanes on target floors
               </span>
               <span className="text-[10px] text-muted-foreground leading-relaxed block">
-                Recommended: clears any older unaligned lane fragments on target floors and cleanly drops the replicated network.
+                Recommended: clears any older unaligned lane fragments on target floors and cleanly
+                drops the replicated network.
               </span>
             </div>
           </label>

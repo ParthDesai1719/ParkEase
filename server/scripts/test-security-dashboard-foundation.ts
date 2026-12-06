@@ -11,7 +11,10 @@ import { ParkingLotModel, type ParkingLot } from '../src/models/ParkingLot.js';
 import { ParkingFloorModel } from '../src/models/ParkingFloor.js';
 import { ParkingZoneModel } from '../src/models/ParkingZone.js';
 import { ParkingSlotModel, type ParkingSlot } from '../src/models/ParkingSlot.js';
-import { SecurityStaffAssignmentModel, type SecurityStaffAssignment } from '../src/models/SecurityStaffAssignment.js';
+import {
+  SecurityStaffAssignmentModel,
+  type SecurityStaffAssignment,
+} from '../src/models/SecurityStaffAssignment.js';
 import { BookingModel, type Booking } from '../src/models/Booking.js';
 import { BookingTimelineModel } from '../src/models/BookingTimeline.js';
 import { VehicleModel } from '../src/models/Vehicle.js';
@@ -35,8 +38,12 @@ async function run() {
   const runId = Date.now().toString().slice(-6);
 
   // Fetch canonical roles
-  const ownerRole = await (RoleModel as mongoose.Model<Role>).findOne({ roleCode: { $in: ['OWNER', 'PARKING_OWNER'] } });
-  const staffRole = await (RoleModel as mongoose.Model<Role>).findOne({ roleCode: { $in: ['SECURITY', 'SECURITY_STAFF'] } });
+  const ownerRole = await (RoleModel as mongoose.Model<Role>).findOne({
+    roleCode: { $in: ['OWNER', 'PARKING_OWNER'] },
+  });
+  const staffRole = await (RoleModel as mongoose.Model<Role>).findOne({
+    roleCode: { $in: ['SECURITY', 'SECURITY_STAFF'] },
+  });
   const customerRole = await (RoleModel as mongoose.Model<Role>).findOne({ roleCode: 'CUSTOMER' });
   const adminRole = await (RoleModel as mongoose.Model<Role>).findOne({ roleCode: 'ADMIN' });
 
@@ -270,11 +277,26 @@ async function run() {
   });
 
   // Generate Access Tokens
-  const tokenStaffA = generateAccessToken({ userId: staffA._id.toString(), roleId: staffRole._id.toString() });
-  const tokenStaffB = generateAccessToken({ userId: staffB._id.toString(), roleId: staffRole._id.toString() });
-  const tokenStaffSuspended = generateAccessToken({ userId: staffSuspended._id.toString(), roleId: staffRole._id.toString() });
-  const tokenStaffDeactivated = generateAccessToken({ userId: staffDeactivated._id.toString(), roleId: staffRole._id.toString() });
-  const tokenCustomer = generateAccessToken({ userId: customer._id.toString(), roleId: customerRole._id.toString() });
+  const tokenStaffA = generateAccessToken({
+    userId: staffA._id.toString(),
+    roleId: staffRole._id.toString(),
+  });
+  const tokenStaffB = generateAccessToken({
+    userId: staffB._id.toString(),
+    roleId: staffRole._id.toString(),
+  });
+  const tokenStaffSuspended = generateAccessToken({
+    userId: staffSuspended._id.toString(),
+    roleId: staffRole._id.toString(),
+  });
+  const tokenStaffDeactivated = generateAccessToken({
+    userId: staffDeactivated._id.toString(),
+    roleId: staffRole._id.toString(),
+  });
+  const tokenCustomer = generateAccessToken({
+    userId: customer._id.toString(),
+    roleId: customerRole._id.toString(),
+  });
 
   console.log('--- TEST 1: Unauthenticated Requests Rejection ---');
   const resUnauth = await fetch(`${baseUrl}/security/facilities`);
@@ -299,7 +321,9 @@ async function run() {
   const lotIdsStaffA = jsonFacA.data.map((f: { parkingLotId: string }) => f.parkingLotId);
   assert(lotIdsStaffA.includes(lotA1._id.toString()), 'Must contain Lot A1');
   assert(lotIdsStaffA.includes(lotA2._id.toString()), 'Must contain Lot A2');
-  console.log('✓ TEST 3 PASSED: Active Security Staff successfully retrieved all assigned facilities.');
+  console.log(
+    '✓ TEST 3 PASSED: Active Security Staff successfully retrieved all assigned facilities.',
+  );
 
   console.log('\n--- TEST 4: Staff Cannot Retrieve Unassigned Facilities ---');
   assert(!lotIdsStaffA.includes(lotB1._id.toString()), 'Staff A must NOT see foreign Lot B1');
@@ -311,15 +335,23 @@ async function run() {
   });
   assert.strictEqual(resSuspended.status, 403, 'Suspended staff must be rejected with 403');
   const jsonSuspended = await resSuspended.json();
-  assert.strictEqual(jsonSuspended.errorCode || jsonSuspended.code, 'E007', 'Suspended staff error code must be E007');
-  console.log('✓ TEST 5 PASSED: Suspended staff blocked from operational APIs with HTTP 403 (E007).');
+  assert.strictEqual(
+    jsonSuspended.errorCode || jsonSuspended.code,
+    'E007',
+    'Suspended staff error code must be E007',
+  );
+  console.log(
+    '✓ TEST 5 PASSED: Suspended staff blocked from operational APIs with HTTP 403 (E007).',
+  );
 
   console.log('\n--- TEST 6: Deactivated Staff Access Barrier ---');
   const resDeactivated = await fetch(`${baseUrl}/security/facilities`, {
     headers: { Authorization: `Bearer ${tokenStaffDeactivated}` },
   });
   assert.strictEqual(resDeactivated.status, 403, 'Deactivated staff must be rejected with 403');
-  console.log('✓ TEST 6 PASSED: Deactivated staff blocked from operational APIs with HTTP 403 (E042).');
+  console.log(
+    '✓ TEST 6 PASSED: Deactivated staff blocked from operational APIs with HTTP 403 (E042).',
+  );
 
   console.log('\n--- TEST 7: Multi-Facility Switching & Active Assignment Scoping ---');
   // Staff A accesses Lot A1 stats
@@ -337,17 +369,32 @@ async function run() {
   assert.strictEqual(resStatsA2.status, 200, 'Staff A must access stats for assigned Lot A2');
   const jsonStatsA2 = await resStatsA2.json();
   assert.strictEqual(jsonStatsA2.data.facility.parkingLotId, lotA2._id.toString());
-  console.log('✓ TEST 7 PASSED: Security staff can seamlessly switch between multiple assigned facilities.');
+  console.log(
+    '✓ TEST 7 PASSED: Security staff can seamlessly switch between multiple assigned facilities.',
+  );
 
   console.log('\n--- TEST 8: Cross-Facility & Cross-Owner Isolation ---');
   // Staff A tries to access Lot B1 (Owner B's lot where Staff A is not assigned)
-  const resCrossAccess = await fetch(`${baseUrl}/security/dashboard/stats?parkingLotId=${lotB1._id}`, {
-    headers: { Authorization: `Bearer ${tokenStaffA}` },
-  });
-  assert.strictEqual(resCrossAccess.status, 403, 'Staff A must be rejected from foreign Lot B1 with 403');
+  const resCrossAccess = await fetch(
+    `${baseUrl}/security/dashboard/stats?parkingLotId=${lotB1._id}`,
+    {
+      headers: { Authorization: `Bearer ${tokenStaffA}` },
+    },
+  );
+  assert.strictEqual(
+    resCrossAccess.status,
+    403,
+    'Staff A must be rejected from foreign Lot B1 with 403',
+  );
   const jsonCross = await resCrossAccess.json();
-  assert.strictEqual(jsonCross.errorCode || jsonCross.code, 'E007', 'Expected E007 permission denied');
-  console.log('✓ TEST 8 PASSED: Cross-facility boundary enforced; foreign facility access rejected with HTTP 403.');
+  assert.strictEqual(
+    jsonCross.errorCode || jsonCross.code,
+    'E007',
+    'Expected E007 permission denied',
+  );
+  console.log(
+    '✓ TEST 8 PASSED: Cross-facility boundary enforced; foreign facility access rejected with HTTP 403.',
+  );
 
   console.log('\n--- TEST 9: Real Database Aggregations for Dashboard Metrics ---');
   // Create test bookings on lotA1
@@ -450,13 +497,20 @@ async function run() {
     performedBy: staffA._id,
   });
 
-  const resStatsVerified = await fetch(`${baseUrl}/security/dashboard/stats?parkingLotId=${lotA1._id}`, {
-    headers: { Authorization: `Bearer ${tokenStaffA}` },
-  });
+  const resStatsVerified = await fetch(
+    `${baseUrl}/security/dashboard/stats?parkingLotId=${lotA1._id}`,
+    {
+      headers: { Authorization: `Bearer ${tokenStaffA}` },
+    },
+  );
   const dataStats = (await resStatsVerified.json()).data;
 
   // Active + Overstay inside = 2
-  assert.strictEqual(dataStats.metrics.vehiclesCurrentlyInside, 2, 'vehiclesCurrentlyInside must equal 2 (Active + Overstay)');
+  assert.strictEqual(
+    dataStats.metrics.vehiclesCurrentlyInside,
+    2,
+    'vehiclesCurrentlyInside must equal 2 (Active + Overstay)',
+  );
   // Entries today = 3 (bookingActive, bookingOverstay, bookingExited)
   assert.strictEqual(dataStats.metrics.entriesToday, 3, 'entriesToday must equal 3');
   // Exits today = 1 (bookingExited)
@@ -468,16 +522,27 @@ async function run() {
   // Recent activity contains timeline event
   assert(dataStats.recentActivity.length > 0, 'Recent activity must be populated');
   assert.strictEqual(dataStats.recentActivity[0].eventCode, 'VEHICLE_ENTERED');
-  console.log('✓ TEST 9 PASSED: Dashboard statistics reflect real database aggregations and activity feeds.');
+  console.log(
+    '✓ TEST 9 PASSED: Dashboard statistics reflect real database aggregations and activity feeds.',
+  );
 
   console.log('\n--- TEST 10: Facility Isolation of Metrics ---');
-  const resStatsLotA2 = await fetch(`${baseUrl}/security/dashboard/stats?parkingLotId=${lotA2._id}`, {
-    headers: { Authorization: `Bearer ${tokenStaffA}` },
-  });
+  const resStatsLotA2 = await fetch(
+    `${baseUrl}/security/dashboard/stats?parkingLotId=${lotA2._id}`,
+    {
+      headers: { Authorization: `Bearer ${tokenStaffA}` },
+    },
+  );
   const dataStatsLotA2 = (await resStatsLotA2.json()).data;
-  assert.strictEqual(dataStatsLotA2.metrics.vehiclesCurrentlyInside, 0, 'Lot A2 inside count must be 0');
+  assert.strictEqual(
+    dataStatsLotA2.metrics.vehiclesCurrentlyInside,
+    0,
+    'Lot A2 inside count must be 0',
+  );
   assert.strictEqual(dataStatsLotA2.metrics.entriesToday, 0, 'Lot A2 entries today must be 0');
-  console.log('✓ TEST 10 PASSED: Facility isolation verified; metrics for separate facilities do not bleed.');
+  console.log(
+    '✓ TEST 10 PASSED: Facility isolation verified; metrics for separate facilities do not bleed.',
+  );
 
   console.log('\n--- TEST 11: Date Boundaries on Entries & Exits ---');
   // Create an entry yesterday
@@ -504,14 +569,27 @@ async function run() {
     totalAmount: 50,
   });
 
-  const resCheckDateBoundary = await fetch(`${baseUrl}/security/dashboard/stats?parkingLotId=${lotA1._id}`, {
-    headers: { Authorization: `Bearer ${tokenStaffA}` },
-  });
+  const resCheckDateBoundary = await fetch(
+    `${baseUrl}/security/dashboard/stats?parkingLotId=${lotA1._id}`,
+    {
+      headers: { Authorization: `Bearer ${tokenStaffA}` },
+    },
+  );
   const dataDateBoundary = (await resCheckDateBoundary.json()).data;
   // Entries today should still be 3, exits today should still be 1 (yesterday excluded)
-  assert.strictEqual(dataDateBoundary.metrics.entriesToday, 3, 'Yesterday entries must be excluded from today count');
-  assert.strictEqual(dataDateBoundary.metrics.exitsToday, 1, 'Yesterday exits must be excluded from today count');
-  console.log('✓ TEST 11 PASSED: Date boundaries verified (midnight to midnight boundary respected).');
+  assert.strictEqual(
+    dataDateBoundary.metrics.entriesToday,
+    3,
+    'Yesterday entries must be excluded from today count',
+  );
+  assert.strictEqual(
+    dataDateBoundary.metrics.exitsToday,
+    1,
+    'Yesterday exits must be excluded from today count',
+  );
+  console.log(
+    '✓ TEST 11 PASSED: Date boundaries verified (midnight to midnight boundary respected).',
+  );
 
   console.log('\n--- TEST 12: Empty Facility Graceful Handling ---');
   const resEmptyLot = await fetch(`${baseUrl}/security/dashboard/stats?parkingLotId=${lotB1._id}`, {
@@ -523,7 +601,9 @@ async function run() {
   assert.strictEqual(dataEmptyLot.metrics.entriesToday, 0);
   assert.strictEqual(dataEmptyLot.metrics.exitsToday, 0);
   assert.strictEqual(dataEmptyLot.recentActivity.length, 0);
-  console.log('✓ TEST 12 PASSED: Facilities with zero activity handled gracefully with valid metrics.');
+  console.log(
+    '✓ TEST 12 PASSED: Facilities with zero activity handled gracefully with valid metrics.',
+  );
 
   console.log('\n--- TEST 13: Overstay Calculation Compliance ---');
   assert.strictEqual(dataStats.metrics.currentOverstays, 1);
@@ -534,26 +614,48 @@ async function run() {
   console.log('✓ TEST 14 PASSED: Walk-in metric correctly filters bookingType === "WALK_IN".');
 
   console.log('\n--- TEST 15: Customer Privileged Check-in Operation Barrier ---');
-  const resCustomerCheckIn = await fetch(`${baseUrl}/customer/parking/bookings/${bookingWalkIn._id}/check-in`, {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${tokenCustomer}` },
-  });
-  assert.strictEqual(resCustomerCheckIn.status, 403, 'Customer account must be blocked from privileged gate check-in with 403');
-  console.log('✓ TEST 15 PASSED: Customer accounts blocked from physical gate check-in (HTTP 403).');
+  const resCustomerCheckIn = await fetch(
+    `${baseUrl}/customer/parking/bookings/${bookingWalkIn._id}/check-in`,
+    {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${tokenCustomer}` },
+    },
+  );
+  assert.strictEqual(
+    resCustomerCheckIn.status,
+    403,
+    'Customer account must be blocked from privileged gate check-in with 403',
+  );
+  console.log(
+    '✓ TEST 15 PASSED: Customer accounts blocked from physical gate check-in (HTTP 403).',
+  );
 
   console.log('\n--- TEST 16: Customer Privileged Check-out Operation Barrier ---');
-  const resCustomerCheckOut = await fetch(`${baseUrl}/customer/parking/bookings/${bookingActive._id}/check-out`, {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${tokenCustomer}` },
-  });
-  assert.strictEqual(resCustomerCheckOut.status, 403, 'Customer account must be blocked from privileged gate check-out with 403');
-  console.log('✓ TEST 16 PASSED: Customer accounts blocked from physical gate check-out (HTTP 403).');
+  const resCustomerCheckOut = await fetch(
+    `${baseUrl}/customer/parking/bookings/${bookingActive._id}/check-out`,
+    {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${tokenCustomer}` },
+    },
+  );
+  assert.strictEqual(
+    resCustomerCheckOut.status,
+    403,
+    'Customer account must be blocked from privileged gate check-out with 403',
+  );
+  console.log(
+    '✓ TEST 16 PASSED: Customer accounts blocked from physical gate check-out (HTTP 403).',
+  );
 
   console.log('\n--- TEST 17: Customer Legitimate Operations Preserved ---');
   const resCustomerDashboard = await fetch(`${baseUrl}/customer/parking/dashboard`, {
     headers: { Authorization: `Bearer ${tokenCustomer}` },
   });
-  assert.strictEqual(resCustomerDashboard.status, 200, 'Customer legitimate dashboard endpoint must remain functional');
+  assert.strictEqual(
+    resCustomerDashboard.status,
+    200,
+    'Customer legitimate dashboard endpoint must remain functional',
+  );
   console.log('✓ TEST 17 PASSED: Legitimate Customer endpoints unaffected and fully operational.');
 
   console.log('\n--- TEST 18: Owner Staff Management Regression ---');
@@ -570,17 +672,29 @@ async function run() {
   // Verify staff account status is Active
   const checkStaffUser = await (UserModel as mongoose.Model<User>).findById(staffA._id);
   assert.strictEqual(checkStaffUser?.accountStatus, 'Active');
-  console.log('✓ TEST 19 PASSED: Security staff accounts conform to existing passwordless authentication.');
+  console.log(
+    '✓ TEST 19 PASSED: Security staff accounts conform to existing passwordless authentication.',
+  );
 
   console.log('\n--- TEST 20: Customer Booking Flows Regression ---');
-  const customerBookingsCount = await (BookingModel as mongoose.Model<Booking>).countDocuments({ customerId: customer._id });
+  const customerBookingsCount = await (BookingModel as mongoose.Model<Booking>).countDocuments({
+    customerId: customer._id,
+  });
   assert(customerBookingsCount > 0, 'Customer bookings exist and are queryable');
   console.log('✓ TEST 20 PASSED: Customer booking models and data pipelines remain integral.');
 
   console.log('\n--- TEST 21: Owner Dashboard & Facility Management Regression ---');
-  const ownerDashboardStats = await ownerService.getOwnerDashboardStats(ownerA._id.toString(), 'all');
-  assert(ownerDashboardStats.activeSecurityStaffCount >= 1, 'Owner dashboard must report active security staff count');
-  console.log('✓ TEST 21 PASSED: Owner Dashboard statistics and facility aggregations remain 100% operational.');
+  const ownerDashboardStats = await ownerService.getOwnerDashboardStats(
+    ownerA._id.toString(),
+    'all',
+  );
+  assert(
+    ownerDashboardStats.activeSecurityStaffCount >= 1,
+    'Owner dashboard must report active security staff count',
+  );
+  console.log(
+    '✓ TEST 21 PASSED: Owner Dashboard statistics and facility aggregations remain 100% operational.',
+  );
 
   console.log('\n========================================================================');
   console.log('  ALL 21 PHASE 1 TESTS PASSED WITH 100% SUCCESS!');
@@ -588,15 +702,39 @@ async function run() {
 
   // Cleanup test entities
   console.log('Cleaning up test data...');
-  await BookingTimelineModel.deleteMany({ bookingId: { $in: [bookingActive._id, bookingOverstay._id, bookingWalkIn._id, bookingExited._id] } });
-  await (BookingModel as mongoose.Model<Booking>).deleteMany({ parkingLotId: { $in: [lotA1._id, lotA2._id, lotB1._id] } });
-  await (ParkingSlotModel as mongoose.Model<ParkingSlot>).deleteMany({ parkingLotId: { $in: [lotA1._id, lotA2._id, lotB1._id] } });
+  await BookingTimelineModel.deleteMany({
+    bookingId: {
+      $in: [bookingActive._id, bookingOverstay._id, bookingWalkIn._id, bookingExited._id],
+    },
+  });
+  await (BookingModel as mongoose.Model<Booking>).deleteMany({
+    parkingLotId: { $in: [lotA1._id, lotA2._id, lotB1._id] },
+  });
+  await (ParkingSlotModel as mongoose.Model<ParkingSlot>).deleteMany({
+    parkingLotId: { $in: [lotA1._id, lotA2._id, lotB1._id] },
+  });
   await ParkingZoneModel.deleteMany({ parkingLotId: { $in: [lotA1._id, lotA2._id, lotB1._id] } });
   await ParkingFloorModel.deleteMany({ parkingLotId: { $in: [lotA1._id, lotA2._id, lotB1._id] } });
-  await (SecurityStaffAssignmentModel as mongoose.Model<SecurityStaffAssignment>).deleteMany({ parkingLotId: { $in: [lotA1._id, lotA2._id, lotB1._id] } });
-  await (ParkingLotModel as mongoose.Model<ParkingLot>).deleteMany({ _id: { $in: [lotA1._id, lotA2._id, lotB1._id] } });
+  await (SecurityStaffAssignmentModel as mongoose.Model<SecurityStaffAssignment>).deleteMany({
+    parkingLotId: { $in: [lotA1._id, lotA2._id, lotB1._id] },
+  });
+  await (ParkingLotModel as mongoose.Model<ParkingLot>).deleteMany({
+    _id: { $in: [lotA1._id, lotA2._id, lotB1._id] },
+  });
   await VehicleModel.deleteMany({ _id: vehicle._id });
-  await (UserModel as mongoose.Model<User>).deleteMany({ _id: { $in: [ownerA._id, ownerB._id, staffA._id, staffB._id, staffSuspended._id, staffDeactivated._id, customer._id] } });
+  await (UserModel as mongoose.Model<User>).deleteMany({
+    _id: {
+      $in: [
+        ownerA._id,
+        ownerB._id,
+        staffA._id,
+        staffB._id,
+        staffSuspended._id,
+        staffDeactivated._id,
+        customer._id,
+      ],
+    },
+  });
 
   server.close();
   await mongoose.disconnect();

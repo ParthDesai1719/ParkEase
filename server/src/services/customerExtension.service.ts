@@ -141,9 +141,7 @@ export class CustomerExtensionService {
       );
     }
 
-    const booking = await (BookingModel as mongoose.Model<Booking>)
-      .findById(bookingId)
-      .exec();
+    const booking = await (BookingModel as mongoose.Model<Booking>).findById(bookingId).exec();
 
     if (!booking) {
       throw new AppError('Booking not found.', 404, 'BOOKING_NOT_FOUND');
@@ -228,9 +226,7 @@ export class CustomerExtensionService {
 
     // 4. Future booking conflict & Exit Grace Period check
     const gracePeriodMinutes = booking.gracePeriodMinutes || 15;
-    const graceEnd = new Date(
-      proposedScheduledExit.getTime() + gracePeriodMinutes * 60 * 1000,
-    );
+    const graceEnd = new Date(proposedScheduledExit.getTime() + gracePeriodMinutes * 60 * 1000);
 
     const conflictingBooking = await (BookingModel as mongoose.Model<Booking>).findOne({
       _id: { $ne: booking._id },
@@ -288,7 +284,11 @@ export class CustomerExtensionService {
   ): Promise<InitiateExtensionResult> {
     const quote = await this.getExtensionQuote(userId, bookingId, input.additionalMinutes);
     if (!quote.eligible) {
-      throw new AppError(quote.reason || 'Booking is not eligible for extension.', 409, 'EXTENSION_INELIGIBLE');
+      throw new AppError(
+        quote.reason || 'Booking is not eligible for extension.',
+        409,
+        'EXTENSION_INELIGIBLE',
+      );
     }
 
     const booking = await (BookingModel as mongoose.Model<Booking>).findById(bookingId).exec();
@@ -376,7 +376,8 @@ export class CustomerExtensionService {
         newScheduledExitTime: proposedScheduledExitTime.toISOString(),
         additionalMinutes: quote.additionalMinutes,
         additionalCharge: quote.additionalCharge,
-        message: 'Online payment order created. Complete checkout via Razorpay to confirm extension.',
+        message:
+          'Online payment order created. Complete checkout via Razorpay to confirm extension.',
         razorpayOrder: {
           orderId: order.id,
           amount: quote.additionalCharge,
@@ -403,12 +404,17 @@ export class CustomerExtensionService {
             .exec();
 
           if (!freshBooking || freshBooking.bookingStatus !== 'Active') {
-            throw new AppError('Booking is no longer active for extension.', 409, 'BOOKING_STATE_CHANGED');
+            throw new AppError(
+              'Booking is no longer active for extension.',
+              409,
+              'BOOKING_STATE_CHANGED',
+            );
           }
 
           // Conflict re-check inside transaction
           const graceEnd = new Date(
-            proposedScheduledExitTime.getTime() + (freshBooking.gracePeriodMinutes || 15) * 60 * 1000,
+            proposedScheduledExitTime.getTime() +
+              (freshBooking.gracePeriodMinutes || 15) * 60 * 1000,
           );
           const conflict = await (BookingModel as mongoose.Model<Booking>)
             .findOne({
@@ -466,10 +472,13 @@ export class CustomerExtensionService {
           }
           freshBooking.scheduledExitTime = proposedScheduledExitTime;
           freshBooking.gracePeriodEndsAt = new Date(
-            proposedScheduledExitTime.getTime() + (freshBooking.gracePeriodMinutes || 15) * 60 * 1000,
+            proposedScheduledExitTime.getTime() +
+              (freshBooking.gracePeriodMinutes || 15) * 60 * 1000,
           );
-          freshBooking.bookingDurationMinutes = (freshBooking.bookingDurationMinutes || 0) + quote.additionalMinutes;
-          freshBooking.additionalCharges = (freshBooking.additionalCharges || 0) + quote.additionalCharge;
+          freshBooking.bookingDurationMinutes =
+            (freshBooking.bookingDurationMinutes || 0) + quote.additionalMinutes;
+          freshBooking.additionalCharges =
+            (freshBooking.additionalCharges || 0) + quote.additionalCharge;
           freshBooking.totalAmount = (freshBooking.totalAmount || 0) + quote.additionalCharge;
 
           const extRecord = {
@@ -526,29 +535,31 @@ export class CustomerExtensionService {
       }
 
       // 4. Audit Log (background non-blocking)
-      void auditService.log({
-        actionCode: 'CUSTOMER_BOOKING_EXTENDED_CASH_DEFERRED',
-        module: 'Booking Management',
-        actionTitle: 'Customer Extended Booking (Cash at Exit)',
-        description: `Customer extended booking ${booking.bookingReference} by ${quote.additionalMinutes}m to ${proposedScheduledExitTime.toISOString()} with deferred cash payment of ₹${quote.additionalCharge} at exit.`,
-        targetCollection: 'bookings',
-        targetDocumentId: booking._id as mongoose.Types.ObjectId,
-        metadata: {
-          bookingReference: booking.bookingReference,
-          extensionReference,
-          previousScheduledExitTime,
-          newScheduledExitTime: proposedScheduledExitTime,
-          additionalMinutes: quote.additionalMinutes,
-          additionalCharge: quote.additionalCharge,
-          paymentReference,
-        },
-        actionStatus: 'Success',
-        userId: new mongoose.Types.ObjectId(userId),
-        ipAddress: context?.ipAddress,
-        deviceInfo: context?.userAgent,
-      }).catch((err) => {
-        console.warn('[CustomerExtensionService] Audit log warning:', err);
-      });
+      void auditService
+        .log({
+          actionCode: 'CUSTOMER_BOOKING_EXTENDED_CASH_DEFERRED',
+          module: 'Booking Management',
+          actionTitle: 'Customer Extended Booking (Cash at Exit)',
+          description: `Customer extended booking ${booking.bookingReference} by ${quote.additionalMinutes}m to ${proposedScheduledExitTime.toISOString()} with deferred cash payment of ₹${quote.additionalCharge} at exit.`,
+          targetCollection: 'bookings',
+          targetDocumentId: booking._id as mongoose.Types.ObjectId,
+          metadata: {
+            bookingReference: booking.bookingReference,
+            extensionReference,
+            previousScheduledExitTime,
+            newScheduledExitTime: proposedScheduledExitTime,
+            additionalMinutes: quote.additionalMinutes,
+            additionalCharge: quote.additionalCharge,
+            paymentReference,
+          },
+          actionStatus: 'Success',
+          userId: new mongoose.Types.ObjectId(userId),
+          ipAddress: context?.ipAddress,
+          deviceInfo: context?.userAgent,
+        })
+        .catch((err) => {
+          console.warn('[CustomerExtensionService] Audit log warning:', err);
+        });
 
       // 5. Notifications to Customer, Owner, and assigned Security Staff (background non-blocking)
       void this.dispatchExtensionNotifications({
@@ -598,18 +609,30 @@ export class CustomerExtensionService {
     }
 
     if (booking.customerId.toString() !== userId.toString()) {
-      throw new AppError('Forbidden: Unauthorized booking access.', 403, 'FORBIDDEN_BOOKING_ACCESS');
+      throw new AppError(
+        'Forbidden: Unauthorized booking access.',
+        403,
+        'FORBIDDEN_BOOKING_ACCESS',
+      );
     }
 
     const hold = (booking as any).activeExtensionHold;
     if (!hold || !hold.paymentId) {
-      throw new AppError('No active online extension hold found for this booking.', 400, 'NO_ACTIVE_HOLD');
+      throw new AppError(
+        'No active online extension hold found for this booking.',
+        400,
+        'NO_ACTIVE_HOLD',
+      );
     }
 
     if (hold.expiresAt && new Date().getTime() > new Date(hold.expiresAt).getTime()) {
       (booking as any).activeExtensionHold = null;
       await booking.save();
-      throw new AppError('Extension hold has expired. Please re-initiate the extension.', 400, 'HOLD_EXPIRED');
+      throw new AppError(
+        'Extension hold has expired. Please re-initiate the extension.',
+        400,
+        'HOLD_EXPIRED',
+      );
     }
 
     const payment = await (PaymentModel as mongoose.Model<Payment>).findById(hold.paymentId).exec();
@@ -642,7 +665,8 @@ export class CustomerExtensionService {
         eventCode: 'PAYMENT_FAILED',
         eventType: 'Payment Failed',
         eventTitle: 'Online Extension Payment Failed',
-        eventDescription: 'Cryptographic signature verification failed for Razorpay extension payment.',
+        eventDescription:
+          'Cryptographic signature verification failed for Razorpay extension payment.',
         eventSource: 'Payment Gateway',
         eventTime: new Date(),
         metadata: {
@@ -651,7 +675,11 @@ export class CustomerExtensionService {
         },
       });
 
-      throw new AppError('Invalid payment signature. Extension could not be verified.', 400, 'INVALID_SIGNATURE');
+      throw new AppError(
+        'Invalid payment signature. Extension could not be verified.',
+        400,
+        'INVALID_SIGNATURE',
+      );
     }
 
     const lot = await (ParkingLotModel as mongoose.Model<ParkingLot>)
@@ -671,7 +699,11 @@ export class CustomerExtensionService {
           .exec();
 
         if (!freshBooking || freshBooking.bookingStatus !== 'Active') {
-          throw new AppError('Booking is no longer active for extension.', 409, 'BOOKING_STATE_CHANGED');
+          throw new AppError(
+            'Booking is no longer active for extension.',
+            409,
+            'BOOKING_STATE_CHANGED',
+          );
         }
 
         // 1. Mark payment SUCCESSFUL
@@ -691,10 +723,13 @@ export class CustomerExtensionService {
 
         freshBooking.scheduledExitTime = hold.proposedExitTime;
         freshBooking.gracePeriodEndsAt = new Date(
-          new Date(hold.proposedExitTime).getTime() + (freshBooking.gracePeriodMinutes || 15) * 60 * 1000,
+          new Date(hold.proposedExitTime).getTime() +
+            (freshBooking.gracePeriodMinutes || 15) * 60 * 1000,
         );
-        freshBooking.bookingDurationMinutes = (freshBooking.bookingDurationMinutes || 0) + hold.additionalMinutes;
-        freshBooking.additionalCharges = (freshBooking.additionalCharges || 0) + hold.additionalCharge;
+        freshBooking.bookingDurationMinutes =
+          (freshBooking.bookingDurationMinutes || 0) + hold.additionalMinutes;
+        freshBooking.additionalCharges =
+          (freshBooking.additionalCharges || 0) + hold.additionalCharge;
         freshBooking.totalAmount = (freshBooking.totalAmount || 0) + hold.additionalCharge;
 
         const extRecord = {
@@ -750,27 +785,29 @@ export class CustomerExtensionService {
     }
 
     // 4. Audit Log (background non-blocking)
-    void auditService.log({
-      actionCode: 'CUSTOMER_BOOKING_EXTENDED_ONLINE',
-      module: 'Booking Management',
-      actionTitle: 'Customer Extended Booking (Online)',
-      description: `Customer extended booking ${booking.bookingReference} by ${hold.additionalMinutes}m via verified Razorpay payment of ₹${hold.additionalCharge}.`,
-      targetCollection: 'bookings',
-      targetDocumentId: booking._id as mongoose.Types.ObjectId,
-      metadata: {
-        bookingReference: booking.bookingReference,
-        extensionReference: hold.holdReference,
-        additionalMinutes: hold.additionalMinutes,
-        additionalCharge: hold.additionalCharge,
-        razorpayPaymentId: input.razorpay_payment_id,
-      },
-      actionStatus: 'Success',
-      userId: new mongoose.Types.ObjectId(userId),
-      ipAddress: context?.ipAddress,
-      deviceInfo: context?.userAgent,
-    }).catch((err) => {
-      console.warn('[CustomerExtensionService] Audit log warning:', err);
-    });
+    void auditService
+      .log({
+        actionCode: 'CUSTOMER_BOOKING_EXTENDED_ONLINE',
+        module: 'Booking Management',
+        actionTitle: 'Customer Extended Booking (Online)',
+        description: `Customer extended booking ${booking.bookingReference} by ${hold.additionalMinutes}m via verified Razorpay payment of ₹${hold.additionalCharge}.`,
+        targetCollection: 'bookings',
+        targetDocumentId: booking._id as mongoose.Types.ObjectId,
+        metadata: {
+          bookingReference: booking.bookingReference,
+          extensionReference: hold.holdReference,
+          additionalMinutes: hold.additionalMinutes,
+          additionalCharge: hold.additionalCharge,
+          razorpayPaymentId: input.razorpay_payment_id,
+        },
+        actionStatus: 'Success',
+        userId: new mongoose.Types.ObjectId(userId),
+        ipAddress: context?.ipAddress,
+        deviceInfo: context?.userAgent,
+      })
+      .catch((err) => {
+        console.warn('[CustomerExtensionService] Audit log warning:', err);
+      });
 
     // 5. Notifications (background non-blocking)
     void this.dispatchExtensionNotifications({
@@ -804,14 +841,21 @@ export class CustomerExtensionService {
   /**
    * Releases temporary online extension hold on checkout cancellation or dismissal
    */
-  public async cancelOnlineExtension(userId: string, bookingId: string): Promise<{ success: boolean }> {
+  public async cancelOnlineExtension(
+    userId: string,
+    bookingId: string,
+  ): Promise<{ success: boolean }> {
     const booking = await (BookingModel as mongoose.Model<Booking>).findById(bookingId).exec();
     if (!booking) {
       throw new AppError('Booking not found.', 404, 'BOOKING_NOT_FOUND');
     }
 
     if (booking.customerId.toString() !== userId.toString()) {
-      throw new AppError('Forbidden: Unauthorized booking access.', 403, 'FORBIDDEN_BOOKING_ACCESS');
+      throw new AppError(
+        'Forbidden: Unauthorized booking access.',
+        403,
+        'FORBIDDEN_BOOKING_ACCESS',
+      );
     }
 
     const hold = (booking as any).activeExtensionHold;
@@ -852,10 +896,22 @@ export class CustomerExtensionService {
     paymentMethod: 'RAZORPAY' | 'CASH';
     paymentStatus: 'PENDING' | 'SUCCESSFUL';
   }): Promise<void> {
-    const { booking, lot, additionalMinutes, additionalCharge, newExitTime, paymentMethod, paymentStatus } = params;
+    const {
+      booking,
+      lot,
+      additionalMinutes,
+      additionalCharge,
+      newExitTime,
+      paymentMethod,
+      paymentStatus,
+    } = params;
 
-    const formattedTime = new Date(newExitTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-    const paymentLabel = paymentMethod === 'CASH' ? 'Cash at Exit (Pending)' : 'Paid Online (Razorpay)';
+    const formattedTime = new Date(newExitTime).toLocaleTimeString([], {
+      hour: '2-digit',
+      minute: '2-digit',
+    });
+    const paymentLabel =
+      paymentMethod === 'CASH' ? 'Cash at Exit (Pending)' : 'Paid Online (Razorpay)';
 
     // 1. Notify Customer
     try {
@@ -929,7 +985,10 @@ export class CustomerExtensionService {
               notificationReference: `NOTIF-${Date.now()}-${crypto.randomBytes(3).toString('hex').toUpperCase()}`,
               userId: staffId,
               bookingId: booking._id,
-              title: paymentMethod === 'CASH' ? 'Cash Due at Exit: Booking Extended' : 'Active Booking Extended',
+              title:
+                paymentMethod === 'CASH'
+                  ? 'Cash Due at Exit: Booking Extended'
+                  : 'Active Booking Extended',
               message:
                 paymentMethod === 'CASH'
                   ? `Booking ${booking.bookingReference} extended until ${formattedTime}. Collect ₹${additionalCharge} in cash at gate exit.`
@@ -976,35 +1035,40 @@ export class CustomerExtensionService {
       try {
         const [customerDoc, slotDoc, vehicleDoc] = await Promise.all([
           (UserModel as mongoose.Model<User>).findById(booking.customerId).lean().exec(),
-          (ParkingSlotModel as mongoose.Model<ParkingSlot>).findById(booking.currentSlotId).lean().exec(),
+          (ParkingSlotModel as mongoose.Model<ParkingSlot>)
+            .findById(booking.currentSlotId)
+            .lean()
+            .exec(),
           (VehicleModel as mongoose.Model<Vehicle>).findById(booking.vehicleId).lean().exec(),
         ]);
 
         if (customerDoc?.email) {
-          void emailService.sendExtraChargesReceiptEmail({
-            to: customerDoc.email,
-            customerName: customerDoc.fullName || 'Valued Customer',
-            receiptNumber: params.extensionReference,
-            bookingReference: booking.bookingReference,
-            parkingName: lot?.parkingName || 'ParkEase Facility',
-            parkingAddress: lot?.address,
-            slotNumber: slotDoc?.slotNumber || 'Assigned Bay',
-            vehicleNumber: vehicleDoc?.vehicleNumber || '',
-            vehicleType: vehicleDoc?.vehicleType,
-            settlementDate: new Date(),
-            paymentMethod,
-            chargeTitle: 'Booking Extension Payment Receipt',
-            breakdown: {
-              extensionMinutes: additionalMinutes,
-              extensionAmount: additionalCharge,
-              totalAmountPaid: additionalCharge,
-            },
-            newScheduledExitTime: newExitTime,
-            bookingId: booking._id.toString(),
-            parkingLotId: (lot?._id || booking.parkingLotId).toString(),
-          }).catch((err) => {
-            console.warn('[CustomerExtensionService] Receipt email warning:', err);
-          });
+          void emailService
+            .sendExtraChargesReceiptEmail({
+              to: customerDoc.email,
+              customerName: customerDoc.fullName || 'Valued Customer',
+              receiptNumber: params.extensionReference,
+              bookingReference: booking.bookingReference,
+              parkingName: lot?.parkingName || 'ParkEase Facility',
+              parkingAddress: lot?.address,
+              slotNumber: slotDoc?.slotNumber || 'Assigned Bay',
+              vehicleNumber: vehicleDoc?.vehicleNumber || '',
+              vehicleType: vehicleDoc?.vehicleType,
+              settlementDate: new Date(),
+              paymentMethod,
+              chargeTitle: 'Booking Extension Payment Receipt',
+              breakdown: {
+                extensionMinutes: additionalMinutes,
+                extensionAmount: additionalCharge,
+                totalAmountPaid: additionalCharge,
+              },
+              newScheduledExitTime: newExitTime,
+              bookingId: booking._id.toString(),
+              parkingLotId: (lot?._id || booking.parkingLotId).toString(),
+            })
+            .catch((err) => {
+              console.warn('[CustomerExtensionService] Receipt email warning:', err);
+            });
         }
       } catch (err) {
         console.warn('[CustomerExtensionService] Customer lookup warning:', err);

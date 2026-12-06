@@ -14,10 +14,7 @@ import {
   ShieldCheck,
   XCircle,
 } from 'lucide-react';
-import {
-  getPublicRegistrationStatus,
-  type PublicRegistrationStatusData,
-} from '@/api/admin.api';
+import { getPublicRegistrationStatus, type PublicRegistrationStatusData } from '@/api/admin.api';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -52,12 +49,17 @@ export const OwnerRegistrationStatusPage: React.FC = () => {
         setNotFound(true);
       }
     } catch (err: unknown) {
-      const apiErr = err as { response?: { status?: number; data?: { message?: string } }; message?: string };
+      const apiErr = err as {
+        response?: { status?: number; data?: { message?: string } };
+        message?: string;
+      };
       if (apiErr.response?.status === 404) {
         setNotFound(true);
       } else {
         setErrorMessage(
-          apiErr.response?.data?.message || apiErr.message || 'Unable to fetch status. Please try again.',
+          apiErr.response?.data?.message ||
+            apiErr.message ||
+            'Unable to fetch status. Please try again.',
         );
       }
     } finally {
@@ -76,7 +78,8 @@ export const OwnerRegistrationStatusPage: React.FC = () => {
           Check Registration Status
         </h1>
         <p className="text-sm text-muted-foreground leading-relaxed">
-          Track the live review progress of your parking owner onboarding application directly from the authoritative database.
+          Track the live review progress of your parking owner onboarding application directly from
+          the authoritative database.
         </p>
       </div>
 
@@ -85,7 +88,9 @@ export const OwnerRegistrationStatusPage: React.FC = () => {
         <CardContent className="pt-6">
           <form onSubmit={handleSearch} className="space-y-4">
             <div className="space-y-2">
-              <Label htmlFor="app-lookup">Application Reference ID or Registered Mobile Number</Label>
+              <Label htmlFor="app-lookup">
+                Application Reference ID or Registered Mobile Number
+              </Label>
               <div className="flex flex-col sm:flex-row gap-3">
                 <div className="relative flex-1">
                   <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
@@ -109,7 +114,8 @@ export const OwnerRegistrationStatusPage: React.FC = () => {
                 </Button>
               </div>
               <p className="text-[11px] text-muted-foreground">
-                Enter your application reference code (APP-...) or the 10-digit mobile number submitted during registration.
+                Enter your application reference code (APP-...) or the 10-digit mobile number
+                submitted during registration.
               </p>
             </div>
           </form>
@@ -142,8 +148,9 @@ export const OwnerRegistrationStatusPage: React.FC = () => {
           <div className="space-y-1">
             <h2 className="text-lg font-semibold text-foreground">No Application Found</h2>
             <p className="text-xs text-muted-foreground max-w-md mx-auto">
-              We could not find an owner application matching &ldquo;<span className="font-mono text-foreground">{searchedId}</span>&rdquo;.
-              Please verify your reference number or mobile number and try again.
+              We could not find an owner application matching &ldquo;
+              <span className="font-mono text-foreground">{searchedId}</span>&rdquo;. Please verify
+              your reference number or mobile number and try again.
             </p>
           </div>
           <div className="pt-2 flex flex-col sm:flex-row items-center justify-center gap-3">
@@ -170,7 +177,8 @@ export const OwnerRegistrationStatusPage: React.FC = () => {
                 <span className="text-sm font-bold text-foreground">{result.businessName}</span>
               </div>
               <p className="text-xs text-muted-foreground">
-                {result.businessType} in {result.city}, {result.state} • Capacity: {result.parkingCapacity} slots
+                {result.businessType} in {result.city}, {result.state} • Capacity:{' '}
+                {result.parkingCapacity} slots
               </p>
             </div>
 
@@ -233,7 +241,8 @@ export const OwnerRegistrationStatusPage: React.FC = () => {
                   'Your registration has been fully approved by the platform administrator. Your account now has the Parking Owner role. Please log in to access your dashboard.'}
                 {result.applicationStatus === 'Rejected' &&
                   'Your registration application could not be approved at this time. Please see the review notes below or contact platform support.'}
-                {(result.applicationStatus === 'Pending Review' || result.applicationStatus === 'Submitted') &&
+                {(result.applicationStatus === 'Pending Review' ||
+                  result.applicationStatus === 'Submitted') &&
                   'Your business registration details and submitted proof documents are actively under review by platform administrators. You will be notified via email upon completion.'}
               </p>
             </div>
@@ -242,7 +251,9 @@ export const OwnerRegistrationStatusPage: React.FC = () => {
             {result.applicationStatus === 'Rejected' && result.rejectionReason && (
               <div className="p-4 rounded-xl border border-destructive/30 bg-destructive/5 space-y-1.5">
                 <span className="text-xs font-semibold text-destructive">Rejection Reason:</span>
-                <p className="text-xs text-destructive/90 leading-relaxed">{result.rejectionReason}</p>
+                <p className="text-xs text-destructive/90 leading-relaxed">
+                  {result.rejectionReason}
+                </p>
               </div>
             )}
 
@@ -259,7 +270,9 @@ export const OwnerRegistrationStatusPage: React.FC = () => {
               <div className="p-3.5 rounded-lg border border-border/60 bg-muted/10 space-y-1">
                 <span className="text-muted-foreground text-[11px]">Submitted Date</span>
                 <p className="font-semibold text-foreground">
-                  {result.submittedAt ? new Date(result.submittedAt).toLocaleDateString('en-IN') : 'Pending'}
+                  {result.submittedAt
+                    ? new Date(result.submittedAt).toLocaleDateString('en-IN')
+                    : 'Pending'}
                 </p>
               </div>
 
@@ -272,9 +285,7 @@ export const OwnerRegistrationStatusPage: React.FC = () => {
 
               <div className="p-3.5 rounded-lg border border-border/60 bg-muted/10 space-y-1">
                 <span className="text-muted-foreground text-[11px]">Registration Fee</span>
-                <p className="font-semibold text-foreground">
-                  ₹{result.registrationFeeAmount}
-                </p>
+                <p className="font-semibold text-foreground">₹{result.registrationFeeAmount}</p>
               </div>
 
               <div className="p-3.5 rounded-lg border border-border/60 bg-muted/10 space-y-1">
@@ -298,7 +309,10 @@ export const OwnerRegistrationStatusPage: React.FC = () => {
                 <div className="flex items-center justify-between p-3 rounded-lg border border-border/60 bg-muted/10">
                   <span className="text-muted-foreground">Government ID Proof</span>
                   {result.hasIdentityProof ? (
-                    <Badge variant="outline" className="text-[10px] text-emerald-600 border-emerald-500/30">
+                    <Badge
+                      variant="outline"
+                      className="text-[10px] text-emerald-600 border-emerald-500/30"
+                    >
                       Uploaded
                     </Badge>
                   ) : (
@@ -311,7 +325,10 @@ export const OwnerRegistrationStatusPage: React.FC = () => {
                 <div className="flex items-center justify-between p-3 rounded-lg border border-border/60 bg-muted/10">
                   <span className="text-muted-foreground">Business License</span>
                   {result.hasBusinessLicense ? (
-                    <Badge variant="outline" className="text-[10px] text-emerald-600 border-emerald-500/30">
+                    <Badge
+                      variant="outline"
+                      className="text-[10px] text-emerald-600 border-emerald-500/30"
+                    >
                       Uploaded
                     </Badge>
                   ) : (
@@ -324,7 +341,10 @@ export const OwnerRegistrationStatusPage: React.FC = () => {
                 <div className="flex items-center justify-between p-3 rounded-lg border border-border/60 bg-muted/10">
                   <span className="text-muted-foreground">Property Proof</span>
                   {result.hasPropertyProof ? (
-                    <Badge variant="outline" className="text-[10px] text-emerald-600 border-emerald-500/30">
+                    <Badge
+                      variant="outline"
+                      className="text-[10px] text-emerald-600 border-emerald-500/30"
+                    >
                       Uploaded
                     </Badge>
                   ) : (

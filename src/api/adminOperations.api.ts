@@ -15,7 +15,8 @@ export interface AdminBookingItem {
   _id: string;
   bookingReference: string;
   bookingType: 'ONLINE' | 'WALK_IN';
-  bookingStatus: 'Pending Payment' | 'Confirmed' | 'Active' | 'Completed' | 'Cancelled' | 'No Show' | 'Overstay';
+  bookingStatus:
+    'Pending Payment' | 'Confirmed' | 'Active' | 'Completed' | 'Cancelled' | 'No Show' | 'Overstay';
   vehicleNumber: string;
   vehicleType: string;
   vehicleId?: {
@@ -341,7 +342,9 @@ export interface AdminLiveVehicleDetailData {
 export const adminOperationsApi = {
   // Booking Management
   getBookingOverview: async (): Promise<AdminBookingOverview> => {
-    const res = await apiClient.get<{ success: boolean; data: AdminBookingOverview }>('/admin/bookings/overview');
+    const res = await apiClient.get<{ success: boolean; data: AdminBookingOverview }>(
+      '/admin/bookings/overview',
+    );
     return res.data.data;
   },
 
@@ -361,11 +364,16 @@ export const adminOperationsApi = {
   },
 
   getBookingById: async (bookingId: string): Promise<AdminBookingDetailData> => {
-    const res = await apiClient.get<{ success: boolean; data: AdminBookingDetailData }>(`/admin/bookings/${bookingId}`);
+    const res = await apiClient.get<{ success: boolean; data: AdminBookingDetailData }>(
+      `/admin/bookings/${bookingId}`,
+    );
     return res.data.data;
   },
 
-  cancelBooking: async (bookingId: string, payload: { reason: string }): Promise<{
+  cancelBooking: async (
+    bookingId: string,
+    payload: { reason: string },
+  ): Promise<{
     message: string;
     booking: any;
     refundAmount: number;
@@ -393,7 +401,9 @@ export const adminOperationsApi = {
 
   // Live Vehicle Locator
   getLiveVehiclesOverview: async (): Promise<AdminLiveVehicleOverview> => {
-    const res = await apiClient.get<{ success: boolean; data: AdminLiveVehicleOverview }>('/admin/live-vehicles/overview');
+    const res = await apiClient.get<{ success: boolean; data: AdminLiveVehicleOverview }>(
+      '/admin/live-vehicles/overview',
+    );
     return res.data.data;
   },
 

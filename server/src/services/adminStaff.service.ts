@@ -113,11 +113,14 @@ export interface AdminStaffDetailResult {
       businessName?: string | undefined;
     };
     assignedAt: Date;
-    assignedBy?: {
-      _id: string;
-      fullName: string;
-      email: string;
-    } | null | undefined;
+    assignedBy?:
+      | {
+          _id: string;
+          fullName: string;
+          email: string;
+        }
+      | null
+      | undefined;
     assignmentReason?: string | null | undefined;
     assignmentStatus: string;
   } | null;
@@ -252,7 +255,11 @@ export class AdminStaffService {
     }
 
     // Filter by owner
-    if (query.ownerId && query.ownerId !== 'All' && mongoose.Types.ObjectId.isValid(query.ownerId)) {
+    if (
+      query.ownerId &&
+      query.ownerId !== 'All' &&
+      mongoose.Types.ObjectId.isValid(query.ownerId)
+    ) {
       const ownerStaffIds = await (SecurityStaffAssignmentModel as any)
         .find({
           ownerId: new mongoose.Types.ObjectId(query.ownerId),
@@ -334,12 +341,7 @@ export class AdminStaffService {
 
     const [total, staffUsers] = await Promise.all([
       (UserModel as any).countDocuments(baseFilter),
-      (UserModel as any)
-        .find(baseFilter)
-        .sort(sortOptions)
-        .skip(skip)
-        .limit(limit)
-        .lean(),
+      (UserModel as any).find(baseFilter).sort(sortOptions).skip(skip).limit(limit).lean(),
     ]);
 
     const staffIds = staffUsers.map((u: any) => u._id);
@@ -485,9 +487,7 @@ export class AdminStaffService {
   /**
    * 4. Helper to list parking lots (optionally scoped to an owner)
    */
-  public async getParkingLotOptions(
-    ownerId?: string,
-  ): Promise<
+  public async getParkingLotOptions(ownerId?: string): Promise<
     Array<{
       _id: string;
       parkingName: string;
@@ -563,7 +563,8 @@ export class AdminStaffService {
       }
     }
 
-    const activeAssignment = rawAssignments.find((a: any) => a.assignmentStatus === 'Active') || null;
+    const activeAssignment =
+      rawAssignments.find((a: any) => a.assignmentStatus === 'Active') || null;
 
     let currentAssignment = null;
     if (activeAssignment && activeAssignment.parkingLotId && activeAssignment.ownerId) {
@@ -666,8 +667,7 @@ export class AdminStaffService {
       staff: {
         _id: staffUser._id.toString(),
         employeeId:
-          staffUser.employeeId ||
-          `SEC-${staffUser._id.toString().slice(-6).toUpperCase()}`,
+          staffUser.employeeId || `SEC-${staffUser._id.toString().slice(-6).toUpperCase()}`,
         fullName: staffUser.fullName,
         email: staffUser.email,
         mobileNumber: staffUser.mobileNumber,
@@ -824,7 +824,8 @@ export class AdminStaffService {
         assignmentStatus: 'Active',
         assignedAt: new Date(),
         assignedBy: new mongoose.Types.ObjectId(adminUserId),
-        assignmentReason: input.assignmentReason?.trim() || 'Initial staff assignment by Administrator',
+        assignmentReason:
+          input.assignmentReason?.trim() || 'Initial staff assignment by Administrator',
         employeeId,
       });
     }
@@ -972,7 +973,11 @@ export class AdminStaffService {
         _id: { $ne: staffUser._id },
       });
       if (existingMobile) {
-        throw new AppError('Another user is already registered with this mobile number.', 409, 'E008');
+        throw new AppError(
+          'Another user is already registered with this mobile number.',
+          409,
+          'E008',
+        );
       }
       staffUser.mobileNumber = mobile;
     }
@@ -1027,7 +1032,11 @@ export class AdminStaffService {
 
     const cleanReason = (reason || '').trim();
     if (cleanReason.length < 5) {
-      throw new AppError('Suspension reason is required and must be at least 5 characters.', 400, 'E001');
+      throw new AppError(
+        'Suspension reason is required and must be at least 5 characters.',
+        400,
+        'E001',
+      );
     }
 
     const securityRole = await this.getSecurityRole();
@@ -1183,7 +1192,8 @@ export class AdminStaffService {
         notificationType: 'Account',
         eventType: 'Staff Activated',
         title: 'Account Reactivated',
-        message: 'Your Security Staff account has been reactivated. You may now log in to the gate terminal.',
+        message:
+          'Your Security Staff account has been reactivated. You may now log in to the gate terminal.',
         priority: 'High',
         deliveryChannel: 'In-App',
         deliveryStatus: 'Delivered',

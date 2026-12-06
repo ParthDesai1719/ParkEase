@@ -381,17 +381,27 @@ export const OwnerBookingsPage: React.FC = () => {
       case 'Confirmed':
         return <Badge className="bg-blue-500/10 text-blue-500 border-blue-500/20">Confirmed</Badge>;
       case 'Active':
-        return <Badge className="bg-emerald-500/10 text-emerald-500 border-emerald-500/20">Active</Badge>;
+        return (
+          <Badge className="bg-emerald-500/10 text-emerald-500 border-emerald-500/20">Active</Badge>
+        );
       case 'Completed':
         return <Badge className="bg-gray-500/10 text-gray-400 border-gray-500/20">Completed</Badge>;
       case 'Cancelled':
         return <Badge className="bg-rose-500/10 text-rose-500 border-rose-500/20">Cancelled</Badge>;
       case 'No Show':
-        return <Badge className="bg-amber-500/10 text-amber-500 border-amber-500/20">No Show</Badge>;
+        return (
+          <Badge className="bg-amber-500/10 text-amber-500 border-amber-500/20">No Show</Badge>
+        );
       case 'Overstay':
-        return <Badge className="bg-purple-500/10 text-purple-500 border-purple-500/20">Overstay</Badge>;
+        return (
+          <Badge className="bg-purple-500/10 text-purple-500 border-purple-500/20">Overstay</Badge>
+        );
       case 'Pending Payment':
-        return <Badge className="bg-amber-500/10 text-amber-400 border-amber-500/20">Pending Payment</Badge>;
+        return (
+          <Badge className="bg-amber-500/10 text-amber-400 border-amber-500/20">
+            Pending Payment
+          </Badge>
+        );
       default:
         return <Badge variant="outline">{status}</Badge>;
     }
@@ -401,17 +411,39 @@ export const OwnerBookingsPage: React.FC = () => {
     if (!status) return <span className="text-muted-foreground text-xs">—</span>;
     switch (status) {
       case 'SUCCESSFUL':
-        return <Badge className="bg-emerald-500/10 text-emerald-500 border-emerald-500/20 text-xs">Paid</Badge>;
+        return (
+          <Badge className="bg-emerald-500/10 text-emerald-500 border-emerald-500/20 text-xs">
+            Paid
+          </Badge>
+        );
       case 'REFUNDED':
-        return <Badge className="bg-blue-500/10 text-blue-400 border-blue-500/20 text-xs">Refunded</Badge>;
+        return (
+          <Badge className="bg-blue-500/10 text-blue-400 border-blue-500/20 text-xs">
+            Refunded
+          </Badge>
+        );
       case 'CASH_REVERSAL_PENDING':
-        return <Badge className="bg-amber-500/10 text-amber-500 border-amber-500/20 text-xs">Cash Reversal</Badge>;
+        return (
+          <Badge className="bg-amber-500/10 text-amber-500 border-amber-500/20 text-xs">
+            Cash Reversal
+          </Badge>
+        );
       case 'PENDING':
-        return <Badge className="bg-amber-500/10 text-amber-400 border-amber-500/20 text-xs">Pending</Badge>;
+        return (
+          <Badge className="bg-amber-500/10 text-amber-400 border-amber-500/20 text-xs">
+            Pending
+          </Badge>
+        );
       case 'FAILED':
-        return <Badge className="bg-rose-500/10 text-rose-500 border-rose-500/20 text-xs">Failed</Badge>;
+        return (
+          <Badge className="bg-rose-500/10 text-rose-500 border-rose-500/20 text-xs">Failed</Badge>
+        );
       default:
-        return <Badge variant="outline" className="text-xs">{status}</Badge>;
+        return (
+          <Badge variant="outline" className="text-xs">
+            {status}
+          </Badge>
+        );
     }
   };
 
@@ -523,7 +555,9 @@ export const OwnerBookingsPage: React.FC = () => {
             <div className="text-2xl font-bold text-amber-500 mt-2">
               ₹{summary.totalRevenue.toLocaleString()}
             </div>
-            <p className="text-[11px] text-muted-foreground mt-1">Net (incl. non-refundable no-shows)</p>
+            <p className="text-[11px] text-muted-foreground mt-1">
+              Net (incl. non-refundable no-shows)
+            </p>
           </CardContent>
         </Card>
       </div>
@@ -557,8 +591,10 @@ export const OwnerBookingsPage: React.FC = () => {
             >
               <span>{tab.label}</span>
               <span
-                className={`text-[10px] px-1.5 py-0.5 rounded-full ${
-                  isActive ? 'bg-primary-foreground/20 text-primary-foreground' : 'bg-background text-muted-foreground'
+                className={`text-[10px] px-1.5 py-0.5 rounded-full font-bold backdrop-blur-md border shadow-[inset_0_1px_0_rgba(255,255,255,0.45)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.14)] ${
+                  isActive
+                    ? 'bg-white/25 text-white border-white/35'
+                    : 'bg-white/45 dark:bg-white/[0.08] text-foreground/85 border-white/45 dark:border-white/15'
                 }`}
               >
                 {count}
@@ -691,15 +727,14 @@ export const OwnerBookingsPage: React.FC = () => {
               ) : (
                 bookings.map((booking) => {
                   const canCancel =
-                    booking.bookingStatus !== 'Cancelled' &&
-                    booking.bookingStatus !== 'Completed';
+                    booking.bookingStatus !== 'Cancelled' && booking.bookingStatus !== 'Completed';
                   const canExtend =
                     booking.bookingStatus === 'Confirmed' || booking.bookingStatus === 'Active';
                   const canReceipt =
                     Boolean(
                       booking.payment &&
-                        (booking.payment.paymentStatus === 'SUCCESSFUL' ||
-                          booking.payment.paymentStatus === 'REFUNDED'),
+                      (booking.payment.paymentStatus === 'SUCCESSFUL' ||
+                        booking.payment.paymentStatus === 'REFUNDED'),
                     ) ||
                     booking.bookingStatus === 'Completed' ||
                     booking.bookingStatus === 'Active' ||
@@ -750,7 +785,10 @@ export const OwnerBookingsPage: React.FC = () => {
                           {booking.parkingLot?.parkingName || 'Facility'}
                         </div>
                         <div className="text-[11px] text-muted-foreground">
-                          Slot: <span className="font-mono font-semibold text-foreground">{booking.slot?.slotNumber || '—'}</span>
+                          Slot:{' '}
+                          <span className="font-mono font-semibold text-foreground">
+                            {booking.slot?.slotNumber || '—'}
+                          </span>
                           {booking.floor?.floorName ? ` (${booking.floor.floorName})` : ''}
                         </div>
                       </td>
@@ -791,8 +829,15 @@ export const OwnerBookingsPage: React.FC = () => {
 
                       {/* Scheduled Exit */}
                       <td className="px-4 py-3.5 text-muted-foreground text-xs whitespace-nowrap">
-                        <div>{new Date(booking.scheduledExitTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</div>
-                        <div className="text-[10px]">{new Date(booking.scheduledExitTime).toLocaleDateString()}</div>
+                        <div>
+                          {new Date(booking.scheduledExitTime).toLocaleTimeString([], {
+                            hour: '2-digit',
+                            minute: '2-digit',
+                          })}
+                        </div>
+                        <div className="text-[10px]">
+                          {new Date(booking.scheduledExitTime).toLocaleDateString()}
+                        </div>
                       </td>
 
                       {/* Amount */}
@@ -956,9 +1001,9 @@ export const OwnerBookingsPage: React.FC = () => {
             <div className="p-3 bg-rose-500/10 border border-rose-500/20 rounded-lg text-xs text-rose-400 space-y-1">
               <p className="font-semibold">Important Operational Notice:</p>
               <p>
-                Owner cancellation is logged and audited. A mandatory reason is required.
-                Eligible paid online bookings will have a refund initiated; walk-in cash payments
-                will enter cash reversal status.
+                Owner cancellation is logged and audited. A mandatory reason is required. Eligible
+                paid online bookings will have a refund initiated; walk-in cash payments will enter
+                cash reversal status.
               </p>
             </div>
 
@@ -1004,11 +1049,7 @@ export const OwnerBookingsPage: React.FC = () => {
             >
               Back
             </Button>
-            <Button
-              variant="destructive"
-              onClick={handleConfirmCancel}
-              disabled={isCancelling}
-            >
+            <Button variant="destructive" onClick={handleConfirmCancel} disabled={isCancelling}>
               {isCancelling ? 'Cancelling...' : 'Confirm Cancellation'}
             </Button>
           </DialogFooter>
@@ -1091,10 +1132,7 @@ export const OwnerBookingsPage: React.FC = () => {
             >
               Cancel
             </Button>
-            <Button
-              onClick={handleConfirmExtend}
-              disabled={isExtending || !extensionPreview}
-            >
+            <Button onClick={handleConfirmExtend} disabled={isExtending || !extensionPreview}>
               {isExtending ? 'Extending...' : 'Confirm Extension'}
             </Button>
           </DialogFooter>

@@ -89,30 +89,27 @@ export const SecurityDashboardPage: React.FC = () => {
   }, [fetchFacilities]);
 
   // 2. Fetch Dashboard Statistics for Selected Facility
-  const fetchStats = useCallback(
-    async (lotId: string, isManual = false) => {
-      if (!lotId) {
-        setStats(null);
-        setIsLoadingStats(false);
-        return;
-      }
+  const fetchStats = useCallback(async (lotId: string, isManual = false) => {
+    if (!lotId) {
+      setStats(null);
+      setIsLoadingStats(false);
+      return;
+    }
 
-      try {
-        if (isManual) setIsRefreshing(true);
-        else setIsLoadingStats(true);
+    try {
+      if (isManual) setIsRefreshing(true);
+      else setIsLoadingStats(true);
 
-        const data = await securityApi.getDashboardStats(lotId);
-        setStats(data);
-      } catch (err: unknown) {
-        const msg = err instanceof Error ? err.message : 'Failed to load dashboard statistics.';
-        toast.error(msg);
-      } finally {
-        setIsLoadingStats(false);
-        setIsRefreshing(false);
-      }
-    },
-    [],
-  );
+      const data = await securityApi.getDashboardStats(lotId);
+      setStats(data);
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Failed to load dashboard statistics.';
+      toast.error(msg);
+    } finally {
+      setIsLoadingStats(false);
+      setIsRefreshing(false);
+    }
+  }, []);
 
   useEffect(() => {
     if (selectedLotId) {
@@ -127,11 +124,14 @@ export const SecurityDashboardPage: React.FC = () => {
   };
 
   // 4. Real-time dynamic sync without ghost reload
-  useLiveSync(() => {
-    if (selectedLotId) {
-      void fetchStats(selectedLotId, true);
-    }
-  }, { enabled: Boolean(selectedLotId) });
+  useLiveSync(
+    () => {
+      if (selectedLotId) {
+        void fetchStats(selectedLotId, true);
+      }
+    },
+    { enabled: Boolean(selectedLotId) },
+  );
 
   const activeFacility = facilities.find((f) => f.parkingLotId === selectedLotId);
 
@@ -144,7 +144,11 @@ export const SecurityDashboardPage: React.FC = () => {
         </span>
       );
     }
-    if (eventCode.includes('EXIT') || eventCode.includes('CHECK_OUT') || eventCode.includes('COMPLETED')) {
+    if (
+      eventCode.includes('EXIT') ||
+      eventCode.includes('CHECK_OUT') ||
+      eventCode.includes('COMPLETED')
+    ) {
       return (
         <span className="p-1.5 rounded-lg bg-blue-500/10 text-blue-500 border border-blue-500/20">
           <LogOut className="w-4 h-4" />
@@ -178,12 +182,18 @@ export const SecurityDashboardPage: React.FC = () => {
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-border/60 pb-6">
         <div>
           <div className="flex items-center gap-2 mb-1.5">
-            <Badge variant="outline" className="border-primary/30 text-primary bg-primary/5 text-xs font-semibold">
+            <Badge
+              variant="outline"
+              className="border-primary/30 text-primary bg-primary/5 text-xs font-semibold"
+            >
               <ShieldCheck className="w-3 h-3 mr-1 inline" />
               Gate Operations Console
             </Badge>
             {activeFacility && (
-              <Badge variant="outline" className="border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 text-xs font-semibold">
+              <Badge
+                variant="outline"
+                className="border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 text-xs font-semibold"
+              >
                 Active Duty
               </Badge>
             )}
@@ -222,7 +232,10 @@ export const SecurityDashboardPage: React.FC = () => {
 
           {/* Primary Quick Action: Scan QR */}
           <Link to="/security/scan">
-            <Button size="sm" className="h-10 px-4 bg-primary text-primary-foreground hover:bg-primary/90 shadow-sm font-semibold flex items-center gap-2">
+            <Button
+              size="sm"
+              className="h-10 px-4 bg-primary text-primary-foreground hover:bg-primary/90 shadow-sm font-semibold flex items-center gap-2"
+            >
               <QrCode className="w-4 h-4" />
               <span>Scan QR Pass</span>
             </Button>
@@ -239,7 +252,9 @@ export const SecurityDashboardPage: React.FC = () => {
           <div className="space-y-1">
             <h3 className="text-base font-bold text-foreground">No Active Facility Assignments</h3>
             <p className="text-xs text-muted-foreground max-w-md mx-auto leading-relaxed">
-              Your security staff account currently has no active parking lot assignments. Please contact your parking facility owner or platform administrator to assign you to an active gate post.
+              Your security staff account currently has no active parking lot assignments. Please
+              contact your parking facility owner or platform administrator to assign you to an
+              active gate post.
             </p>
           </div>
           <Link to="/security/profile">
@@ -257,14 +272,20 @@ export const SecurityDashboardPage: React.FC = () => {
           <Card className="bg-card/50 backdrop-blur border-border/60 hover:border-border transition-all shadow-sm">
             <CardContent className="p-3.5 space-y-2">
               <div className="flex items-center justify-between text-muted-foreground">
-                <span className="text-[11px] font-medium uppercase tracking-wider">Inside Bays</span>
+                <span className="text-[11px] font-medium uppercase tracking-wider">
+                  Inside Bays
+                </span>
                 <div className="w-7 h-7 rounded-lg bg-primary/10 text-primary flex items-center justify-center">
                   <Car className="w-4 h-4" />
                 </div>
               </div>
               <div>
                 <div className="text-2xl font-bold tracking-tight text-foreground">
-                  {isLoadingStats ? <Skeleton className="w-10 h-7" /> : stats?.metrics.vehiclesCurrentlyInside ?? 0}
+                  {isLoadingStats ? (
+                    <Skeleton className="w-10 h-7" />
+                  ) : (
+                    (stats?.metrics.vehiclesCurrentlyInside ?? 0)
+                  )}
                 </div>
                 <p className="text-[10px] text-muted-foreground mt-0.5">Active inside bays</p>
               </div>
@@ -275,14 +296,20 @@ export const SecurityDashboardPage: React.FC = () => {
           <Card className="bg-card/50 backdrop-blur border-border/60 hover:border-border transition-all shadow-sm">
             <CardContent className="p-3.5 space-y-2">
               <div className="flex items-center justify-between text-muted-foreground">
-                <span className="text-[11px] font-medium uppercase tracking-wider">Entries Today</span>
+                <span className="text-[11px] font-medium uppercase tracking-wider">
+                  Entries Today
+                </span>
                 <div className="w-7 h-7 rounded-lg bg-emerald-500/10 text-emerald-500 flex items-center justify-center">
                   <LogIn className="w-4 h-4" />
                 </div>
               </div>
               <div>
                 <div className="text-2xl font-bold tracking-tight text-emerald-500">
-                  {isLoadingStats ? <Skeleton className="w-10 h-7" /> : stats?.metrics.entriesToday ?? 0}
+                  {isLoadingStats ? (
+                    <Skeleton className="w-10 h-7" />
+                  ) : (
+                    (stats?.metrics.entriesToday ?? 0)
+                  )}
                 </div>
                 <p className="text-[10px] text-muted-foreground mt-0.5">Gate check-ins</p>
               </div>
@@ -293,14 +320,20 @@ export const SecurityDashboardPage: React.FC = () => {
           <Card className="bg-card/50 backdrop-blur border-border/60 hover:border-border transition-all shadow-sm">
             <CardContent className="p-3.5 space-y-2">
               <div className="flex items-center justify-between text-muted-foreground">
-                <span className="text-[11px] font-medium uppercase tracking-wider">Exits Today</span>
+                <span className="text-[11px] font-medium uppercase tracking-wider">
+                  Exits Today
+                </span>
                 <div className="w-7 h-7 rounded-lg bg-blue-500/10 text-blue-500 flex items-center justify-center">
                   <LogOut className="w-4 h-4" />
                 </div>
               </div>
               <div>
                 <div className="text-2xl font-bold tracking-tight text-blue-500">
-                  {isLoadingStats ? <Skeleton className="w-10 h-7" /> : stats?.metrics.exitsToday ?? 0}
+                  {isLoadingStats ? (
+                    <Skeleton className="w-10 h-7" />
+                  ) : (
+                    (stats?.metrics.exitsToday ?? 0)
+                  )}
                 </div>
                 <p className="text-[10px] text-muted-foreground mt-0.5">Gate check-outs</p>
               </div>
@@ -318,7 +351,11 @@ export const SecurityDashboardPage: React.FC = () => {
               </div>
               <div>
                 <div className="text-2xl font-bold tracking-tight text-emerald-500">
-                  {isLoadingStats ? <Skeleton className="w-10 h-7" /> : stats?.metrics.availableSlots ?? 0}
+                  {isLoadingStats ? (
+                    <Skeleton className="w-10 h-7" />
+                  ) : (
+                    (stats?.metrics.availableSlots ?? 0)
+                  )}
                 </div>
                 <p className="text-[10px] text-muted-foreground mt-0.5">Ready for parking</p>
               </div>
@@ -336,7 +373,11 @@ export const SecurityDashboardPage: React.FC = () => {
               </div>
               <div>
                 <div className="text-2xl font-bold tracking-tight text-amber-500">
-                  {isLoadingStats ? <Skeleton className="w-10 h-7" /> : stats?.metrics.occupiedSlots ?? 0}
+                  {isLoadingStats ? (
+                    <Skeleton className="w-10 h-7" />
+                  ) : (
+                    (stats?.metrics.occupiedSlots ?? 0)
+                  )}
                 </div>
                 <p className="text-[10px] text-muted-foreground mt-0.5">Assigned bays</p>
               </div>
@@ -354,7 +395,11 @@ export const SecurityDashboardPage: React.FC = () => {
               </div>
               <div>
                 <div className="text-2xl font-bold tracking-tight text-purple-500">
-                  {isLoadingStats ? <Skeleton className="w-10 h-7" /> : stats?.metrics.walkinBookingsToday ?? 0}
+                  {isLoadingStats ? (
+                    <Skeleton className="w-10 h-7" />
+                  ) : (
+                    (stats?.metrics.walkinBookingsToday ?? 0)
+                  )}
                 </div>
                 <p className="text-[10px] text-muted-foreground mt-0.5">Cash passes today</p>
               </div>
@@ -377,7 +422,11 @@ export const SecurityDashboardPage: React.FC = () => {
               </div>
               <div>
                 <div className="text-2xl font-bold tracking-tight text-rose-500">
-                  {isLoadingStats ? <Skeleton className="w-10 h-7" /> : stats?.metrics.currentOverstays ?? 0}
+                  {isLoadingStats ? (
+                    <Skeleton className="w-10 h-7" />
+                  ) : (
+                    (stats?.metrics.currentOverstays ?? 0)
+                  )}
                 </div>
                 <p className="text-[10px] text-rose-400 mt-0.5">
                   {stats?.metrics.currentOverstays ? 'Overdue sessions' : 'Zero overstays'}
@@ -398,7 +447,10 @@ export const SecurityDashboardPage: React.FC = () => {
                 <Activity className="w-5 h-5 text-primary" />
                 <h2 className="text-lg font-bold text-foreground">Live Gate Telemetry Feed</h2>
               </div>
-              <Badge variant="outline" className="text-[10px] font-mono border-border text-muted-foreground">
+              <Badge
+                variant="outline"
+                className="text-[10px] font-mono border-border text-muted-foreground"
+              >
                 Real-Time Socket Sync
               </Badge>
             </div>
@@ -423,31 +475,51 @@ export const SecurityDashboardPage: React.FC = () => {
                     <div className="w-12 h-12 rounded-full bg-muted/60 text-muted-foreground flex items-center justify-center mx-auto">
                       <QrCode className="w-6 h-6" />
                     </div>
-                    <h4 className="text-sm font-semibold text-foreground">No recent gate activity</h4>
+                    <h4 className="text-sm font-semibold text-foreground">
+                      No recent gate activity
+                    </h4>
                     <p className="text-xs text-muted-foreground max-w-sm mx-auto leading-relaxed">
-                      Scanned QR passes, vehicle check-ins, departures, and walk-in passes will appear here in chronological order.
+                      Scanned QR passes, vehicle check-ins, departures, and walk-in passes will
+                      appear here in chronological order.
                     </p>
                   </div>
                 ) : (
                   <div className="divide-y divide-border/40">
                     {stats.recentActivity.map((act) => (
-                      <div key={act.id} className="p-4 flex items-start gap-3 hover:bg-muted/20 transition-colors">
+                      <div
+                        key={act.id}
+                        className="p-4 flex items-start gap-3 hover:bg-muted/20 transition-colors"
+                      >
                         {getActivityBadge(act.eventCode)}
                         <div className="flex-1 min-w-0">
                           <div className="flex items-center justify-between gap-2">
-                            <p className="text-xs font-semibold text-foreground truncate">{act.eventTitle}</p>
+                            <p className="text-xs font-semibold text-foreground truncate">
+                              {act.eventTitle}
+                            </p>
                             <span className="text-[10px] text-muted-foreground shrink-0">
-                              {new Date(act.eventTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                              {new Date(act.eventTime).toLocaleTimeString([], {
+                                hour: '2-digit',
+                                minute: '2-digit',
+                              })}
                             </span>
                           </div>
-                          <p className="text-[11px] text-muted-foreground mt-0.5 line-clamp-1">{act.eventDescription}</p>
+                          <p className="text-[11px] text-muted-foreground mt-0.5 line-clamp-1">
+                            {act.eventDescription}
+                          </p>
                           <div className="flex items-center gap-2 mt-1.5">
-                            <Badge variant="outline" className="text-[10px] font-mono px-1.5 py-0 border-border/60">
+                            <Badge
+                              variant="outline"
+                              className="text-[10px] font-mono px-1.5 py-0 border-border/60"
+                            >
                               {act.bookingReference}
                             </Badge>
-                            <span className="text-[10px] text-muted-foreground">• Source: {act.eventSource}</span>
+                            <span className="text-[10px] text-muted-foreground">
+                              • Source: {act.eventSource}
+                            </span>
                             {act.performedByName && (
-                              <span className="text-[10px] text-muted-foreground">• Guard: {act.performedByName}</span>
+                              <span className="text-[10px] text-muted-foreground">
+                                • Guard: {act.performedByName}
+                              </span>
                             )}
                           </div>
                         </div>
@@ -476,7 +548,9 @@ export const SecurityDashboardPage: React.FC = () => {
                     </div>
                     <div>
                       <p className="text-xs font-bold text-foreground">Scan QR Pass</p>
-                      <p className="text-[10px] text-muted-foreground">Digital booking check-in/out</p>
+                      <p className="text-[10px] text-muted-foreground">
+                        Digital booking check-in/out
+                      </p>
                     </div>
                   </div>
                   <ChevronRight className="w-4 h-4 text-muted-foreground group-hover:text-primary transition-colors" />
@@ -493,7 +567,9 @@ export const SecurityDashboardPage: React.FC = () => {
                     </div>
                     <div>
                       <p className="text-xs font-bold text-foreground">Walk-in Cash Pass</p>
-                      <p className="text-[10px] text-muted-foreground">On-site registration &amp; ticket</p>
+                      <p className="text-[10px] text-muted-foreground">
+                        On-site registration &amp; ticket
+                      </p>
                     </div>
                   </div>
                   <ChevronRight className="w-4 h-4 text-muted-foreground group-hover:text-amber-500 transition-colors" />
@@ -510,7 +586,9 @@ export const SecurityDashboardPage: React.FC = () => {
                     </div>
                     <div>
                       <p className="text-xs font-bold text-foreground">Emergency Lookup</p>
-                      <p className="text-[10px] text-muted-foreground">Fallback plate &amp; mobile search</p>
+                      <p className="text-[10px] text-muted-foreground">
+                        Fallback plate &amp; mobile search
+                      </p>
                     </div>
                   </div>
                   <ChevronRight className="w-4 h-4 text-muted-foreground group-hover:text-purple-500 transition-colors" />
@@ -527,7 +605,9 @@ export const SecurityDashboardPage: React.FC = () => {
                     </div>
                     <div>
                       <p className="text-xs font-bold text-foreground">Movement History</p>
-                      <p className="text-[10px] text-muted-foreground">Audit logs &amp; PDF manifest</p>
+                      <p className="text-[10px] text-muted-foreground">
+                        Audit logs &amp; PDF manifest
+                      </p>
                     </div>
                   </div>
                   <ChevronRight className="w-4 h-4 text-muted-foreground group-hover:text-blue-500 transition-colors" />
@@ -543,8 +623,12 @@ export const SecurityDashboardPage: React.FC = () => {
                       <AlertTriangle className="w-5 h-5" />
                     </div>
                     <div>
-                      <p className="text-xs font-bold text-foreground">Incidents &amp; Customer Inquiries</p>
-                      <p className="text-[10px] text-muted-foreground">Solve live customer helpline tickets</p>
+                      <p className="text-xs font-bold text-foreground">
+                        Incidents &amp; Customer Inquiries
+                      </p>
+                      <p className="text-[10px] text-muted-foreground">
+                        Solve live customer helpline tickets
+                      </p>
                     </div>
                   </div>
                   <ChevronRight className="w-4 h-4 text-muted-foreground group-hover:text-rose-500 transition-colors" />
@@ -556,7 +640,8 @@ export const SecurityDashboardPage: React.FC = () => {
             <div className="rounded-xl border border-primary/20 bg-primary/5 p-3.5 text-xs text-muted-foreground flex items-start gap-2.5">
               <Info className="w-4 h-4 text-primary shrink-0 mt-0.5" />
               <p className="text-[11px] leading-relaxed">
-                QR Code verification is mandatory for all arriving and exiting drivers. Manual Lookup must only be utilized when digital scans are physically unreadable.
+                QR Code verification is mandatory for all arriving and exiting drivers. Manual
+                Lookup must only be utilized when digital scans are physically unreadable.
               </p>
             </div>
           </div>
@@ -572,7 +657,8 @@ export const SecurityDashboardPage: React.FC = () => {
               Active Overstay Alert
             </DialogTitle>
             <DialogDescription className="text-xs">
-              There are currently {stats?.metrics.currentOverstays ?? 0} vehicle(s) parked past their scheduled departure time.
+              There are currently {stats?.metrics.currentOverstays ?? 0} vehicle(s) parked past
+              their scheduled departure time.
             </DialogDescription>
           </DialogHeader>
 
@@ -580,7 +666,10 @@ export const SecurityDashboardPage: React.FC = () => {
             <div className="p-3 rounded-lg border border-rose-500/30 bg-rose-500/5 space-y-1">
               <p className="font-semibold text-foreground">Mandatory Exit Settlement Protocol:</p>
               <p className="text-muted-foreground leading-relaxed">
-                When an overstay vehicle arrives at the exit gate, the system automatically calculates the overstay fee. Exit verification must not be completed until the fee is verified paid online via Razorpay or collected on-site in cash (for walk-in bookings).
+                When an overstay vehicle arrives at the exit gate, the system automatically
+                calculates the overstay fee. Exit verification must not be completed until the fee
+                is verified paid online via Razorpay or collected on-site in cash (for walk-in
+                bookings).
               </p>
             </div>
           </div>

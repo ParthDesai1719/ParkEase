@@ -1,6 +1,6 @@
 /**
  * ParkEase Standard PDF Export & Print Theme Helper
- * 
+ *
  * Generates authoritative, branded PDF/Print views following the exact visual theme
  * established in the Customer Module (BookingConfirmationDialog.tsx):
  * - Primary Navy Header (#1e3a8a) with official document logo
@@ -59,9 +59,10 @@ export function generateParkEasePdfHtml(options: ParkEasePdfDocumentOptions): st
         </div>`
       : '';
 
-  const footerNotesHtml = options.footerNotes && options.footerNotes.length > 0
-    ? options.footerNotes.map((note) => `<p>${note}</p>`).join('')
-    : `
+  const footerNotesHtml =
+    options.footerNotes && options.footerNotes.length > 0
+      ? options.footerNotes.map((note) => `<p>${note}</p>`).join('')
+      : `
       <p style="font-weight:700;color:#0f172a;">ParkEase Smart Parking Management &amp; Reservation System</p>
       <p>Support: support@parkease.com &nbsp;|&nbsp; Web Portal: www.parkease.com</p>
       <p>This is a system-generated authentic platform document. Stored electronically under audit compliance.</p>
@@ -351,7 +352,7 @@ export function openParkEasePdfPrintWindow(options: ParkEasePdfDocumentOptions):
 
 export function createPdfSectionBlock(
   title: string,
-  rows: Array<{ label: string; value: string | number; isMono?: boolean; isTotal?: boolean }>
+  rows: Array<{ label: string; value: string | number; isMono?: boolean; isTotal?: boolean }>,
 ): string {
   const rowsHtml = rows
     .map(
@@ -360,7 +361,7 @@ export function createPdfSectionBlock(
       <td class="label">${r.label}</td>
       <td class="val" ${r.isMono ? 'style="font-family:monospace;"' : ''}>${r.value}</td>
     </tr>
-  `
+  `,
     )
     .join('');
 
@@ -378,13 +379,13 @@ export function createPdfSectionBlock(
 
 export function createPdfManifestTable(
   columns: Array<{ header: string; align?: 'left' | 'center' | 'right'; width?: string }>,
-  rows: Array<Array<{ content: string; align?: 'left' | 'center' | 'right'; isMono?: boolean }>>
+  rows: Array<Array<{ content: string; align?: 'left' | 'center' | 'right'; isMono?: boolean }>>,
 ): string {
   const theadHtml = `<tr>
     ${columns
       .map(
         (c) =>
-          `<th style="${c.align ? `text-align:${c.align};` : ''}${c.width ? `width:${c.width};` : ''}">${c.header}</th>`
+          `<th style="${c.align ? `text-align:${c.align};` : ''}${c.width ? `width:${c.width};` : ''}">${c.header}</th>`,
       )
       .join('')}
   </tr>`;
@@ -412,4 +413,3 @@ export function createPdfManifestTable(
     </div>
   `;
 }
-

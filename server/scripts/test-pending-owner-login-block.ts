@@ -64,8 +64,12 @@ async function run() {
     submittedAt: new Date(),
   });
 
-  console.log(`[SETUP] Created test applicant: ${applicantUser.email} (Role: Customer, Status: Pending Approval)`);
-  console.log(`[SETUP] Created OwnerApplication: ${ownerApp.applicationReference} (Status: Pending Review)\n`);
+  console.log(
+    `[SETUP] Created test applicant: ${applicantUser.email} (Role: Customer, Status: Pending Approval)`,
+  );
+  console.log(
+    `[SETUP] Created OwnerApplication: ${ownerApp.applicationReference} (Status: Pending Review)\n`,
+  );
 
   try {
     // -------------------------------------------------------------
@@ -81,7 +85,11 @@ async function run() {
       }),
     });
 
-    const emailJson = (await emailRes.json()) as { success: boolean; message: string; errorCode?: string };
+    const emailJson = (await emailRes.json()) as {
+      success: boolean;
+      message: string;
+      errorCode?: string;
+    };
     console.log(`  Response Status: ${emailRes.status}`);
     console.log(`  Error Code: ${emailJson.errorCode}`);
     console.log(`  Message: "${emailJson.message}"`);
@@ -89,7 +97,10 @@ async function run() {
     assert.strictEqual(emailRes.status, 403, 'Must return HTTP 403 Forbidden');
     assert.strictEqual(emailJson.success, false, 'Success flag must be false');
     assert.strictEqual(emailJson.errorCode, 'E043', 'Error code must be E043');
-    assert(emailJson.message.includes('pending administrator review and approval'), 'Message must inform user of pending approval');
+    assert(
+      emailJson.message.includes('pending administrator review and approval'),
+      'Message must inform user of pending approval',
+    );
     console.log('✓ TEST 1 PASSED: Email login OTP request blocked with clear approval error.\n');
 
     // -------------------------------------------------------------
@@ -105,7 +116,11 @@ async function run() {
       }),
     });
 
-    const mobileJson = (await mobileRes.json()) as { success: boolean; message: string; errorCode?: string };
+    const mobileJson = (await mobileRes.json()) as {
+      success: boolean;
+      message: string;
+      errorCode?: string;
+    };
     console.log(`  Response Status: ${mobileRes.status}`);
     console.log(`  Error Code: ${mobileJson.errorCode}`);
     console.log(`  Message: "${mobileJson.message}"`);
@@ -154,13 +169,17 @@ async function run() {
     const regJson = (await regRes.json()) as { success: boolean; errorCode?: string };
     assert.strictEqual(regRes.status, 409, 'Must return 409 Conflict');
     assert.strictEqual(regJson.success, false);
-    console.log('✓ TEST 4 PASSED: Customer registration with pending owner details rejected (409 Conflict).\n');
+    console.log(
+      '✓ TEST 4 PASSED: Customer registration with pending owner details rejected (409 Conflict).\n',
+    );
 
     // -------------------------------------------------------------
     // TEST 5: Verify login works AFTER Admin Approval
     // -------------------------------------------------------------
     console.log('[TEST 5] Simulating Administrator Approval...');
-    const adminUser = await UserModel.findOne({ roleId: (await RoleModel.findOne({ roleCode: 'ADMIN' }))?._id });
+    const adminUser = await UserModel.findOne({
+      roleId: (await RoleModel.findOne({ roleCode: 'ADMIN' }))?._id,
+    });
     assert(adminUser, 'Admin user must exist');
 
     await adminService.approveOwnerApplication({
@@ -172,9 +191,19 @@ async function run() {
 
     // Check user state in DB
     const updatedUser = await UserModel.findById(applicantUser._id).populate('roleId');
-    assert.strictEqual(updatedUser?.accountStatus, 'Active', 'Account status must be Active after approval');
-    assert.strictEqual((updatedUser?.roleId as unknown as { roleCode: string })?.roleCode, 'OWNER', 'Role must now be OWNER');
-    console.log(`  User promoted to: ${(updatedUser?.roleId as unknown as { roleCode: string })?.roleCode}, Status: ${updatedUser?.accountStatus}`);
+    assert.strictEqual(
+      updatedUser?.accountStatus,
+      'Active',
+      'Account status must be Active after approval',
+    );
+    assert.strictEqual(
+      (updatedUser?.roleId as unknown as { roleCode: string })?.roleCode,
+      'OWNER',
+      'Role must now be OWNER',
+    );
+    console.log(
+      `  User promoted to: ${(updatedUser?.roleId as unknown as { roleCode: string })?.roleCode}, Status: ${updatedUser?.accountStatus}`,
+    );
 
     // Now request login OTP via authService
     const approvedLoginResult = await authService.requestLoginOtp({
@@ -183,7 +212,10 @@ async function run() {
     });
 
     console.log(`  Message: "${approvedLoginResult.message}"`);
-    assert(approvedLoginResult.message.includes('Verification code sent'), 'Must succeed after approval');
+    assert(
+      approvedLoginResult.message.includes('Verification code sent'),
+      'Must succeed after approval',
+    );
     console.log('✓ TEST 5 PASSED: Approved Parking Owner can successfully request login OTP.\n');
 
     console.log('================================================================');

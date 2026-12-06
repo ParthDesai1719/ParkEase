@@ -309,10 +309,7 @@ export async function streamFacilityPhoto(req: Request, res: Response): Promise<
 /**
  * Retrieve complete 2D layout, slot eligibility, and price breakdown for customer booking
  */
-export async function getBookingContext(
-  req: AuthenticatedRequest,
-  res: Response,
-): Promise<void> {
+export async function getBookingContext(req: AuthenticatedRequest, res: Response): Promise<void> {
   const paramId = req.params.id;
   const parkingLotId = Array.isArray(paramId) ? paramId[0] : paramId;
 
@@ -324,7 +321,8 @@ export async function getBookingContext(
 
   const validVehicleTypes: SupportedVehicleType[] = ['Bike', 'Car', 'SUV', 'EV'];
   const parsedVehicleType =
-    typeof vehicleType === 'string' && validVehicleTypes.includes(vehicleType as SupportedVehicleType)
+    typeof vehicleType === 'string' &&
+    validVehicleTypes.includes(vehicleType as SupportedVehicleType)
       ? (vehicleType as SupportedVehicleType)
       : undefined;
 
@@ -351,10 +349,7 @@ export async function getBookingContext(
 /**
  * Validate a selected slot for a specific time window and vehicle type
  */
-export async function validateBookingSlot(
-  req: AuthenticatedRequest,
-  res: Response,
-): Promise<void> {
+export async function validateBookingSlot(req: AuthenticatedRequest, res: Response): Promise<void> {
   const paramId = req.params.id;
   const parkingLotId = Array.isArray(paramId) ? paramId[0] : paramId;
 
@@ -405,10 +400,7 @@ export async function validateBookingSlot(
 /**
  * Retrieve authenticated customer's active registered vehicles
  */
-export async function getCustomerVehicles(
-  req: AuthenticatedRequest,
-  res: Response,
-): Promise<void> {
+export async function getCustomerVehicles(req: AuthenticatedRequest, res: Response): Promise<void> {
   const userId = req.userId;
   if (!userId) {
     throw new AppError('Authentication required.', 401, 'UNAUTHORIZED');
@@ -424,10 +416,7 @@ export async function getCustomerVehicles(
 /**
  * Add a new vehicle for the authenticated customer
  */
-export async function addCustomerVehicle(
-  req: AuthenticatedRequest,
-  res: Response,
-): Promise<void> {
+export async function addCustomerVehicle(req: AuthenticatedRequest, res: Response): Promise<void> {
   const userId = req.userId;
   if (!userId) {
     throw new AppError('Authentication required.', 401, 'UNAUTHORIZED');
@@ -567,10 +556,7 @@ export async function verifyBookingPayment(
 /**
  * Record payment cancellation or failure so pending booking does not linger
  */
-export async function failBookingPayment(
-  req: AuthenticatedRequest,
-  res: Response,
-): Promise<void> {
+export async function failBookingPayment(req: AuthenticatedRequest, res: Response): Promise<void> {
   const userId = req.userId;
   if (!userId) {
     throw new AppError('Authentication required.', 401, 'UNAUTHORIZED');
@@ -600,10 +586,7 @@ export async function failBookingPayment(
 /**
  * Send or resend official booking confirmation & payment receipt email
  */
-export async function emailBookingReceipt(
-  req: AuthenticatedRequest,
-  res: Response,
-): Promise<void> {
+export async function emailBookingReceipt(req: AuthenticatedRequest, res: Response): Promise<void> {
   const userId = req.userId;
   if (!userId) {
     throw new AppError('Authentication required.', 401, 'UNAUTHORIZED');
@@ -668,10 +651,7 @@ export async function getCustomerDashboard(
 /**
  * Retrieve authenticated customer's paginated bookings with category and search filters
  */
-export async function getCustomerBookings(
-  req: AuthenticatedRequest,
-  res: Response,
-): Promise<void> {
+export async function getCustomerBookings(req: AuthenticatedRequest, res: Response): Promise<void> {
   const userId = req.userId;
   if (!userId) {
     throw new AppError('Authentication required.', 401, 'UNAUTHORIZED');
@@ -953,10 +933,7 @@ export async function verifyOverstayPayment(
 /**
  * Customer Reviews Controllers (Module 2 — Page 11)
  */
-export async function getCustomerReviews(
-  req: AuthenticatedRequest,
-  res: Response,
-): Promise<void> {
+export async function getCustomerReviews(req: AuthenticatedRequest, res: Response): Promise<void> {
   const customerId = req.userId;
   if (!customerId) {
     throw new AppError('Authentication required.', 401, 'UNAUTHORIZED');
@@ -997,7 +974,8 @@ export async function submitCustomerReview(
   }
 
   const bookingIdParam = req.params.bookingId;
-  const bookingId = (Array.isArray(bookingIdParam) ? bookingIdParam[0] : bookingIdParam) || req.body.bookingId;
+  const bookingId =
+    (Array.isArray(bookingIdParam) ? bookingIdParam[0] : bookingIdParam) || req.body.bookingId;
   const { overallRating, comment } = req.body;
 
   const review = await customerReviewService.submitReview(customerId, {
@@ -1128,7 +1106,11 @@ export async function initiateCustomerExtension(
   }
 
   if (!paymentMethod || !['RAZORPAY', 'CASH'].includes(paymentMethod)) {
-    throw new AppError('Valid payment method (RAZORPAY or CASH) is required.', 400, 'INVALID_PAYMENT_METHOD');
+    throw new AppError(
+      'Valid payment method (RAZORPAY or CASH) is required.',
+      400,
+      'INVALID_PAYMENT_METHOD',
+    );
   }
 
   const result = await customerExtensionService.initiateExtension(customerId, rawBookingId, {
@@ -1237,9 +1219,12 @@ export async function submitCustomerHelpInquiry(
     let bookingId: any = null;
     let vehicleNumber: string | undefined;
     if (bookingReference && bookingReference.trim() !== 'N/A') {
-      const b: any = await (BookingModel as any).findOne({
-        bookingReference: bookingReference.trim(),
-      }).populate('vehicleId').lean();
+      const b: any = await (BookingModel as any)
+        .findOne({
+          bookingReference: bookingReference.trim(),
+        })
+        .populate('vehicleId')
+        .lean();
       if (b) {
         bookingId = b._id;
         vehicleNumber = b.vehicleId?.licensePlateNumber || b.vehiclePlateNumber;
@@ -1284,7 +1269,8 @@ export async function submitCustomerHelpInquiry(
       vehicleNumber: vehicleNumber || null,
     });
 
-    const populated = await (IncidentModel as any).findById(created._id)
+    const populated = await (IncidentModel as any)
+      .findById(created._id)
       .populate('parkingLotId', 'parkingName address city contactNumber supportEmail')
       .populate('customerId', 'fullName email phoneNumber')
       .lean();
@@ -1313,10 +1299,11 @@ export async function getCustomerHelpInquiries(
       throw new AppError('Authentication required.', 401, 'UNAUTHORIZED');
     }
 
-    const inquiries = await (IncidentModel as any).find({
-      customerId,
-      incidentSource: 'Customer Report',
-    })
+    const inquiries = await (IncidentModel as any)
+      .find({
+        customerId,
+        incidentSource: 'Customer Report',
+      })
       .populate('parkingLotId', 'parkingName address city contactNumber supportEmail')
       .sort({ createdAt: -1 })
       .lean();
@@ -1329,4 +1316,3 @@ export async function getCustomerHelpInquiries(
     next(err);
   }
 }
-

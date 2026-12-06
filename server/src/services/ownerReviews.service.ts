@@ -214,7 +214,11 @@ export class OwnerReviewsService {
     // Verify facility ownership
     const lotOwnerId = review.parkingLotId?.ownerId?.toString() || review.ownerId?.toString();
     if (lotOwnerId !== ownerId) {
-      throw new AppError('Forbidden: You do not own the parking facility for this review.', 403, 'FORBIDDEN_REVIEW');
+      throw new AppError(
+        'Forbidden: You do not own the parking facility for this review.',
+        403,
+        'FORBIDDEN_REVIEW',
+      );
     }
 
     const isEdit = Boolean(review.ownerReply && review.ownerReply.trim().length > 0);

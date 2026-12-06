@@ -37,7 +37,11 @@ import { generateAccessToken } from '../src/utils/jwt.js';
 const MONGODB_URI = process.env.MONGODB_URI || 'mongodb://localhost:27017/parkease_test';
 
 async function runMiddleware(
-  middleware: (req: AuthenticatedRequest, res: Response, next: NextFunction) => Promise<void> | void,
+  middleware: (
+    req: AuthenticatedRequest,
+    res: Response,
+    next: NextFunction,
+  ) => Promise<void> | void,
   req: Partial<AuthenticatedRequest>,
 ): Promise<unknown> {
   return new Promise((resolve) => {
@@ -378,7 +382,13 @@ async function runPhase34TestSuite() {
       publishedAt: new Date(),
       createdBy: testOwner._id,
       lastModifiedBy: testOwner._id,
-      canvasConfig: { width: 800, height: 600, gridSize: 20, snapToGrid: true, backgroundColor: '#f8fafc' },
+      canvasConfig: {
+        width: 800,
+        height: 600,
+        gridSize: 20,
+        snapToGrid: true,
+        backgroundColor: '#f8fafc',
+      },
       elements: slots.map((s, idx) => ({
         elementId: `el-${idx}`,
         elementType: 'ParkingSlot',
@@ -406,7 +416,13 @@ async function runPhase34TestSuite() {
       publishedAt: new Date(),
       createdBy: testOwner._id,
       lastModifiedBy: testOwner._id,
-      canvasConfig: { width: 800, height: 600, gridSize: 20, snapToGrid: true, backgroundColor: '#f8fafc' },
+      canvasConfig: {
+        width: 800,
+        height: 600,
+        gridSize: 20,
+        snapToGrid: true,
+        backgroundColor: '#f8fafc',
+      },
       elements: [
         {
           elementId: 'el-b1',
@@ -675,7 +691,9 @@ async function runPhase34TestSuite() {
     // ========================================================================
     // TEST 1: Customer retrieves their own bookings & Category Counts
     // ========================================================================
-    console.log('[TEST 1] Customer retrieves their own bookings & authoritative category counts...');
+    console.log(
+      '[TEST 1] Customer retrieves their own bookings & authoritative category counts...',
+    );
     const allA = await customerBookingService.getCustomerBookings({
       userId: String(customerA._id),
       category: 'All',
@@ -749,7 +767,9 @@ async function runPhase34TestSuite() {
     // ========================================================================
     // TEST 3: Server-Side Pagination, Search, Facility Filter & Date Filter
     // ========================================================================
-    console.log('\n[TEST 3] Verifying server-side pagination, search, facility filter & date filter...');
+    console.log(
+      '\n[TEST 3] Verifying server-side pagination, search, facility filter & date filter...',
+    );
     const page1 = await customerBookingService.getCustomerBookings({
       userId: String(customerA._id),
       category: 'All',
@@ -806,7 +826,9 @@ async function runPhase34TestSuite() {
     // ========================================================================
     // TEST 4: Cross-Customer Ownership Protection (403 FORBIDDEN_BOOKING_ACCESS)
     // ========================================================================
-    console.log('\n[TEST 4] Verifying Customer cannot access another customer’s booking or receipt...');
+    console.log(
+      '\n[TEST 4] Verifying Customer cannot access another customer’s booking or receipt...',
+    );
     const ownDetail = await customerBookingService.getCustomerBookingDetails({
       userId: String(customerA._id),
       bookingId: String(bookingUpcoming._id),
@@ -848,8 +870,7 @@ async function runPhase34TestSuite() {
     } catch (err: unknown) {
       const appErr = err as { statusCode?: number; errorCode?: string; code?: string };
       const code = appErr.errorCode || appErr.code;
-      crossCustomerEmailRejected =
-        appErr.statusCode === 403 && code === 'FORBIDDEN_BOOKING_ACCESS';
+      crossCustomerEmailRejected = appErr.statusCode === 403 && code === 'FORBIDDEN_BOOKING_ACCESS';
     }
     assertTest(
       'Customer A attempting to email Customer B booking receipt is rejected with 403 FORBIDDEN_BOOKING_ACCESS',
@@ -859,7 +880,9 @@ async function runPhase34TestSuite() {
     // ========================================================================
     // TEST 5: Customer Dashboard Overview (Stats, Active, Upcoming, Timeline, Chart)
     // ========================================================================
-    console.log('\n[TEST 5] Verifying Customer Dashboard Overview calculations from real records...');
+    console.log(
+      '\n[TEST 5] Verifying Customer Dashboard Overview calculations from real records...',
+    );
     const dashboardA = await customerBookingService.getCustomerDashboardOverview({
       userId: String(customerA._id),
     });
@@ -950,7 +973,9 @@ async function runPhase34TestSuite() {
     // ========================================================================
     // TEST 7: Unauthorized (401) & Non-Customer Role (403) Rejection
     // ========================================================================
-    console.log('\n[TEST 7] Verifying Authentication (401) and Role Authorization (403) middleware...');
+    console.log(
+      '\n[TEST 7] Verifying Authentication (401) and Role Authorization (403) middleware...',
+    );
     const unauthError = (await runMiddleware(requireAuth, { headers: {} })) as {
       statusCode?: number;
     } | null;

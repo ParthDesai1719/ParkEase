@@ -30,7 +30,7 @@ export const DottedWaveBackground: React.FC<DottedWaveBackgroundProps> = ({
 
     // Grid spacing & visual intensity
     const spacing = intensity === 'minimal' ? 44 : 36;
-    const baseRadius = intensity === 'minimal' ? 1.0 : 1.35;
+    const baseRadius = intensity === 'minimal' ? 1.15 : 1.55;
 
     // Mouse coordinates (for desktop fine pointer)
     let mouseX = -1000;
@@ -72,12 +72,12 @@ export const DottedWaveBackground: React.FC<DottedWaveBackgroundProps> = ({
       const dark = isDark();
       const alpha = dark
         ? intensity === 'minimal'
-          ? 0.16
-          : 0.28
+          ? 0.22
+          : 0.38
         : intensity === 'minimal'
-          ? 0.15
-          : 0.26;
-      const colorRgb = dark ? '255, 115, 20' : '220, 85, 0';
+          ? 0.2
+          : 0.34;
+      const colorRgb = dark ? '255, 130, 35' : '230, 90, 0';
 
       ctx.fillStyle = `rgba(${colorRgb}, ${alpha})`;
       for (let x = spacing / 2; x < width; x += spacing) {
@@ -122,12 +122,12 @@ export const DottedWaveBackground: React.FC<DottedWaveBackgroundProps> = ({
       const dark = isDark();
       const baseAlpha = dark
         ? intensity === 'minimal'
-          ? 0.16
-          : 0.28
+          ? 0.22
+          : 0.38
         : intensity === 'minimal'
-          ? 0.15
-          : 0.26;
-      const colorRgb = dark ? '255, 115, 20' : '220, 85, 0';
+          ? 0.2
+          : 0.34;
+      const colorRgb = dark ? '255, 130, 35' : '230, 90, 0';
 
       const cols = Math.ceil(width / spacing);
       const rows = Math.ceil(height / spacing);
@@ -157,8 +157,8 @@ export const DottedWaveBackground: React.FC<DottedWaveBackgroundProps> = ({
               const factor = 1 - dist / maxDist;
               posX += (dx / dist) * factor * 6;
               posY += (dy / dist) * factor * 6;
-              pointAlpha += factor * 0.22;
-              radius += factor * 0.5;
+              pointAlpha += factor * 0.3;
+              radius += factor * 0.65;
             }
           }
 

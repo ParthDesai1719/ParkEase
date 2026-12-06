@@ -13,7 +13,10 @@ console.log('[TEST 1] RBAC & Permission Verification');
 const REQUIRED_ROLE = 'ADMIN';
 const REQUIRED_PERMISSION = 'PARKING_MANAGE';
 
-function authorizeLotCreation(role: string, permissions: string[]): { allowed: boolean; code?: number } {
+function authorizeLotCreation(
+  role: string,
+  permissions: string[],
+): { allowed: boolean; code?: number } {
   if (role !== REQUIRED_ROLE) {
     return { allowed: false, code: 403 };
   }
@@ -25,11 +28,19 @@ function authorizeLotCreation(role: string, permissions: string[]): { allowed: b
 
 assert.deepStrictEqual(authorizeLotCreation('ADMIN', ['PARKING_MANAGE']), { allowed: true });
 assert.deepStrictEqual(authorizeLotCreation('ADMIN', ['USER_VIEW']), { allowed: false, code: 403 });
-assert.deepStrictEqual(authorizeLotCreation('PARKING_OWNER', ['PARKING_MANAGE']), { allowed: false, code: 403 });
+assert.deepStrictEqual(authorizeLotCreation('PARKING_OWNER', ['PARKING_MANAGE']), {
+  allowed: false,
+  code: 403,
+});
 assert.deepStrictEqual(authorizeLotCreation('CUSTOMER', []), { allowed: false, code: 403 });
-assert.deepStrictEqual(authorizeLotCreation('SECURITY_STAFF', ['PARKING_VIEW']), { allowed: false, code: 403 });
+assert.deepStrictEqual(authorizeLotCreation('SECURITY_STAFF', ['PARKING_VIEW']), {
+  allowed: false,
+  code: 403,
+});
 
-console.log('✓ RBAC strictly verified: Only ADMIN with PARKING_MANAGE can create official parking lots.');
+console.log(
+  '✓ RBAC strictly verified: Only ADMIN with PARKING_MANAGE can create official parking lots.',
+);
 
 // ----------------------------------------------------------------------------
 // TEST 2: SUBMISSION ELIGIBILITY & STATUS VALIDATION
@@ -58,7 +69,11 @@ function validateSubmissionForConversion(sub: {
     };
   }
   if (!sub.facilityName || !sub.facilityName.trim()) {
-    return { valid: false, statusCode: 400, error: 'Facility submission is missing a facility name.' };
+    return {
+      valid: false,
+      statusCode: 400,
+      error: 'Facility submission is missing a facility name.',
+    };
   }
   const total = sub.totalCapacity || 0;
   if (total < 1) {
@@ -82,7 +97,9 @@ for (const st of unapprovedStatuses) {
   assert.strictEqual(res.valid, false);
   assert.strictEqual(res.statusCode, 400);
 }
-console.log('✓ Rejected all unapproved submission statuses (Draft, Submitted, Under Review, Changes Requested, Rejected).');
+console.log(
+  '✓ Rejected all unapproved submission statuses (Draft, Submitted, Under Review, Changes Requested, Rejected).',
+);
 
 // 2b. Rejection of already converted submissions
 const alreadyConverted = validateSubmissionForConversion({
@@ -94,7 +111,9 @@ const alreadyConverted = validateSubmissionForConversion({
 });
 assert.strictEqual(alreadyConverted.valid, false);
 assert.strictEqual(alreadyConverted.statusCode, 409);
-console.log('✓ Prevented duplicate conversion: Submissions with officialParkingLotId rejected with 409 Conflict.');
+console.log(
+  '✓ Prevented duplicate conversion: Submissions with officialParkingLotId rejected with 409 Conflict.',
+);
 
 // 2c. Valid approved submission
 const validSubmission = validateSubmissionForConversion({
@@ -178,7 +197,9 @@ const validStructure = validateCapacityIntegrity(
   ],
 );
 assert.strictEqual(validStructure.valid, true);
-console.log('✓ Capacity integrity strictly enforced: Floor totals = Lot total, Zone totals = Floor total.');
+console.log(
+  '✓ Capacity integrity strictly enforced: Floor totals = Lot total, Zone totals = Floor total.',
+);
 
 // ----------------------------------------------------------------------------
 // TEST 4: OPEN-PLAN FLOOR HANDLING (FALLBACK GENERAL ZONE)
@@ -195,9 +216,16 @@ interface ZoneSpec {
 function resolveZonesForFloor(
   floorName: string,
   floorSlots: number,
-  submittedZones: Array<{ floorName: string; zoneName: string; slotCount: number; vehicleType?: string }>,
+  submittedZones: Array<{
+    floorName: string;
+    zoneName: string;
+    slotCount: number;
+    vehicleType?: string;
+  }>,
 ): ZoneSpec[] {
-  const matched = submittedZones.filter((z) => z.floorName.toLowerCase() === floorName.toLowerCase());
+  const matched = submittedZones.filter(
+    (z) => z.floorName.toLowerCase() === floorName.toLowerCase(),
+  );
   if (matched.length > 0) {
     return matched.map((z, idx) => ({
       zoneName: z.zoneName,
@@ -222,7 +250,9 @@ assert.strictEqual(openPlanZones.length, 1);
 assert.strictEqual(openPlanZones[0].zoneName, 'General');
 assert.strictEqual(openPlanZones[0].zoneCode, 'GEN');
 assert.strictEqual(openPlanZones[0].slotCount, 45);
-console.log('✓ Open-plan floor with no owner zones correctly handled with default "General" (GEN) zone.');
+console.log(
+  '✓ Open-plan floor with no owner zones correctly handled with default "General" (GEN) zone.',
+);
 
 // ----------------------------------------------------------------------------
 // TEST 5: SLOT NUMBERING & UNIQUE IDENTIFIERS
@@ -289,8 +319,16 @@ interface CreatedParkingLot {
 }
 
 function verifyInitialLotState(lot: CreatedParkingLot) {
-  assert.strictEqual(lot.parkingStatus, 'Inactive', 'Official Parking Lot must be Inactive upon creation');
-  assert.strictEqual(lot.availableCapacity, lot.totalCapacity, 'Available capacity must match total capacity');
+  assert.strictEqual(
+    lot.parkingStatus,
+    'Inactive',
+    'Official Parking Lot must be Inactive upon creation',
+  );
+  assert.strictEqual(
+    lot.availableCapacity,
+    lot.totalCapacity,
+    'Available capacity must match total capacity',
+  );
 }
 
 verifyInitialLotState({
@@ -412,9 +450,10 @@ assert.strictEqual(updatedSubmission.facilityName, originalSubmission.facilityNa
 assert.strictEqual(updatedSubmission.capacity.totalSlots, originalSubmission.capacity.totalSlots);
 assert.strictEqual(updatedSubmission.pricing.hourlyRate, originalSubmission.pricing.hourlyRate);
 assert.strictEqual(updatedSubmission.officialParkingLotId, 'lot_999');
-console.log('✓ Submission data is permanently preserved; only officialParkingLotId reference is set.');
+console.log(
+  '✓ Submission data is permanently preserved; only officialParkingLotId reference is set.',
+);
 
 console.log('\n========================================================================');
 console.log('  ALL 8 TESTS PASSED: Admin Official Parking Lot & Structure Creation');
 console.log('========================================================================\n');
-

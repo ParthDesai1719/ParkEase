@@ -175,7 +175,10 @@ export class OwnerVehiclesService {
         .find(filter)
         .populate('vehicleId', 'vehicleNumber vehicleType vehicleBrand vehicleModel vehicleColor')
         .populate('customerId', 'fullName email mobileNumber')
-        .populate('bookingId', 'bookingReference bookingStatus scheduledEntryTime scheduledExitTime totalAmount')
+        .populate(
+          'bookingId',
+          'bookingReference bookingStatus scheduledEntryTime scheduledExitTime totalAmount',
+        )
         .populate('parkingLotId', 'parkingName address city')
         .populate('floorId', 'floorName floorNumber')
         .populate('zoneId', 'zoneCode zoneName')
@@ -193,12 +196,18 @@ export class OwnerVehiclesService {
     const formattedVehicles = logs.map((log: any) => {
       let currentStayMinutes = log.stayDurationMinutes || 0;
       if (log.movementStatus === 'Vehicle Inside' && log.entryTime) {
-        currentStayMinutes = Math.max(0, Math.round((now.getTime() - new Date(log.entryTime).getTime()) / 60000));
+        currentStayMinutes = Math.max(
+          0,
+          Math.round((now.getTime() - new Date(log.entryTime).getTime()) / 60000),
+        );
       }
 
       let currentOverstayMinutes = log.overstayMinutes || 0;
       if (log.movementStatus === 'Overstayed' && log.gracePeriodEndsAt) {
-        currentOverstayMinutes = Math.max(0, Math.round((now.getTime() - new Date(log.gracePeriodEndsAt).getTime()) / 60000));
+        currentOverstayMinutes = Math.max(
+          0,
+          Math.round((now.getTime() - new Date(log.gracePeriodEndsAt).getTime()) / 60000),
+        );
       }
 
       return {
@@ -271,12 +280,20 @@ export class OwnerVehiclesService {
     const { targetLotIds, ownerLots } = await this.getAuthorizedLotIds(ownerId, parkingLotId);
 
     if (targetLotIds.length === 0) {
-      throw new AppError('No authorized parking facilities found for this owner.', 404, 'NO_FACILITIES');
+      throw new AppError(
+        'No authorized parking facilities found for this owner.',
+        404,
+        'NO_FACILITIES',
+      );
     }
 
     const selectedLotId = targetLotIds[0];
     if (!selectedLotId) {
-      throw new AppError('No authorized parking facilities found for this owner.', 404, 'NO_FACILITIES');
+      throw new AppError(
+        'No authorized parking facilities found for this owner.',
+        404,
+        'NO_FACILITIES',
+      );
     }
 
     // Fetch floors
@@ -347,8 +364,8 @@ export class OwnerVehiclesService {
 
     const enrichedSlots = slots.map((s: any) => {
       const activeMov = movementMap.get(s._id.toString());
-      let locatorStatus: 'AVAILABLE' | 'PARKED_INSIDE' | 'OVERSTAYING' | 'EXPECTED' | 'MAINTENANCE' =
-        'AVAILABLE';
+      let locatorStatus:
+        'AVAILABLE' | 'PARKED_INSIDE' | 'OVERSTAYING' | 'EXPECTED' | 'MAINTENANCE' = 'AVAILABLE';
 
       if (s.slotStatus === 'Under Maintenance') {
         locatorStatus = 'MAINTENANCE';
@@ -373,7 +390,10 @@ export class OwnerVehiclesService {
 
       let currentStayMinutes = 0;
       if (activeMov?.entryTime) {
-        currentStayMinutes = Math.max(0, Math.round((now.getTime() - new Date(activeMov.entryTime).getTime()) / 60000));
+        currentStayMinutes = Math.max(
+          0,
+          Math.round((now.getTime() - new Date(activeMov.entryTime).getTime()) / 60000),
+        );
       }
 
       return {
@@ -423,7 +443,10 @@ export class OwnerVehiclesService {
       };
     });
 
-    const availableCount = Math.max(0, slots.length - occupiedCount - expectedCount - overstayCount);
+    const availableCount = Math.max(
+      0,
+      slots.length - occupiedCount - expectedCount - overstayCount,
+    );
 
     return {
       parkingLot: ownerLots.find((l) => l._id === selectedLotId.toString()) || null,

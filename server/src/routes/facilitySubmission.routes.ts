@@ -46,4 +46,3 @@ router.post('/upload-photo', facilityPhotoUpload.single('file'), uploadSubmissio
 router.post('/upload-plan-pdf', facilityPlanPdfUpload.single('file'), uploadSubmissionPlanPdf);
 
 export default router;
-

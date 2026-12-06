@@ -71,11 +71,7 @@ export async function uploadAvatar(
   }
 }
 
-export function streamAvatar(
-  req: Request,
-  res: Response,
-  next: NextFunction,
-): void {
+export function streamAvatar(req: Request, res: Response, next: NextFunction): void {
   try {
     const rawFilename = Array.isArray(req.params.filename)
       ? req.params.filename[0]
@@ -160,7 +156,10 @@ export async function requestMobileChangeOtp(
     if (!req.userId) {
       throw new AppError('Authentication required.', 401, 'E006');
     }
-    const result = await profileService.requestMobileChangeOtp(req.userId, req.body.newMobileNumber);
+    const result = await profileService.requestMobileChangeOtp(
+      req.userId,
+      req.body.newMobileNumber,
+    );
     sendSuccess(res, result.message, result);
   } catch (error) {
     next(error);

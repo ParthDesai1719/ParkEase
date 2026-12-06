@@ -90,9 +90,9 @@ async function runTests() {
       pricingPlans: [{ planName: 'Standard', vehicleType: 'Car', hourlyRate: 60, dailyRate: 400 }],
       parkingStatus: 'Active',
       operationalStatus: 'Open',
-      latitude: 19.0760,
+      latitude: 19.076,
       longitude: 72.8777,
-      location: { type: 'Point', coordinates: [72.8777, 19.0760] },
+      location: { type: 'Point', coordinates: [72.8777, 19.076] },
       isPublished: true,
       layoutValidated: true,
       hasStructure: true,
@@ -281,7 +281,10 @@ async function runTests() {
     console.log('\n--- Test 1: Booking Overview KPI Metrics ---');
     const overview = await adminOperationsService.getBookingOverview();
     console.log('Booking overview:', overview);
-    if (typeof overview.totalBookings !== 'number' || typeof overview.confirmedBookings !== 'number') {
+    if (
+      typeof overview.totalBookings !== 'number' ||
+      typeof overview.confirmedBookings !== 'number'
+    ) {
       throw new Error('Booking overview did not return valid numeric counts.');
     }
     console.log('✓ Test 1 Passed: Booking overview KPIs return valid database aggregations.');
@@ -297,7 +300,10 @@ async function runTests() {
       limit: 10,
     });
     console.log(`Found ${listResult.bookings.length} booking(s) matching search plate.`);
-    if (listResult.bookings.length === 0 || listResult.bookings[0].bookingReference !== bookingConfirmed.bookingReference) {
+    if (
+      listResult.bookings.length === 0 ||
+      listResult.bookings[0].bookingReference !== bookingConfirmed.bookingReference
+    ) {
       throw new Error('Failed to find confirmed booking by vehicle plate search.');
     }
     console.log('✓ Test 2 Passed: Multi-criteria debounced search and filtering verified.');
@@ -332,7 +338,9 @@ async function runTests() {
         throw new Error(`Expected HTTP 409 Conflict, got ${err.statusCode}`);
       }
     }
-    console.log('✓ Test 4 Passed: Server strictly prevented cancellation of active vehicle inside.');
+    console.log(
+      '✓ Test 4 Passed: Server strictly prevented cancellation of active vehicle inside.',
+    );
 
     // -------------------------------------------------------------
     // Test 5: Admin Authoritative Booking Cancellation & Centralized Refund
@@ -377,13 +385,17 @@ async function runTests() {
       throw new Error('Expected BOOKING_CANCELLED audit log.');
     }
 
-    console.log('✓ Test 5 Passed: Administrative cancellation, centralized refund, and slot release confirmed.');
+    console.log(
+      '✓ Test 5 Passed: Administrative cancellation, centralized refund, and slot release confirmed.',
+    );
 
     // -------------------------------------------------------------
     // Test 6: Dedicated View Cancellation Details
     // -------------------------------------------------------------
     console.log('\n--- Test 6: Dedicated View Cancellation Details ---');
-    const cancelDetails = await adminOperationsService.getBookingCancellationDetails(bookingConfirmed._id.toString());
+    const cancelDetails = await adminOperationsService.getBookingCancellationDetails(
+      bookingConfirmed._id.toString(),
+    );
     console.log('Cancellation details:', {
       cancellationBy: cancelDetails.cancellationBy,
       reason: cancelDetails.cancellationReason,
@@ -429,7 +441,10 @@ async function runTests() {
     console.log('Live duration (mins):', targetVehicle.liveDurationMinutes);
     console.log('Tracking status:', targetVehicle.trackingStatus);
     console.log('Security entry guard:', targetVehicle.securityStaff?.fullName);
-    if (targetVehicle.trackingStatus !== 'Inside Parking' || targetVehicle.liveDurationMinutes < 40) {
+    if (
+      targetVehicle.trackingStatus !== 'Inside Parking' ||
+      targetVehicle.liveDurationMinutes < 40
+    ) {
       throw new Error('Live duration or tracking status calculation error.');
     }
     console.log('✓ Test 8 Passed: Live vehicles table data with auto duration counter verified.');
@@ -438,7 +453,9 @@ async function runTests() {
     // Test 9: Live Vehicle Detail Inspection Dossier
     // -------------------------------------------------------------
     console.log('\n--- Test 9: Single Live Vehicle Deep Inspection ---');
-    const vehicleDetail = await adminOperationsService.getLiveVehicleDetails(bookingActive._id.toString());
+    const vehicleDetail = await adminOperationsService.getLiveVehicleDetails(
+      bookingActive._id.toString(),
+    );
     console.log('Detail plate:', vehicleDetail.booking.vehicleNumber);
     console.log('Bay location:', vehicleDetail.bayLocation.slot?.slotNumber);
     console.log('Movements count:', vehicleDetail.movementLogs.length);
@@ -462,11 +479,18 @@ async function runTests() {
           <strong>Official Brand Tokens:</strong> Logo, Navy Border (#1e3a8a), Status Badges, Document Footer Banner.
         </div>
       `,
-      ctaButton: { text: 'Open Admin Console', url: 'http://localhost:5173/admin/operations', variant: 'primary' },
+      ctaButton: {
+        text: 'Open Admin Console',
+        url: 'http://localhost:5173/admin/operations',
+        variant: 'primary',
+      },
       footerNotice: 'Automated test delivery verification.',
     });
 
-    if (!emailHtml.includes('/brand/document-logo.png') || !emailHtml.includes('/brand/document-footer.png')) {
+    if (
+      !emailHtml.includes('/brand/document-logo.png') ||
+      !emailHtml.includes('/brand/document-footer.png')
+    ) {
       throw new Error('Email template missing official ParkEase brand assets.');
     }
 
@@ -477,7 +501,10 @@ async function runTests() {
     }
 
     // Test sendWelcomeEmail with branded layout
-    const welcomeSent = await emailService.sendWelcomeEmail(customerUser.email, customerUser.fullName);
+    const welcomeSent = await emailService.sendWelcomeEmail(
+      customerUser.email,
+      customerUser.fullName,
+    );
     if (!welcomeSent) {
       throw new Error('sendWelcomeEmail delivery failed.');
     }

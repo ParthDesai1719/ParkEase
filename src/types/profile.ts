@@ -95,4 +95,3 @@ export interface VerifyMobileChangePayload {
   newMobileNumber: string;
   otp: string;
 }
-

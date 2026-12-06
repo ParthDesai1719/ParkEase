@@ -54,7 +54,10 @@ import { BookingConfirmationDialog } from '@/components/customer/booking/Booking
 import { CustomerReviewModal } from '@/components/customer/CustomerReviewModal';
 import { CustomerExtendBookingModal } from '@/components/customer/CustomerExtendBookingModal';
 import { CustomerBayNavigationCard } from '@/components/customer/booking/CustomerBayNavigationCard';
-import { buildReceiptConfirmationFromBooking } from '@/lib/bookingReceiptHelper';
+import {
+  buildReceiptConfirmationFromBooking,
+  buildOverstayReceiptFromBooking,
+} from '@/lib/bookingReceiptHelper';
 import { useAuthStore } from '@/stores/authStore';
 import { cn } from '@/lib/utils';
 
@@ -88,7 +91,10 @@ export const CustomerBookingDetailPage: React.FC = () => {
   const queryClient = useQueryClient();
 
   const [qrDialogBooking, setQrDialogBooking] = useState<CustomerBookingItem | null>(null);
-  const [receiptDialogBooking, setReceiptDialogBooking] = useState<CustomerBookingItem | null>(null);
+  const [receiptDialogBooking, setReceiptDialogBooking] = useState<CustomerBookingItem | null>(
+    null,
+  );
+  const [receiptModalMode, setReceiptModalMode] = useState<'BOOKING' | 'OVERSTAY'>('BOOKING');
   const [cancelModalOpen, setCancelModalOpen] = useState(false);
   const [cancelReason, setCancelReason] = useState('');
   const [isReviewModalOpen, setIsReviewModalOpen] = useState(false);
@@ -117,9 +123,7 @@ export const CustomerBookingDetailPage: React.FC = () => {
   const cancelMutation = useMutation({
     mutationFn: () => cancelCustomerBooking(id || '', cancelReason.trim() || undefined),
     onSuccess: (data) => {
-      toast.success(
-        `Reservation ${data.bookingReference || ''} has been cancelled successfully.`,
-      );
+      toast.success(`Reservation ${data.bookingReference || ''} has been cancelled successfully.`);
       setCancelModalOpen(false);
       setCancelReason('');
       invalidateBookingQueries();
@@ -245,7 +249,7 @@ export const CustomerBookingDetailPage: React.FC = () => {
     );
   }
 
-  const { booking, timeline, receiptData } = detailQuery.data;
+  const { booking, timeline, receiptData, overstayReceiptData } = detailQuery.data;
   const durationHours = Math.max(1, Math.ceil((booking.bookingDurationMinutes || 60) / 60));
 
   const getStatusBadgeClass = (status: CustomerBookingItem['bookingStatus']) => {
@@ -365,12 +369,30 @@ export const CustomerBookingDetailPage: React.FC = () => {
                   variant="outline"
                   size="sm"
                   className="gap-1.5 text-xs font-semibold"
-                  onClick={() => setReceiptDialogBooking(booking)}
+                  onClick={() => {
+                    setReceiptModalMode('BOOKING');
+                    setReceiptDialogBooking(booking);
+                  }}
                 >
                   <FileText className="h-4 w-4 text-primary" />
-                  Receipt & PDF
+                  Booking Receipt &amp; PDF
                 </Button>
               )}
+              {booking.overstay.additionalChargePaymentStatus === 'PAID' &&
+                booking.overstay.overstayPayment && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="gap-1.5 text-xs font-semibold border-emerald-500/40 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-500/10"
+                    onClick={() => {
+                      setReceiptModalMode('OVERSTAY');
+                      setReceiptDialogBooking(booking);
+                    }}
+                  >
+                    <FileText className="h-4 w-4" />
+                    Overstay Receipt &amp; PDF
+                  </Button>
+                )}
               {booking.bookingStatus === 'Confirmed' &&
                 new Date().getTime() < new Date(booking.scheduledEntryTime).getTime() && (
                   <Button
@@ -578,7 +600,8 @@ export const CustomerBookingDetailPage: React.FC = () => {
                     {booking.currentSlot.slotNumber}
                   </p>
                   <p className="mt-0.5 text-xs text-muted-foreground">
-                    {booking.floor.floorName} • Zone {booking.zone.zoneCode || booking.zone.zoneName}
+                    {booking.floor.floorName} • Zone{' '}
+                    {booking.zone.zoneCode || booking.zone.zoneName}
                   </p>
                 </div>
 
@@ -760,14 +783,15 @@ export const CustomerBookingDetailPage: React.FC = () => {
                     ₹{booking.baseAmount.toFixed(2)}
                   </span>
                 </div>
-                {typeof booking.platformBookingFee === 'number' && booking.platformBookingFee > 0 && (
-                  <div className="flex items-center justify-between text-muted-foreground">
-                    <span>Platform Booking Fee</span>
-                    <span className="font-mono font-semibold text-primary">
-                      ₹{booking.platformBookingFee.toFixed(2)}
-                    </span>
-                  </div>
-                )}
+                {typeof booking.platformBookingFee === 'number' &&
+                  booking.platformBookingFee > 0 && (
+                    <div className="flex items-center justify-between text-muted-foreground">
+                      <span>Platform Booking Fee</span>
+                      <span className="font-mono font-semibold text-primary">
+                        ₹{booking.platformBookingFee.toFixed(2)}
+                      </span>
+                    </div>
+                  )}
                 {booking.additionalCharges > 0 && (
                   <div className="flex items-center justify-between text-muted-foreground">
                     <span>Additional Charges</span>
@@ -778,18 +802,63 @@ export const CustomerBookingDetailPage: React.FC = () => {
                 )}
                 {booking.overstay.overstayCharge > 0 && (
                   <div className="flex items-center justify-between text-destructive">
-                    <span>Overstay Charges ({booking.overstay.overstayDurationMinutes}m)</span>
+                    <span className="flex items-center gap-1.5">
+                      Overstay Charges ({booking.overstay.overstayDurationMinutes}m)
+                      <Badge
+                        variant="outline"
+                        className={cn(
+                          'text-[9px] px-1.5 py-0',
+                          booking.overstay.additionalChargePaymentStatus === 'PAID'
+                            ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
+                            : 'border-destructive/40 bg-destructive/10 text-destructive',
+                        )}
+                      >
+                        {booking.overstay.additionalChargePaymentStatus}
+                      </Badge>
+                    </span>
                     <span className="font-mono font-bold">
                       ₹{booking.overstay.overstayCharge.toFixed(2)}
                     </span>
                   </div>
                 )}
-                <div className="border-t border-border/70 pt-3 flex items-center justify-between text-sm font-extrabold text-foreground">
-                  <span>Total Amount</span>
-                  <span className="font-mono text-base text-primary">
-                    ₹{booking.totalAmount.toFixed(2)}
-                  </span>
-                </div>
+                {(() => {
+                  const computedPaidAmount =
+                    typeof booking.paidAmount === 'number'
+                      ? booking.paidAmount
+                      : (booking.payment?.paymentStatus === 'SUCCESSFUL'
+                          ? booking.payment.amount ||
+                            booking.baseAmount + (booking.platformBookingFee ?? 0)
+                          : 0) +
+                        (booking.overstay.additionalChargePaymentStatus === 'PAID'
+                          ? (booking.overstay.overstayPayment?.amount ??
+                            booking.overstay.overstayCharge)
+                          : 0);
+                  const computedUnpaidAmount =
+                    typeof booking.unpaidAmount === 'number'
+                      ? booking.unpaidAmount
+                      : booking.overstay.additionalChargePaymentStatus === 'UNPAID'
+                        ? booking.overstay.overstayCharge
+                        : 0;
+
+                  return (
+                    <>
+                      <div className="border-t border-border/70 pt-3 flex items-center justify-between text-sm font-extrabold text-foreground">
+                        <span>Total Paid</span>
+                        <span className="font-mono text-base text-emerald-600 dark:text-emerald-400">
+                          ₹{computedPaidAmount.toFixed(2)}
+                        </span>
+                      </div>
+                      {computedUnpaidAmount > 0 && (
+                        <div className="flex items-center justify-between text-xs font-extrabold text-destructive">
+                          <span>Pending Due (Unpaid Overstay)</span>
+                          <span className="font-mono text-sm">
+                            ₹{computedUnpaidAmount.toFixed(2)}
+                          </span>
+                        </div>
+                      )}
+                    </>
+                  );
+                })()}
               </div>
 
               {/* Payment Record Info */}
@@ -891,7 +960,9 @@ export const CustomerBookingDetailPage: React.FC = () => {
         parkingLotId={receiptDialogBooking?.parkingLotId || booking.parkingLotId}
         confirmation={
           receiptDialogBooking
-            ? receiptData || buildReceiptConfirmationFromBooking(receiptDialogBooking, user)
+            ? receiptModalMode === 'OVERSTAY'
+              ? overstayReceiptData || buildOverstayReceiptFromBooking(receiptDialogBooking, user)
+              : receiptData || buildReceiptConfirmationFromBooking(receiptDialogBooking, user)
             : null
         }
         onGoToDashboard={() => {

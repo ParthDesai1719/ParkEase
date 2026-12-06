@@ -19,4 +19,3 @@ export function getActiveDragElement(): ActiveDragElement | null {
   }
   return null;
 }
-

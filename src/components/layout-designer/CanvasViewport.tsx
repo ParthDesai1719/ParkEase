@@ -12,7 +12,16 @@ import type {
 import { clampElementInsideBounds } from './types';
 import { CanvasElement } from './CanvasElement';
 import { Button } from '@/components/ui/button';
-import { Maximize2, Minimize2, Expand, Scaling } from 'lucide-react';
+import {
+  Maximize2,
+  Minimize2,
+  Expand,
+  Scaling,
+  RotateCcw,
+  RotateCw,
+  Trash2,
+  X,
+} from 'lucide-react';
 import { toast } from 'sonner';
 import { getActiveDragElement, setActiveDragElement } from './dragState';
 import { cn } from '@/lib/utils';
@@ -115,12 +124,54 @@ export function getZoneTheme(zoneCode?: string | null): ZoneTheme {
     return PRESET_ZONE_THEMES[code];
   }
   const colors: ZoneTheme[] = [
-    { color: '#6366f1', fill: 'rgba(99, 102, 241, 0.16)', border: '#818cf8', glow: 'rgba(99, 102, 241, 0.5)', badgeBg: 'bg-indigo-500/25', badgeText: 'text-indigo-300 font-bold' },
-    { color: '#14b8a6', fill: 'rgba(20, 184, 166, 0.16)', border: '#2dd4bf', glow: 'rgba(20, 184, 166, 0.5)', badgeBg: 'bg-teal-500/25', badgeText: 'text-teal-300 font-bold' },
-    { color: '#f97316', fill: 'rgba(249, 115, 22, 0.16)', border: '#fb923c', glow: 'rgba(249, 115, 22, 0.5)', badgeBg: 'bg-orange-500/25', badgeText: 'text-orange-300 font-bold' },
-    { color: '#d946ef', fill: 'rgba(217, 70, 239, 0.16)', border: '#e879f9', glow: 'rgba(217, 70, 239, 0.5)', badgeBg: 'bg-fuchsia-500/25', badgeText: 'text-fuchsia-300 font-bold' },
-    { color: '#e11d48', fill: 'rgba(225, 29, 72, 0.16)', border: '#fb7185', glow: 'rgba(225, 29, 72, 0.5)', badgeBg: 'bg-rose-500/25', badgeText: 'text-rose-300 font-bold' },
-    { color: '#0284c7', fill: 'rgba(2, 132, 199, 0.16)', border: '#38bdf8', glow: 'rgba(2, 132, 199, 0.5)', badgeBg: 'bg-sky-500/25', badgeText: 'text-sky-300 font-bold' },
+    {
+      color: '#6366f1',
+      fill: 'rgba(99, 102, 241, 0.16)',
+      border: '#818cf8',
+      glow: 'rgba(99, 102, 241, 0.5)',
+      badgeBg: 'bg-indigo-500/25',
+      badgeText: 'text-indigo-300 font-bold',
+    },
+    {
+      color: '#14b8a6',
+      fill: 'rgba(20, 184, 166, 0.16)',
+      border: '#2dd4bf',
+      glow: 'rgba(20, 184, 166, 0.5)',
+      badgeBg: 'bg-teal-500/25',
+      badgeText: 'text-teal-300 font-bold',
+    },
+    {
+      color: '#f97316',
+      fill: 'rgba(249, 115, 22, 0.16)',
+      border: '#fb923c',
+      glow: 'rgba(249, 115, 22, 0.5)',
+      badgeBg: 'bg-orange-500/25',
+      badgeText: 'text-orange-300 font-bold',
+    },
+    {
+      color: '#d946ef',
+      fill: 'rgba(217, 70, 239, 0.16)',
+      border: '#e879f9',
+      glow: 'rgba(217, 70, 239, 0.5)',
+      badgeBg: 'bg-fuchsia-500/25',
+      badgeText: 'text-fuchsia-300 font-bold',
+    },
+    {
+      color: '#e11d48',
+      fill: 'rgba(225, 29, 72, 0.16)',
+      border: '#fb7185',
+      glow: 'rgba(225, 29, 72, 0.5)',
+      badgeBg: 'bg-rose-500/25',
+      badgeText: 'text-rose-300 font-bold',
+    },
+    {
+      color: '#0284c7',
+      fill: 'rgba(2, 132, 199, 0.16)',
+      border: '#38bdf8',
+      glow: 'rgba(2, 132, 199, 0.5)',
+      badgeBg: 'bg-sky-500/25',
+      badgeText: 'text-sky-300 font-bold',
+    },
   ];
   let hash = 0;
   for (let i = 0; i < code.length; i++) hash = code.charCodeAt(i) + ((hash << 5) - hash);
@@ -144,7 +195,13 @@ interface CanvasViewportProps {
   onSelectElement: (element: LayoutElementData | null) => void;
   onUpdateElementPosition: (elementId: string, x: number, y: number) => void;
   onUpdateElementDimensions?: (elementId: string, width: number, height: number) => void;
-  onUpdateElementGeometry?: (elementId: string, x: number, y: number, width: number, height: number) => void;
+  onUpdateElementGeometry?: (
+    elementId: string,
+    x: number,
+    y: number,
+    width: number,
+    height: number,
+  ) => void;
   onUpdateElement?: (elementId: string, updatedFields: Partial<LayoutElementData>) => void;
   onUpdateCanvasConfig?: (config: Partial<LayoutCanvasConfig>) => void;
   onRotateElement: (elementId: string, customAngleOrDelta?: number, isDelta?: boolean) => void;
@@ -164,7 +221,13 @@ interface CanvasViewportProps {
   onToolChange?: (tool: ToolType) => void;
   enableSlotAssister?: boolean;
   canResizeCanvas?: boolean;
+  lockViewport?: boolean;
   onActionComplete?: () => void;
+  multiSelectedIds?: string[];
+  onMultiSelectElements?: (ids: string[]) => void;
+  onBulkRemoveElements?: (ids: string[]) => void;
+  onBulkRotateElements?: (ids: string[], deltaDeg: number) => void;
+  onBulkMoveElements?: (updates: Array<{ elementId: string; x: number; y: number }>) => void;
 }
 
 export interface DockPort {
@@ -173,14 +236,7 @@ export interface DockPort {
   offsetY: number;
   heading: 'north' | 'south' | 'east' | 'west';
   category:
-    | 'lane-end'
-    | 'curb'
-    | 'gate'
-    | 'ramp'
-    | 'slot-bay'
-    | 'slot-side'
-    | 'wall-joint'
-    | 'wall-face';
+    'lane-end' | 'curb' | 'gate' | 'ramp' | 'slot-bay' | 'slot-side' | 'wall-joint' | 'wall-face';
   label: string;
 }
 
@@ -242,8 +298,12 @@ export function rotateLocalPoint(
 }
 
 // Check whether an element is visually horizontal on canvas after accounting for rotation
-export function isElementVisuallyHorizontal(el: { width: number; height: number; rotation?: number }): boolean {
-  const rotRad = (((el.rotation || 0) % 360 + 360) % 360 * Math.PI) / 180;
+export function isElementVisuallyHorizontal(el: {
+  width: number;
+  height: number;
+  rotation?: number;
+}): boolean {
+  const rotRad = (((((el.rotation || 0) % 360) + 360) % 360) * Math.PI) / 180;
   const cos = Math.abs(Math.cos(rotRad));
   const sin = Math.abs(Math.sin(rotRad));
   const visualWidth = el.width * cos + el.height * sin;
@@ -270,7 +330,7 @@ export function getVisualBoundingBox(el: {
 } {
   const cx = el.x + el.width / 2;
   const cy = el.y + el.height / 2;
-  const rotRad = (((el.rotation || 0) % 360 + 360) % 360 * Math.PI) / 180;
+  const rotRad = (((((el.rotation || 0) % 360) + 360) % 360) * Math.PI) / 180;
   const cos = Math.abs(Math.cos(rotRad));
   const sin = Math.abs(Math.sin(rotRad));
   const vW = Math.round((el.width * cos + el.height * sin) * 10) / 10;
@@ -291,9 +351,7 @@ export function getVisualBoundingBox(el: {
 export function getElementDockPorts(el: LayoutElementData): DockPort[] {
   const isHorizontal = el.width >= el.height;
   const isSquareHub =
-    el.label?.includes('Square') ||
-    el.label?.includes('Connector') ||
-    el.label?.includes('Hub');
+    el.label?.includes('Square') || el.label?.includes('Connector') || el.label?.includes('Hub');
   // Only square-ish elements are corner turns (elongated lanes are always straight lanes)
   const isTurn =
     (el.label?.includes('Turn') || el.label?.includes('Corner')) &&
@@ -305,52 +363,220 @@ export function getElementDockPorts(el: LayoutElementData): DockPort[] {
     case 'DrivingLane': {
       if (isSquareHub) {
         // Universal 4-Way Square Junction Hub: 4 universal road mouths (North, South, East, West)
-        ports.push({ id: 'north', offsetX: el.width / 2, offsetY: 0, heading: 'north', category: 'lane-end', label: 'North Hub Port' });
-        ports.push({ id: 'south', offsetX: el.width / 2, offsetY: el.height, heading: 'south', category: 'lane-end', label: 'South Hub Port' });
-        ports.push({ id: 'west', offsetX: 0, offsetY: el.height / 2, heading: 'west', category: 'lane-end', label: 'West Hub Port' });
-        ports.push({ id: 'east', offsetX: el.width, offsetY: el.height / 2, heading: 'east', category: 'lane-end', label: 'East Hub Port' });
+        ports.push({
+          id: 'north',
+          offsetX: el.width / 2,
+          offsetY: 0,
+          heading: 'north',
+          category: 'lane-end',
+          label: 'North Hub Port',
+        });
+        ports.push({
+          id: 'south',
+          offsetX: el.width / 2,
+          offsetY: el.height,
+          heading: 'south',
+          category: 'lane-end',
+          label: 'South Hub Port',
+        });
+        ports.push({
+          id: 'west',
+          offsetX: 0,
+          offsetY: el.height / 2,
+          heading: 'west',
+          category: 'lane-end',
+          label: 'West Hub Port',
+        });
+        ports.push({
+          id: 'east',
+          offsetX: el.width,
+          offsetY: el.height / 2,
+          heading: 'east',
+          category: 'lane-end',
+          label: 'East Hub Port',
+        });
       } else if (isTurn) {
         // 90° Turn Connector: 4 universal road mouths (strictly lane-end)
-        ports.push({ id: 'west', offsetX: 0, offsetY: el.height / 2, heading: 'west', category: 'lane-end', label: 'West Road Port' });
-        ports.push({ id: 'east', offsetX: el.width, offsetY: el.height / 2, heading: 'east', category: 'lane-end', label: 'East Road Port' });
-        ports.push({ id: 'north', offsetX: el.width / 2, offsetY: 0, heading: 'north', category: 'lane-end', label: 'North Road Port' });
-        ports.push({ id: 'south', offsetX: el.width / 2, offsetY: el.height, heading: 'south', category: 'lane-end', label: 'South Road Port' });
+        ports.push({
+          id: 'west',
+          offsetX: 0,
+          offsetY: el.height / 2,
+          heading: 'west',
+          category: 'lane-end',
+          label: 'West Road Port',
+        });
+        ports.push({
+          id: 'east',
+          offsetX: el.width,
+          offsetY: el.height / 2,
+          heading: 'east',
+          category: 'lane-end',
+          label: 'East Road Port',
+        });
+        ports.push({
+          id: 'north',
+          offsetX: el.width / 2,
+          offsetY: 0,
+          heading: 'north',
+          category: 'lane-end',
+          label: 'North Road Port',
+        });
+        ports.push({
+          id: 'south',
+          offsetX: el.width / 2,
+          offsetY: el.height,
+          heading: 'south',
+          category: 'lane-end',
+          label: 'South Road Port',
+        });
       } else if (isTJunction) {
         // T-Junction: West and East through-road, plus North & South merge stems
-        ports.push({ id: 'west', offsetX: 0, offsetY: el.height / 2, heading: 'west', category: 'lane-end', label: 'Through Road (West)' });
-        ports.push({ id: 'east', offsetX: el.width, offsetY: el.height / 2, heading: 'east', category: 'lane-end', label: 'Through Road (East)' });
-        ports.push({ id: 'south-stem', offsetX: el.width / 2, offsetY: el.height, heading: 'south', category: 'lane-end', label: 'Merge Stem (South)' });
-        ports.push({ id: 'north-stem', offsetX: el.width / 2, offsetY: 0, heading: 'north', category: 'lane-end', label: 'Merge Stem (North)' });
+        ports.push({
+          id: 'west',
+          offsetX: 0,
+          offsetY: el.height / 2,
+          heading: 'west',
+          category: 'lane-end',
+          label: 'Through Road (West)',
+        });
+        ports.push({
+          id: 'east',
+          offsetX: el.width,
+          offsetY: el.height / 2,
+          heading: 'east',
+          category: 'lane-end',
+          label: 'Through Road (East)',
+        });
+        ports.push({
+          id: 'south-stem',
+          offsetX: el.width / 2,
+          offsetY: el.height,
+          heading: 'south',
+          category: 'lane-end',
+          label: 'Merge Stem (South)',
+        });
+        ports.push({
+          id: 'north-stem',
+          offsetX: el.width / 2,
+          offsetY: 0,
+          heading: 'north',
+          category: 'lane-end',
+          label: 'Merge Stem (North)',
+        });
       } else if (isHorizontal) {
         // Straight Horizontal Lane:
         // Road ends are strictly 'lane-end' (NO half-length snaps)
-        ports.push({ id: 'west', offsetX: 0, offsetY: el.height / 2, heading: 'west', category: 'lane-end', label: 'West End' });
-        ports.push({ id: 'east', offsetX: el.width, offsetY: el.height / 2, heading: 'east', category: 'lane-end', label: 'East End' });
+        ports.push({
+          id: 'west',
+          offsetX: 0,
+          offsetY: el.height / 2,
+          heading: 'west',
+          category: 'lane-end',
+          label: 'West End',
+        });
+        ports.push({
+          id: 'east',
+          offsetX: el.width,
+          offsetY: el.height / 2,
+          heading: 'east',
+          category: 'lane-end',
+          label: 'East End',
+        });
         // Curbs for parking slots only (category: 'curb')
-        ports.push({ id: 'north-curb', offsetX: el.width / 2, offsetY: 0, heading: 'north', category: 'curb', label: 'North Curb' });
-        ports.push({ id: 'south-curb', offsetX: el.width / 2, offsetY: el.height, heading: 'south', category: 'curb', label: 'South Curb' });
+        ports.push({
+          id: 'north-curb',
+          offsetX: el.width / 2,
+          offsetY: 0,
+          heading: 'north',
+          category: 'curb',
+          label: 'North Curb',
+        });
+        ports.push({
+          id: 'south-curb',
+          offsetX: el.width / 2,
+          offsetY: el.height,
+          heading: 'south',
+          category: 'curb',
+          label: 'South Curb',
+        });
         // Multiple docking points along longer horizontal lanes for rows of slots
         const step = 60;
         for (let cx = step; cx <= el.width - step; cx += step) {
           if (Math.abs(cx - el.width / 2) > 15) {
-            ports.push({ id: `north-curb-${cx}`, offsetX: cx, offsetY: 0, heading: 'north', category: 'curb', label: 'North Curb' });
-            ports.push({ id: `south-curb-${cx}`, offsetX: cx, offsetY: el.height, heading: 'south', category: 'curb', label: 'South Curb' });
+            ports.push({
+              id: `north-curb-${cx}`,
+              offsetX: cx,
+              offsetY: 0,
+              heading: 'north',
+              category: 'curb',
+              label: 'North Curb',
+            });
+            ports.push({
+              id: `south-curb-${cx}`,
+              offsetX: cx,
+              offsetY: el.height,
+              heading: 'south',
+              category: 'curb',
+              label: 'South Curb',
+            });
           }
         }
       } else {
         // Straight Vertical Lane:
         // Road ends are strictly 'lane-end' (NO half-length snaps)
-        ports.push({ id: 'north', offsetX: el.width / 2, offsetY: 0, heading: 'north', category: 'lane-end', label: 'North End' });
-        ports.push({ id: 'south', offsetX: el.width / 2, offsetY: el.height, heading: 'south', category: 'lane-end', label: 'South End' });
+        ports.push({
+          id: 'north',
+          offsetX: el.width / 2,
+          offsetY: 0,
+          heading: 'north',
+          category: 'lane-end',
+          label: 'North End',
+        });
+        ports.push({
+          id: 'south',
+          offsetX: el.width / 2,
+          offsetY: el.height,
+          heading: 'south',
+          category: 'lane-end',
+          label: 'South End',
+        });
         // Curbs for parking slots only (category: 'curb')
-        ports.push({ id: 'west-curb', offsetX: 0, offsetY: el.height / 2, heading: 'west', category: 'curb', label: 'West Curb' });
-        ports.push({ id: 'east-curb', offsetX: el.width, offsetY: el.height / 2, heading: 'east', category: 'curb', label: 'East Curb' });
+        ports.push({
+          id: 'west-curb',
+          offsetX: 0,
+          offsetY: el.height / 2,
+          heading: 'west',
+          category: 'curb',
+          label: 'West Curb',
+        });
+        ports.push({
+          id: 'east-curb',
+          offsetX: el.width,
+          offsetY: el.height / 2,
+          heading: 'east',
+          category: 'curb',
+          label: 'East Curb',
+        });
         // Multiple docking points along longer vertical lanes for rows of slots
         const step = 60;
         for (let cy = step; cy <= el.height - step; cy += step) {
           if (Math.abs(cy - el.height / 2) > 15) {
-            ports.push({ id: `west-curb-${cy}`, offsetX: 0, offsetY: cy, heading: 'west', category: 'curb', label: 'West Curb' });
-            ports.push({ id: `east-curb-${cy}`, offsetX: el.width, offsetY: cy, heading: 'east', category: 'curb', label: 'East Curb' });
+            ports.push({
+              id: `west-curb-${cy}`,
+              offsetX: 0,
+              offsetY: cy,
+              heading: 'west',
+              category: 'curb',
+              label: 'West Curb',
+            });
+            ports.push({
+              id: `east-curb-${cy}`,
+              offsetX: el.width,
+              offsetY: cy,
+              heading: 'east',
+              category: 'curb',
+              label: 'East Curb',
+            });
           }
         }
       }
@@ -360,9 +586,23 @@ export function getElementDockPorts(el: LayoutElementData): DockPort[] {
     case 'Entrance': {
       // Vehicles enter into driving lane
       if (isHorizontal) {
-        ports.push({ id: 'mouth', offsetX: el.width, offsetY: el.height / 2, heading: 'east', category: 'gate', label: 'Entry to Road' });
+        ports.push({
+          id: 'mouth',
+          offsetX: el.width,
+          offsetY: el.height / 2,
+          heading: 'east',
+          category: 'gate',
+          label: 'Entry to Road',
+        });
       } else {
-        ports.push({ id: 'mouth', offsetX: el.width / 2, offsetY: el.height, heading: 'south', category: 'gate', label: 'Entry to Road' });
+        ports.push({
+          id: 'mouth',
+          offsetX: el.width / 2,
+          offsetY: el.height,
+          heading: 'south',
+          category: 'gate',
+          label: 'Entry to Road',
+        });
       }
       break;
     }
@@ -370,9 +610,23 @@ export function getElementDockPorts(el: LayoutElementData): DockPort[] {
     case 'Exit': {
       // Vehicles exit from driving lane into gate
       if (isHorizontal) {
-        ports.push({ id: 'mouth', offsetX: 0, offsetY: el.height / 2, heading: 'west', category: 'gate', label: 'Exit from Road' });
+        ports.push({
+          id: 'mouth',
+          offsetX: 0,
+          offsetY: el.height / 2,
+          heading: 'west',
+          category: 'gate',
+          label: 'Exit from Road',
+        });
       } else {
-        ports.push({ id: 'mouth', offsetX: el.width / 2, offsetY: 0, heading: 'north', category: 'gate', label: 'Exit from Road' });
+        ports.push({
+          id: 'mouth',
+          offsetX: el.width / 2,
+          offsetY: 0,
+          heading: 'north',
+          category: 'gate',
+          label: 'Exit from Road',
+        });
       }
       break;
     }
@@ -381,11 +635,39 @@ export function getElementDockPorts(el: LayoutElementData): DockPort[] {
     case 'RampPortal': {
       // Ramps transition traffic across floors
       if (isHorizontal) {
-        ports.push({ id: 'portal-a', offsetX: 0, offsetY: el.height / 2, heading: 'west', category: 'ramp', label: 'Ramp Port' });
-        ports.push({ id: 'portal-b', offsetX: el.width, offsetY: el.height / 2, heading: 'east', category: 'ramp', label: 'Ramp Port' });
+        ports.push({
+          id: 'portal-a',
+          offsetX: 0,
+          offsetY: el.height / 2,
+          heading: 'west',
+          category: 'ramp',
+          label: 'Ramp Port',
+        });
+        ports.push({
+          id: 'portal-b',
+          offsetX: el.width,
+          offsetY: el.height / 2,
+          heading: 'east',
+          category: 'ramp',
+          label: 'Ramp Port',
+        });
       } else {
-        ports.push({ id: 'portal-a', offsetX: el.width / 2, offsetY: 0, heading: 'north', category: 'ramp', label: 'Ramp Port' });
-        ports.push({ id: 'portal-b', offsetX: el.width / 2, offsetY: el.height, heading: 'south', category: 'ramp', label: 'Ramp Port' });
+        ports.push({
+          id: 'portal-a',
+          offsetX: el.width / 2,
+          offsetY: 0,
+          heading: 'north',
+          category: 'ramp',
+          label: 'Ramp Port',
+        });
+        ports.push({
+          id: 'portal-b',
+          offsetX: el.width / 2,
+          offsetY: el.height,
+          heading: 'south',
+          category: 'ramp',
+          label: 'Ramp Port',
+        });
       }
       break;
     }
@@ -393,15 +675,71 @@ export function getElementDockPorts(el: LayoutElementData): DockPort[] {
     case 'ParkingSlot': {
       // Slots have open bay entry (slot-bay) that docks to road curbs, and side edges (slot-side) that dock side-by-side
       if (isHorizontal) {
-        ports.push({ id: 'mouth-west', offsetX: 0, offsetY: el.height / 2, heading: 'west', category: 'slot-bay', label: 'Slot Bay Entry' });
-        ports.push({ id: 'mouth-east', offsetX: el.width, offsetY: el.height / 2, heading: 'east', category: 'slot-bay', label: 'Slot Bay Entry' });
-        ports.push({ id: 'side-north', offsetX: el.width / 2, offsetY: 0, heading: 'north', category: 'slot-side', label: 'Adjacent Slot' });
-        ports.push({ id: 'side-south', offsetX: el.width / 2, offsetY: el.height, heading: 'south', category: 'slot-side', label: 'Adjacent Slot' });
+        ports.push({
+          id: 'mouth-west',
+          offsetX: 0,
+          offsetY: el.height / 2,
+          heading: 'west',
+          category: 'slot-bay',
+          label: 'Slot Bay Entry',
+        });
+        ports.push({
+          id: 'mouth-east',
+          offsetX: el.width,
+          offsetY: el.height / 2,
+          heading: 'east',
+          category: 'slot-bay',
+          label: 'Slot Bay Entry',
+        });
+        ports.push({
+          id: 'side-north',
+          offsetX: el.width / 2,
+          offsetY: 0,
+          heading: 'north',
+          category: 'slot-side',
+          label: 'Adjacent Slot',
+        });
+        ports.push({
+          id: 'side-south',
+          offsetX: el.width / 2,
+          offsetY: el.height,
+          heading: 'south',
+          category: 'slot-side',
+          label: 'Adjacent Slot',
+        });
       } else {
-        ports.push({ id: 'mouth-south', offsetX: el.width / 2, offsetY: el.height, heading: 'south', category: 'slot-bay', label: 'Slot Bay Entry' });
-        ports.push({ id: 'mouth-north', offsetX: el.width / 2, offsetY: 0, heading: 'north', category: 'slot-bay', label: 'Slot Bay Entry' });
-        ports.push({ id: 'side-west', offsetX: 0, offsetY: el.height / 2, heading: 'west', category: 'slot-side', label: 'Adjacent Slot' });
-        ports.push({ id: 'side-east', offsetX: el.width, offsetY: el.height / 2, heading: 'east', category: 'slot-side', label: 'Adjacent Slot' });
+        ports.push({
+          id: 'mouth-south',
+          offsetX: el.width / 2,
+          offsetY: el.height,
+          heading: 'south',
+          category: 'slot-bay',
+          label: 'Slot Bay Entry',
+        });
+        ports.push({
+          id: 'mouth-north',
+          offsetX: el.width / 2,
+          offsetY: 0,
+          heading: 'north',
+          category: 'slot-bay',
+          label: 'Slot Bay Entry',
+        });
+        ports.push({
+          id: 'side-west',
+          offsetX: 0,
+          offsetY: el.height / 2,
+          heading: 'west',
+          category: 'slot-side',
+          label: 'Adjacent Slot',
+        });
+        ports.push({
+          id: 'side-east',
+          offsetX: el.width,
+          offsetY: el.height / 2,
+          heading: 'east',
+          category: 'slot-side',
+          label: 'Adjacent Slot',
+        });
       }
       break;
     }
@@ -409,27 +747,111 @@ export function getElementDockPorts(el: LayoutElementData): DockPort[] {
     case 'Wall': {
       // Walls only connect to other walls and pillars
       if (isHorizontal) {
-        ports.push({ id: 'west-end', offsetX: 0, offsetY: el.height / 2, heading: 'west', category: 'wall-joint', label: 'West Wall End' });
-        ports.push({ id: 'east-end', offsetX: el.width, offsetY: el.height / 2, heading: 'east', category: 'wall-joint', label: 'East Wall End' });
-        ports.push({ id: 'north-face', offsetX: el.width / 2, offsetY: 0, heading: 'north', category: 'wall-face', label: 'North Wall Face' });
-        ports.push({ id: 'south-face', offsetX: el.width / 2, offsetY: el.height, heading: 'south', category: 'wall-face', label: 'South Wall Face' });
+        ports.push({
+          id: 'west-end',
+          offsetX: 0,
+          offsetY: el.height / 2,
+          heading: 'west',
+          category: 'wall-joint',
+          label: 'West Wall End',
+        });
+        ports.push({
+          id: 'east-end',
+          offsetX: el.width,
+          offsetY: el.height / 2,
+          heading: 'east',
+          category: 'wall-joint',
+          label: 'East Wall End',
+        });
+        ports.push({
+          id: 'north-face',
+          offsetX: el.width / 2,
+          offsetY: 0,
+          heading: 'north',
+          category: 'wall-face',
+          label: 'North Wall Face',
+        });
+        ports.push({
+          id: 'south-face',
+          offsetX: el.width / 2,
+          offsetY: el.height,
+          heading: 'south',
+          category: 'wall-face',
+          label: 'South Wall Face',
+        });
         const step = 40;
         for (let cx = step; cx <= el.width - step; cx += step) {
           if (Math.abs(cx - el.width / 2) > 15) {
-            ports.push({ id: `north-face-${cx}`, offsetX: cx, offsetY: 0, heading: 'north', category: 'wall-face', label: 'Wall Face Joint' });
-            ports.push({ id: `south-face-${cx}`, offsetX: cx, offsetY: el.height, heading: 'south', category: 'wall-face', label: 'Wall Face Joint' });
+            ports.push({
+              id: `north-face-${cx}`,
+              offsetX: cx,
+              offsetY: 0,
+              heading: 'north',
+              category: 'wall-face',
+              label: 'Wall Face Joint',
+            });
+            ports.push({
+              id: `south-face-${cx}`,
+              offsetX: cx,
+              offsetY: el.height,
+              heading: 'south',
+              category: 'wall-face',
+              label: 'Wall Face Joint',
+            });
           }
         }
       } else {
-        ports.push({ id: 'north-end', offsetX: el.width / 2, offsetY: 0, heading: 'north', category: 'wall-joint', label: 'North Wall End' });
-        ports.push({ id: 'south-end', offsetX: el.width / 2, offsetY: el.height, heading: 'south', category: 'wall-joint', label: 'South Wall End' });
-        ports.push({ id: 'west-face', offsetX: 0, offsetY: el.height / 2, heading: 'west', category: 'wall-face', label: 'West Wall Face' });
-        ports.push({ id: 'east-face', offsetX: el.width, offsetY: el.height / 2, heading: 'east', category: 'wall-face', label: 'East Wall Face' });
+        ports.push({
+          id: 'north-end',
+          offsetX: el.width / 2,
+          offsetY: 0,
+          heading: 'north',
+          category: 'wall-joint',
+          label: 'North Wall End',
+        });
+        ports.push({
+          id: 'south-end',
+          offsetX: el.width / 2,
+          offsetY: el.height,
+          heading: 'south',
+          category: 'wall-joint',
+          label: 'South Wall End',
+        });
+        ports.push({
+          id: 'west-face',
+          offsetX: 0,
+          offsetY: el.height / 2,
+          heading: 'west',
+          category: 'wall-face',
+          label: 'West Wall Face',
+        });
+        ports.push({
+          id: 'east-face',
+          offsetX: el.width,
+          offsetY: el.height / 2,
+          heading: 'east',
+          category: 'wall-face',
+          label: 'East Wall Face',
+        });
         const step = 40;
         for (let cy = step; cy <= el.height - step; cy += step) {
           if (Math.abs(cy - el.height / 2) > 15) {
-            ports.push({ id: `west-face-${cy}`, offsetX: 0, offsetY: cy, heading: 'west', category: 'wall-face', label: 'Wall Face Joint' });
-            ports.push({ id: `east-face-${cy}`, offsetX: el.width, offsetY: cy, heading: 'east', category: 'wall-face', label: 'Wall Face Joint' });
+            ports.push({
+              id: `west-face-${cy}`,
+              offsetX: 0,
+              offsetY: cy,
+              heading: 'west',
+              category: 'wall-face',
+              label: 'Wall Face Joint',
+            });
+            ports.push({
+              id: `east-face-${cy}`,
+              offsetX: el.width,
+              offsetY: cy,
+              heading: 'east',
+              category: 'wall-face',
+              label: 'Wall Face Joint',
+            });
           }
         }
       }
@@ -438,10 +860,38 @@ export function getElementDockPorts(el: LayoutElementData): DockPort[] {
 
     case 'Pillar': {
       // Concrete Pillars dock walls and columns
-      ports.push({ id: 'north-face', offsetX: el.width / 2, offsetY: 0, heading: 'north', category: 'wall-joint', label: 'North Pillar Face' });
-      ports.push({ id: 'south-face', offsetX: el.width / 2, offsetY: el.height, heading: 'south', category: 'wall-joint', label: 'South Pillar Face' });
-      ports.push({ id: 'west-face', offsetX: 0, offsetY: el.height / 2, heading: 'west', category: 'wall-joint', label: 'West Pillar Face' });
-      ports.push({ id: 'east-face', offsetX: el.width, offsetY: el.height / 2, heading: 'east', category: 'wall-joint', label: 'East Pillar Face' });
+      ports.push({
+        id: 'north-face',
+        offsetX: el.width / 2,
+        offsetY: 0,
+        heading: 'north',
+        category: 'wall-joint',
+        label: 'North Pillar Face',
+      });
+      ports.push({
+        id: 'south-face',
+        offsetX: el.width / 2,
+        offsetY: el.height,
+        heading: 'south',
+        category: 'wall-joint',
+        label: 'South Pillar Face',
+      });
+      ports.push({
+        id: 'west-face',
+        offsetX: 0,
+        offsetY: el.height / 2,
+        heading: 'west',
+        category: 'wall-joint',
+        label: 'West Pillar Face',
+      });
+      ports.push({
+        id: 'east-face',
+        offsetX: el.width,
+        offsetY: el.height / 2,
+        heading: 'east',
+        category: 'wall-joint',
+        label: 'East Pillar Face',
+      });
       break;
     }
   }
@@ -451,7 +901,15 @@ export function getElementDockPorts(el: LayoutElementData): DockPort[] {
 
 export interface ConnectedElementInfo {
   element: LayoutElementData;
-  connectionType: 'road' | 'gate' | 'ramp' | 'slot' | 'hub-junction' | 'wall-joint' | 'wall-merged' | 'pillar-joint';
+  connectionType:
+    | 'road'
+    | 'gate'
+    | 'ramp'
+    | 'slot'
+    | 'hub-junction'
+    | 'wall-joint'
+    | 'wall-merged'
+    | 'pillar-joint';
   myPortLabel: string;
   otherPortLabel: string;
 }
@@ -466,7 +924,13 @@ export function findConnectedElements(
   const targetPorts = getElementDockPorts(target);
 
   const targetWorldPorts = targetPorts.map((p) => {
-    const { rx, ry } = rotateLocalPoint(p.offsetX, p.offsetY, target.width, target.height, target.rotation || 0);
+    const { rx, ry } = rotateLocalPoint(
+      p.offsetX,
+      p.offsetY,
+      target.width,
+      target.height,
+      target.rotation || 0,
+    );
     return {
       port: p,
       x: target.x + rx,
@@ -510,7 +974,13 @@ export function findConnectedElements(
     for (const tp of targetWorldPorts) {
       if (isConnected) break;
       for (const op of otherPorts) {
-        const { rx, ry } = rotateLocalPoint(op.offsetX, op.offsetY, other.width, other.height, other.rotation || 0);
+        const { rx, ry } = rotateLocalPoint(
+          op.offsetX,
+          op.offsetY,
+          other.width,
+          other.height,
+          other.rotation || 0,
+        );
         const oWorldX = other.x + rx;
         const oWorldY = other.y + ry;
 
@@ -534,13 +1004,24 @@ export function findConnectedElements(
             isConnected = true;
             if (other.elementType === 'Pillar' || target.elementType === 'Pillar') {
               connType = 'pillar-joint';
-            } else if (catA === 'wall-joint' || catA === 'wall-face' || catB === 'wall-joint' || catB === 'wall-face') {
-              connType = catA === 'wall-joint' && catB === 'wall-joint' ? 'wall-merged' : 'wall-joint';
+            } else if (
+              catA === 'wall-joint' ||
+              catA === 'wall-face' ||
+              catB === 'wall-joint' ||
+              catB === 'wall-face'
+            ) {
+              connType =
+                catA === 'wall-joint' && catB === 'wall-joint' ? 'wall-merged' : 'wall-joint';
             } else if (catA === 'gate' || catB === 'gate') {
               connType = 'gate';
             } else if (catA === 'ramp' || catB === 'ramp') {
               connType = 'ramp';
-            } else if (catA === 'slot-side' || catB === 'slot-side' || catA === 'slot-bay' || catB === 'slot-bay') {
+            } else if (
+              catA === 'slot-side' ||
+              catB === 'slot-side' ||
+              catA === 'slot-bay' ||
+              catB === 'slot-bay'
+            ) {
               connType = 'slot';
             } else {
               connType = 'road';
@@ -556,12 +1037,28 @@ export function findConnectedElements(
     // Check Wall-to-Wall or Wall-to-Pillar bounding box touch/overlap
     if (!isConnected && (target.elementType === 'Wall' || target.elementType === 'Pillar')) {
       if (other.elementType === 'Wall' || other.elementType === 'Pillar') {
-        const overlapX = Math.max(0, Math.min(target.x + target.width, other.x + other.width) - Math.max(target.x, other.x));
-        const overlapY = Math.max(0, Math.min(target.y + target.height, other.y + other.height) - Math.max(target.y, other.y));
-        const touchDistX = Math.min(Math.abs(target.x + target.width - other.x), Math.abs(other.x + other.width - target.x));
-        const touchDistY = Math.min(Math.abs(target.y + target.height - other.y), Math.abs(other.y + other.height - target.y));
+        const overlapX = Math.max(
+          0,
+          Math.min(target.x + target.width, other.x + other.width) - Math.max(target.x, other.x),
+        );
+        const overlapY = Math.max(
+          0,
+          Math.min(target.y + target.height, other.y + other.height) - Math.max(target.y, other.y),
+        );
+        const touchDistX = Math.min(
+          Math.abs(target.x + target.width - other.x),
+          Math.abs(other.x + other.width - target.x),
+        );
+        const touchDistY = Math.min(
+          Math.abs(target.y + target.height - other.y),
+          Math.abs(other.y + other.height - target.y),
+        );
 
-        if ((overlapX > 0 && touchDistY <= 10) || (overlapY > 0 && touchDistX <= 10) || (overlapX > 0 && overlapY > 0)) {
+        if (
+          (overlapX > 0 && touchDistY <= 10) ||
+          (overlapY > 0 && touchDistX <= 10) ||
+          (overlapX > 0 && overlapY > 0)
+        ) {
           isConnected = true;
           if (target.elementType === 'Pillar' || other.elementType === 'Pillar') {
             connType = 'pillar-joint';
@@ -584,7 +1081,12 @@ export function findConnectedElements(
         const wallRight = target.x + target.width;
         const wallBottom = target.y + target.height;
 
-        const intersects = !(gateRight < wallLeft || gateLeft > wallRight || gateBottom < wallTop || gateTop > wallBottom);
+        const intersects = !(
+          gateRight < wallLeft ||
+          gateLeft > wallRight ||
+          gateBottom < wallTop ||
+          gateTop > wallBottom
+        );
         if (intersects) {
           isConnected = true;
           connType = 'gate';
@@ -595,7 +1097,11 @@ export function findConnectedElements(
     }
 
     // Check In-Lane Embedded Junction connection
-    if (!isConnected && target.elementType === 'DrivingLane' && other.elementType === 'DrivingLane') {
+    if (
+      !isConnected &&
+      target.elementType === 'DrivingLane' &&
+      other.elementType === 'DrivingLane'
+    ) {
       const isTargetHub =
         target.label?.includes('Square') ||
         target.label?.includes('Connector') ||
@@ -657,7 +1163,10 @@ export function findConnectedElements(
         isConnected = true;
         connType = 'slot';
         myLabel = target.elementType === 'ParkingSlot' ? 'Slot Nav Route' : 'Servicing Roadway';
-        otherLabel = other.elementType === 'DrivingLane' ? (other.label || 'Roadway Route') : `Bay ${other.slotNumber || other.elementId}`;
+        otherLabel =
+          other.elementType === 'DrivingLane'
+            ? other.label || 'Roadway Route'
+            : `Bay ${other.slotNumber || other.elementId}`;
       }
     }
 
@@ -827,8 +1336,8 @@ export function findUniversalSnap(
             other.elementType === 'Pillar' || targetElem.elementType === 'Pillar'
               ? '🏛 DOCKED TO CONCRETE PILLAR'
               : tPort.category === 'wall-joint' && oPort.category === 'wall-joint'
-              ? '🧱 WALLS MERGED (CONTINUOUS)'
-              : '🧱 WALL T-JUNCTION MERGED';
+                ? '🧱 WALLS MERGED (CONTINUOUS)'
+                : '🧱 WALL T-JUNCTION MERGED';
         }
 
         if (!isCompatible) continue;
@@ -1038,9 +1547,7 @@ export function findUniversalSnap(
         const candY = vOther.cy - targetElem.height / 2;
         const distY = Math.abs(rawY - candY);
         // Generous horizontal overlap checking allowing connector anywhere along or near the lane
-        const xOverlap =
-          rawX + targetElem.width >= vOther.left - 40 &&
-          rawX <= vOther.right + 40;
+        const xOverlap = rawX + targetElem.width >= vOther.left - 40 && rawX <= vOther.right + 40;
         const verticalThreshold = Math.max(70, vOther.height / 2 + 40);
 
         if (distY < verticalThreshold && xOverlap) {
@@ -1059,7 +1566,10 @@ export function findUniversalSnap(
               } else {
                 const localOffset = rawX - vOther.left;
                 const snappedOffset = Math.round(localOffset / 20) * 20;
-                snapX = Math.max(vOther.left, Math.min(vOther.right - targetElem.width, vOther.left + snappedOffset));
+                snapX = Math.max(
+                  vOther.left,
+                  Math.min(vOther.right - targetElem.width, vOther.left + snappedOffset),
+                );
               }
             }
 
@@ -1076,9 +1586,7 @@ export function findUniversalSnap(
         // Vertical lane: Center the square connector horizontally onto the lane
         const candX = vOther.cx - targetElem.width / 2;
         const distX = Math.abs(rawX - candX);
-        const yOverlap =
-          rawY + targetElem.height >= vOther.top - 40 &&
-          rawY <= vOther.bottom + 40;
+        const yOverlap = rawY + targetElem.height >= vOther.top - 40 && rawY <= vOther.bottom + 40;
         const horizontalThreshold = Math.max(70, vOther.width / 2 + 40);
 
         if (distX < horizontalThreshold && yOverlap) {
@@ -1096,7 +1604,10 @@ export function findUniversalSnap(
               } else {
                 const localOffset = rawY - vOther.top;
                 const snappedOffset = Math.round(localOffset / 20) * 20;
-                snapY = Math.max(vOther.top, Math.min(vOther.bottom - targetElem.height, vOther.top + snappedOffset));
+                snapY = Math.max(
+                  vOther.top,
+                  Math.min(vOther.bottom - targetElem.height, vOther.top + snappedOffset),
+                );
               }
             }
 
@@ -1123,9 +1634,7 @@ export function findUniversalSnap(
         // Horizontal Wall: Center the gate vertically on the wall to cut through it
         const candY = vOther.cy - targetElem.height / 2;
         const distY = Math.abs(rawY - candY);
-        const xOverlap =
-          rawX + targetElem.width >= vOther.left - 20 &&
-          rawX <= vOther.right + 20;
+        const xOverlap = rawX + targetElem.width >= vOther.left - 20 && rawX <= vOther.right + 20;
 
         if (distY < 45 && xOverlap) {
           if (distY < minDistance) {
@@ -1144,14 +1653,15 @@ export function findUniversalSnap(
         // Vertical Wall: Center the gate horizontally on the wall to cut through it
         const candX = vOther.cx - targetElem.width / 2;
         const distX = Math.abs(rawX - candX);
-        const yOverlap =
-          rawY + targetElem.height >= vOther.top - 20 &&
-          rawY <= vOther.bottom + 20;
+        const yOverlap = rawY + targetElem.height >= vOther.top - 20 && rawY <= vOther.bottom + 20;
 
         if (distX < 45 && yOverlap) {
           if (distX < minDistance) {
             minDistance = distX;
-            const clampedY = Math.max(vOther.top, Math.min(vOther.bottom - targetElem.height, rawY));
+            const clampedY = Math.max(
+              vOther.top,
+              Math.min(vOther.bottom - targetElem.height, rawY),
+            );
             bestSnap = {
               snappedX: Math.round(candX * 10) / 10,
               snappedY: Math.round(clampedY * 10) / 10,
@@ -1556,7 +2066,9 @@ export function findUniversalSnap(
 
         // A. Horizontal Row Equal Spacing
         const rowNeighbors = otherVBoxes
-          .filter(({ vBox }) => Math.abs(vBox.cy - (bestAlignY ? bestAlignY.candCy : vTarget.cy)) <= 30)
+          .filter(
+            ({ vBox }) => Math.abs(vBox.cy - (bestAlignY ? bestAlignY.candCy : vTarget.cy)) <= 30,
+          )
           .sort((a, b) => a.vBox.cx - b.vBox.cx);
 
         if (rowNeighbors.length >= 2) {
@@ -1571,14 +2083,21 @@ export function findUniversalSnap(
               // Right of row
               const candRightCx = rightBox.right + pairGap + vTarget.width / 2;
               const distRight = Math.abs(vTarget.cx - candRightCx);
-              if (distRight <= SPACING_THRESHOLD && (!bestSpacingSnap || distRight < bestSpacingSnap.dist)) {
+              if (
+                distRight <= SPACING_THRESHOLD &&
+                (!bestSpacingSnap || distRight < bestSpacingSnap.dist)
+              ) {
                 bestSpacingSnap = {
                   candCx: candRightCx,
                   dist: distRight,
                   gap: pairGap,
                   pills: [
                     { x: (leftBox.right + rightBox.left) / 2, y: refY, text: `${pairGap}px` },
-                    { x: (rightBox.right + (rightBox.right + pairGap)) / 2, y: refY, text: `${pairGap}px` },
+                    {
+                      x: (rightBox.right + (rightBox.right + pairGap)) / 2,
+                      y: refY,
+                      text: `${pairGap}px`,
+                    },
                   ],
                   alignLine: {
                     x1: leftBox.left - 20,
@@ -1593,13 +2112,20 @@ export function findUniversalSnap(
               // Left of row
               const candLeftCx = leftBox.left - pairGap - vTarget.width / 2;
               const distLeft = Math.abs(vTarget.cx - candLeftCx);
-              if (distLeft <= SPACING_THRESHOLD && (!bestSpacingSnap || distLeft < bestSpacingSnap.dist)) {
+              if (
+                distLeft <= SPACING_THRESHOLD &&
+                (!bestSpacingSnap || distLeft < bestSpacingSnap.dist)
+              ) {
                 bestSpacingSnap = {
                   candCx: candLeftCx,
                   dist: distLeft,
                   gap: pairGap,
                   pills: [
-                    { x: ((leftBox.left - pairGap) + leftBox.left) / 2, y: refY, text: `${pairGap}px` },
+                    {
+                      x: (leftBox.left - pairGap + leftBox.left) / 2,
+                      y: refY,
+                      text: `${pairGap}px`,
+                    },
                     { x: (leftBox.right + rightBox.left) / 2, y: refY, text: `${pairGap}px` },
                   ],
                   alignLine: {
@@ -1617,7 +2143,9 @@ export function findUniversalSnap(
 
         // B. Vertical Column Equal Spacing
         const colNeighbors = otherVBoxes
-          .filter(({ vBox }) => Math.abs(vBox.cx - (bestAlignX ? bestAlignX.candCx : vTarget.cx)) <= 30)
+          .filter(
+            ({ vBox }) => Math.abs(vBox.cx - (bestAlignX ? bestAlignX.candCx : vTarget.cx)) <= 30,
+          )
           .sort((a, b) => a.vBox.cy - b.vBox.cy);
 
         if (colNeighbors.length >= 2) {
@@ -1632,14 +2160,21 @@ export function findUniversalSnap(
               // Below column
               const candBotCy = botBox.bottom + pairGap + vTarget.height / 2;
               const distBot = Math.abs(vTarget.cy - candBotCy);
-              if (distBot <= SPACING_THRESHOLD && (!bestSpacingSnap || distBot < bestSpacingSnap.dist)) {
+              if (
+                distBot <= SPACING_THRESHOLD &&
+                (!bestSpacingSnap || distBot < bestSpacingSnap.dist)
+              ) {
                 bestSpacingSnap = {
                   candCy: candBotCy,
                   dist: distBot,
                   gap: pairGap,
                   pills: [
                     { x: refX, y: (topBox.bottom + botBox.top) / 2, text: `${pairGap}px` },
-                    { x: refX, y: (botBox.bottom + (botBox.bottom + pairGap)) / 2, text: `${pairGap}px` },
+                    {
+                      x: refX,
+                      y: (botBox.bottom + (botBox.bottom + pairGap)) / 2,
+                      text: `${pairGap}px`,
+                    },
                   ],
                   alignLine: {
                     x1: refX,
@@ -1654,13 +2189,16 @@ export function findUniversalSnap(
               // Above column
               const candTopCy = topBox.top - pairGap - vTarget.height / 2;
               const distTop = Math.abs(vTarget.cy - candTopCy);
-              if (distTop <= SPACING_THRESHOLD && (!bestSpacingSnap || distTop < bestSpacingSnap.dist)) {
+              if (
+                distTop <= SPACING_THRESHOLD &&
+                (!bestSpacingSnap || distTop < bestSpacingSnap.dist)
+              ) {
                 bestSpacingSnap = {
                   candCy: candTopCy,
                   dist: distTop,
                   gap: pairGap,
                   pills: [
-                    { x: refX, y: ((topBox.top - pairGap) + topBox.top) / 2, text: `${pairGap}px` },
+                    { x: refX, y: (topBox.top - pairGap + topBox.top) / 2, text: `${pairGap}px` },
                     { x: refX, y: (topBox.bottom + botBox.top) / 2, text: `${pairGap}px` },
                   ],
                   alignLine: {
@@ -1767,7 +2305,13 @@ export const CanvasViewport: React.FC<CanvasViewportProps> = ({
   onToolChange,
   enableSlotAssister = true,
   canResizeCanvas = true,
+  lockViewport = false,
   onActionComplete,
+  multiSelectedIds = [],
+  onMultiSelectElements,
+  onBulkRemoveElements,
+  onBulkRotateElements,
+  onBulkMoveElements,
 }) => {
   const activeZoneFilter = selectedZoneFilter;
 
@@ -1795,13 +2339,19 @@ export const CanvasViewport: React.FC<CanvasViewportProps> = ({
 
     for (const el of elements) {
       if (el.elementType !== 'ParkingSlot') continue;
-      const matchedZone = zones?.find((z) => z._id === el.zoneId || (z.zoneCode && el.zoneCode && z.zoneCode.toUpperCase() === el.zoneCode.toUpperCase()));
+      const matchedZone = zones?.find(
+        (z) =>
+          z._id === el.zoneId ||
+          (z.zoneCode && el.zoneCode && z.zoneCode.toUpperCase() === el.zoneCode.toUpperCase()),
+      );
       const code = (
         el.zoneCode ||
         matchedZone?.zoneCode ||
         el.slotNumber?.match(/^([A-Za-z]+)/)?.[1] ||
         'A'
-      ).toUpperCase().trim();
+      )
+        .toUpperCase()
+        .trim();
 
       if (activeZoneFilter && activeZoneFilter !== 'ALL' && code !== activeZoneFilter) {
         continue;
@@ -1849,6 +2399,21 @@ export const CanvasViewport: React.FC<CanvasViewportProps> = ({
   const [panStart, setPanStart] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
 
   const [draggingElem, setDraggingElem] = useState<DraggingElementState | null>(null);
+  const [marqueeBox, setMarqueeBox] = useState<{
+    startX: number;
+    startY: number;
+    currentX: number;
+    currentY: number;
+  } | null>(null);
+  const [multiDragInitials, setMultiDragInitials] = useState<Array<{
+    elementId: string;
+    x: number;
+    y: number;
+    width: number;
+    height: number;
+    rotation: number;
+    isGate: boolean;
+  }> | null>(null);
   const [frameResize, setFrameResize] = useState<FrameResizeState | null>(null);
   const [elementResize, setElementResize] = useState<ElementResizeState | null>(null);
   const [laneSnapGuide, setLaneSnapGuide] = useState<{
@@ -2020,7 +2585,7 @@ export const CanvasViewport: React.FC<CanvasViewportProps> = ({
   // Strictly prevent the whole browser window / screen from zooming in/out
   useEffect(() => {
     const container = containerRef.current;
-    if (!container) return;
+    if (!container || lockViewport) return;
 
     let initialTouchDistance = 0;
     let initialZoom = zoomRef.current;
@@ -2101,12 +2666,27 @@ export const CanvasViewport: React.FC<CanvasViewportProps> = ({
       targetEl.id === 'canvas-container' ||
       targetEl.tagName === 'svg';
 
-    if (e.button === 1 || activeTool === 'pan' || e.shiftKey || (!isEdit && isBg && e.button === 0)) {
+    if (
+      !lockViewport &&
+      (e.button === 1 || activeTool === 'pan' || e.shiftKey || (!isEdit && isBg && e.button === 0))
+    ) {
       setIsPanning(true);
       setPanStart({ x: e.clientX - panX, y: e.clientY - panY });
       containerRef.current?.setPointerCapture?.(e.pointerId);
+    } else if (isBg && isEdit && activeTool === 'select' && e.button === 0) {
+      const pos = clientToCanvasCoords(e.clientX, e.clientY);
+      setMarqueeBox({
+        startX: pos.x,
+        startY: pos.y,
+        currentX: pos.x,
+        currentY: pos.y,
+      });
+      onSelectElement(null);
+      onMultiSelectElements?.([]);
+      containerRef.current?.setPointerCapture?.(e.pointerId);
     } else if (isBg) {
       onSelectElement(null);
+      onMultiSelectElements?.([]);
     }
   };
 
@@ -2121,7 +2701,51 @@ export const CanvasViewport: React.FC<CanvasViewportProps> = ({
       return;
     }
 
-    onSelectElement(el);
+    if (e.ctrlKey || e.metaKey) {
+      const baseIds = multiSelectedIds.length
+        ? multiSelectedIds
+        : selectedElementId
+          ? [selectedElementId]
+          : [];
+      const exists = baseIds.includes(el.elementId);
+      const nextIds = exists
+        ? baseIds.filter((id) => id !== el.elementId)
+        : [...baseIds, el.elementId];
+      if (nextIds.length <= 1) {
+        onMultiSelectElements?.([]);
+        onSelectElement(
+          nextIds.length === 1
+            ? elements.find((item) => item.elementId === nextIds[0]) || null
+            : null,
+        );
+      } else {
+        onSelectElement(null);
+        onMultiSelectElements?.(nextIds);
+      }
+      return;
+    }
+
+    const isInMultiGroup = multiSelectedIds.length > 1 && multiSelectedIds.includes(el.elementId);
+    if (!isInMultiGroup) {
+      onMultiSelectElements?.([]);
+      onSelectElement(el);
+      setMultiDragInitials(null);
+    } else {
+      const selectedSet = new Set(multiSelectedIds);
+      setMultiDragInitials(
+        elements
+          .filter((item) => selectedSet.has(item.elementId))
+          .map((item) => ({
+            elementId: item.elementId,
+            x: item.x,
+            y: item.y,
+            width: item.width,
+            height: item.height,
+            rotation: item.rotation || 0,
+            isGate: item.elementType === 'Entrance' || item.elementType === 'Exit',
+          })),
+      );
+    }
 
     const canvasPos = clientToCanvasCoords(e.clientX, e.clientY);
     setDraggingElem({
@@ -2137,10 +2761,7 @@ export const CanvasViewport: React.FC<CanvasViewportProps> = ({
   };
 
   // Start Canvas Frame Stretch / Resize (Crop Tool Style)
-  const handleFrameResizeStart = (
-    handle: 'corner' | 'right' | 'bottom',
-    e: React.PointerEvent,
-  ) => {
+  const handleFrameResizeStart = (handle: 'corner' | 'right' | 'bottom', e: React.PointerEvent) => {
     if (!isEdit || canResizeCanvas === false) return;
     e.stopPropagation();
     onSelectElement(null);
@@ -2271,6 +2892,13 @@ export const CanvasViewport: React.FC<CanvasViewportProps> = ({
       return;
     }
 
+    // 1b. Marquee drag-selection box
+    if (marqueeBox) {
+      const pos = clientToCanvasCoords(e.clientX, e.clientY);
+      setMarqueeBox((prev) => (prev ? { ...prev, currentX: pos.x, currentY: pos.y } : null));
+      return;
+    }
+
     // 2. Stretching Canvas Frame (Crop photo style)
     if (frameResize && onUpdateCanvasConfig) {
       const currentCanvasPos = clientToCanvasCoords(e.clientX, e.clientY);
@@ -2376,7 +3004,9 @@ export const CanvasViewport: React.FC<CanvasViewportProps> = ({
       let targetDist = Math.max(minDimension, snap(rawDist));
 
       // Stretch-to-Connect Magnetic Snapping against other props' ports
-      const currentResizingElement = elements.find((el) => el.elementId === elementResize.elementId);
+      const currentResizingElement = elements.find(
+        (el) => el.elementId === elementResize.elementId,
+      );
       let snapLockGuide: { x: number; y: number; label: string } | null = null;
 
       if (currentResizingElement) {
@@ -2472,7 +3102,9 @@ export const CanvasViewport: React.FC<CanvasViewportProps> = ({
       const newX = Math.round(anchorWorldX - newAnchorRx);
       const newY = Math.round(anchorWorldY - newAnchorRy);
 
-      const isGate = currentResizingElement?.elementType === 'Entrance' || currentResizingElement?.elementType === 'Exit';
+      const isGate =
+        currentResizingElement?.elementType === 'Entrance' ||
+        currentResizingElement?.elementType === 'Exit';
       const clamped = clampElementInsideBounds(
         newX,
         newY,
@@ -2557,7 +3189,27 @@ export const CanvasViewport: React.FC<CanvasViewportProps> = ({
       snappedY = clamped.y;
 
       setLaneSnapGuide(snapGuidePoint);
-      onUpdateElementPosition(draggingElem.elementId, snappedX, snappedY);
+      if (multiDragInitials && multiDragInitials.length > 1 && onBulkMoveElements) {
+        const dx = snappedX - draggingElem.initialElemX;
+        const dy = snappedY - draggingElem.initialElemY;
+        const bulkUpdates = multiDragInitials.map((item) => {
+          const c = clampElementInsideBounds(
+            item.x + dx,
+            item.y + dy,
+            item.width,
+            item.height,
+            item.rotation,
+            canvasConfig.width,
+            canvasConfig.height,
+            item.isGate,
+            14,
+          );
+          return { elementId: item.elementId, x: c.x, y: c.y };
+        });
+        onBulkMoveElements(bulkUpdates);
+      } else {
+        onUpdateElementPosition(draggingElem.elementId, snappedX, snappedY);
+      }
     }
 
     // 5. Dragging Navigation Pointer to Link Slot to Driving Lane
@@ -2634,11 +3286,30 @@ export const CanvasViewport: React.FC<CanvasViewportProps> = ({
       );
     }
 
+    if (marqueeBox) {
+      const left = Math.min(marqueeBox.startX, marqueeBox.currentX);
+      const right = Math.max(marqueeBox.startX, marqueeBox.currentX);
+      const top = Math.min(marqueeBox.startY, marqueeBox.currentY);
+      const bottom = Math.max(marqueeBox.startY, marqueeBox.currentY);
+
+      if (right - left > 4 || bottom - top > 4) {
+        const matched = elements.filter((el) => {
+          const box = getVisualBoundingBox(el);
+          return !(box.right < left || box.left > right || box.bottom < top || box.top > bottom);
+        });
+        if (matched.length === 1) {
+          onMultiSelectElements?.([]);
+          onSelectElement(matched[0]);
+        } else if (matched.length > 1) {
+          onSelectElement(null);
+          onMultiSelectElements?.(matched.map((m) => m.elementId));
+        }
+      }
+      setMarqueeBox(null);
+    }
+
     const didChange = Boolean(
-      (draggingElem && draggingElem.hasMoved) ||
-      elementResize ||
-      frameResize ||
-      draggingNavPointer,
+      (draggingElem && draggingElem.hasMoved) || elementResize || frameResize || draggingNavPointer,
     );
     if (didChange) {
       onActionComplete?.();
@@ -2646,6 +3317,7 @@ export const CanvasViewport: React.FC<CanvasViewportProps> = ({
 
     setIsPanning(false);
     setDraggingElem(null);
+    setMultiDragInitials(null);
     setFrameResize(null);
     setElementResize(null);
     setLaneSnapGuide(null);
@@ -2726,59 +3398,69 @@ export const CanvasViewport: React.FC<CanvasViewportProps> = ({
           (elementType === 'DrivingLane'
             ? 480
             : elementType === 'ParkingSlot'
-            ? 70
-            : elementType === 'Entrance' || elementType === 'Exit' || elementType === 'BuildingEntrance'
-            ? 140
-            : elementType === 'LiftStaircase'
-            ? 150
-            : elementType === 'Staircase'
-            ? 100
-            : elementType === 'Lift'
-            ? 80
-            : elementType === 'Ramp'
-            ? 160
-            : elementType === 'RampPortal'
-            ? 140
-            : elementType === 'Wall'
-            ? 240
-            : elementType === 'Pillar'
-            ? 40
-            : elementType === 'RestrictedArea' || elementType === 'ReservedArea'
-            ? 160
-            : 70),
+              ? 70
+              : elementType === 'Entrance' ||
+                  elementType === 'Exit' ||
+                  elementType === 'BuildingEntrance'
+                ? 140
+                : elementType === 'LiftStaircase'
+                  ? 150
+                  : elementType === 'Staircase'
+                    ? 100
+                    : elementType === 'Lift'
+                      ? 80
+                      : elementType === 'Ramp'
+                        ? 160
+                        : elementType === 'RampPortal'
+                          ? 140
+                          : elementType === 'Wall'
+                            ? 240
+                            : elementType === 'Pillar'
+                              ? 40
+                              : elementType === 'RestrictedArea' || elementType === 'ReservedArea'
+                                ? 160
+                                : 70),
         height:
           extraData?.height ||
           (elementType === 'DrivingLane'
             ? 100
             : elementType === 'ParkingSlot'
-            ? 120
-            : elementType === 'Entrance' || elementType === 'Exit'
-            ? 50
-            : elementType === 'BuildingEntrance'
-            ? 60
-            : elementType === 'LiftStaircase'
-            ? 80
-            : elementType === 'Staircase'
-            ? 70
-            : elementType === 'Lift'
-            ? 80
-            : elementType === 'Ramp'
-            ? 100
-            : elementType === 'RampPortal'
-            ? 70
-            : elementType === 'Wall'
-            ? 16
-            : elementType === 'Pillar'
-            ? 40
-            : elementType === 'RestrictedArea' || elementType === 'ReservedArea'
-            ? 160
-            : 70),
+              ? 120
+              : elementType === 'Entrance' || elementType === 'Exit'
+                ? 50
+                : elementType === 'BuildingEntrance'
+                  ? 60
+                  : elementType === 'LiftStaircase'
+                    ? 80
+                    : elementType === 'Staircase'
+                      ? 70
+                      : elementType === 'Lift'
+                        ? 80
+                        : elementType === 'Ramp'
+                          ? 100
+                          : elementType === 'RampPortal'
+                            ? 70
+                            : elementType === 'Wall'
+                              ? 16
+                              : elementType === 'Pillar'
+                                ? 40
+                                : elementType === 'RestrictedArea' || elementType === 'ReservedArea'
+                                  ? 160
+                                  : 70),
         rotation: extraData?.rotation || 0,
         zIndex: 1,
         label: extraData?.label,
       };
 
-      const dropSnap = findUniversalSnap(tempElem, targetX, targetY, elements, 60, canvasConfig, enableSlotAssister);
+      const dropSnap = findUniversalSnap(
+        tempElem,
+        targetX,
+        targetY,
+        elements,
+        60,
+        canvasConfig,
+        enableSlotAssister,
+      );
       if (dropSnap) {
         targetX = dropSnap.snappedX;
         targetY = dropSnap.snappedY;
@@ -2787,7 +3469,8 @@ export const CanvasViewport: React.FC<CanvasViewportProps> = ({
         targetY = snap(targetY);
       }
 
-      const isGate = elementType === 'Entrance' || elementType === 'Exit' || elementType === 'BuildingEntrance';
+      const isGate =
+        elementType === 'Entrance' || elementType === 'Exit' || elementType === 'BuildingEntrance';
       const clamped = clampElementInsideBounds(
         targetX,
         targetY,
@@ -2812,8 +3495,9 @@ export const CanvasViewport: React.FC<CanvasViewportProps> = ({
     <div
       ref={containerRef}
       className={cn(
-        'relative flex-1 w-full h-full overflow-hidden bg-slate-950 select-none cursor-default transition-all',
-        isDragOver && 'ring-2 ring-primary ring-inset shadow-[inset_0_0_20px_rgba(59,130,246,0.25)]',
+        'relative flex-1 w-full h-full overflow-hidden bg-transparent select-none cursor-default transition-all',
+        isDragOver &&
+          'ring-2 ring-primary ring-inset shadow-[inset_0_0_20px_rgba(59,130,246,0.25)]',
       )}
       onPointerDown={handleContainerPointerDown}
       onPointerMove={handlePointerMove}
@@ -2831,32 +3515,26 @@ export const CanvasViewport: React.FC<CanvasViewportProps> = ({
         onDragLeave={handleDragLeave}
         onDrop={handleDrop}
         style={{
-          cursor:
-            isPanning
-              ? 'grabbing'
-              : activeTool === 'pan' || !isEdit
+          cursor: isPanning
+            ? 'grabbing'
+            : activeTool === 'pan' || !isEdit
               ? 'grab'
               : activeTool === 'measure'
-              ? 'crosshair'
-              : frameResize
-              ? frameResize.handle === 'corner'
-                ? 'se-resize'
-                : frameResize.handle === 'right'
-                ? 'ew-resize'
-                : 'ns-resize'
-              : draggingElem
-              ? 'grabbing'
-              : 'default',
+                ? 'crosshair'
+                : frameResize
+                  ? frameResize.handle === 'corner'
+                    ? 'se-resize'
+                    : frameResize.handle === 'right'
+                      ? 'ew-resize'
+                      : 'ns-resize'
+                  : draggingElem
+                    ? 'grabbing'
+                    : 'default',
         }}
       >
         <defs>
           {/* Minor Grid Pattern */}
-          <pattern
-            id="grid-minor"
-            width={gridSize}
-            height={gridSize}
-            patternUnits="userSpaceOnUse"
-          >
+          <pattern id="grid-minor" width={gridSize} height={gridSize} patternUnits="userSpaceOnUse">
             <path
               d={`M ${gridSize} 0 L 0 0 0 ${gridSize}`}
               fill="none"
@@ -2935,10 +3613,11 @@ export const CanvasViewport: React.FC<CanvasViewportProps> = ({
             width={canvasConfig.width}
             height={canvasConfig.height}
             fill={canvasConfig.backgroundColor || '#0f172a'}
-            stroke={frameResize ? '#60a5fa' : '#334155'}
-            strokeWidth={frameResize ? 3 : 2}
+            fillOpacity={0.38}
+            stroke={frameResize ? '#60a5fa' : 'rgba(255, 255, 255, 0.2)'}
+            strokeWidth={frameResize ? 3 : 1.5}
             strokeDasharray={frameResize ? '4 4' : undefined}
-            rx={4}
+            rx={16}
             className="transition-colors"
           />
 
@@ -3005,7 +3684,14 @@ export const CanvasViewport: React.FC<CanvasViewportProps> = ({
               stroke="#475569"
               strokeWidth={1.5}
             />
-            <line x1={14} y1={0} x2={14} y2={canvasConfig.height} stroke="#64748b" strokeWidth={1} />
+            <line
+              x1={14}
+              y1={0}
+              x2={14}
+              y2={canvasConfig.height}
+              stroke="#64748b"
+              strokeWidth={1}
+            />
 
             {/* East Wall (Right Boundary) */}
             <rect
@@ -3028,20 +3714,73 @@ export const CanvasViewport: React.FC<CanvasViewportProps> = ({
 
             {/* Corner Reinforced Pillars / Masonry Quoins */}
             {/* Top-Left */}
-            <rect x={0} y={0} width={20} height={20} fill="#334155" stroke="#94a3b8" strokeWidth={1.5} />
+            <rect
+              x={0}
+              y={0}
+              width={20}
+              height={20}
+              fill="#334155"
+              stroke="#94a3b8"
+              strokeWidth={1.5}
+            />
             <circle cx={10} cy={10} r={2.5} fill="#0f172a" stroke="#cbd5e1" strokeWidth={1} />
 
             {/* Top-Right */}
-            <rect x={canvasConfig.width - 20} y={0} width={20} height={20} fill="#334155" stroke="#94a3b8" strokeWidth={1.5} />
-            <circle cx={canvasConfig.width - 10} cy={10} r={2.5} fill="#0f172a" stroke="#cbd5e1" strokeWidth={1} />
+            <rect
+              x={canvasConfig.width - 20}
+              y={0}
+              width={20}
+              height={20}
+              fill="#334155"
+              stroke="#94a3b8"
+              strokeWidth={1.5}
+            />
+            <circle
+              cx={canvasConfig.width - 10}
+              cy={10}
+              r={2.5}
+              fill="#0f172a"
+              stroke="#cbd5e1"
+              strokeWidth={1}
+            />
 
             {/* Bottom-Left */}
-            <rect x={0} y={canvasConfig.height - 20} width={20} height={20} fill="#334155" stroke="#94a3b8" strokeWidth={1.5} />
-            <circle cx={10} cy={canvasConfig.height - 10} r={2.5} fill="#0f172a" stroke="#cbd5e1" strokeWidth={1} />
+            <rect
+              x={0}
+              y={canvasConfig.height - 20}
+              width={20}
+              height={20}
+              fill="#334155"
+              stroke="#94a3b8"
+              strokeWidth={1.5}
+            />
+            <circle
+              cx={10}
+              cy={canvasConfig.height - 10}
+              r={2.5}
+              fill="#0f172a"
+              stroke="#cbd5e1"
+              strokeWidth={1}
+            />
 
             {/* Bottom-Right */}
-            <rect x={canvasConfig.width - 20} y={canvasConfig.height - 20} width={20} height={20} fill="#334155" stroke="#94a3b8" strokeWidth={1.5} />
-            <circle cx={canvasConfig.width - 10} cy={canvasConfig.height - 10} r={2.5} fill="#0f172a" stroke="#cbd5e1" strokeWidth={1} />
+            <rect
+              x={canvasConfig.width - 20}
+              y={canvasConfig.height - 20}
+              width={20}
+              height={20}
+              fill="#334155"
+              stroke="#94a3b8"
+              strokeWidth={1.5}
+            />
+            <circle
+              cx={canvasConfig.width - 10}
+              cy={canvasConfig.height - 10}
+              r={2.5}
+              fill="#0f172a"
+              stroke="#cbd5e1"
+              strokeWidth={1}
+            />
 
             {/* Boundary Wall Markings */}
             <text
@@ -3081,44 +3820,126 @@ export const CanvasViewport: React.FC<CanvasViewportProps> = ({
               if (gate.y <= 16) {
                 jambs.push(
                   <g key={`north-jamb-${gate.elementId}`}>
-                    <rect x={gate.x - 5} y={0} width={4} height={14} fill="#475569" stroke="#94a3b8" strokeWidth={1} rx={1} />
+                    <rect
+                      x={gate.x - 5}
+                      y={0}
+                      width={4}
+                      height={14}
+                      fill="#475569"
+                      stroke="#94a3b8"
+                      strokeWidth={1}
+                      rx={1}
+                    />
                     <circle cx={gate.x - 3} cy={7} r={2} fill={beaconColor} />
-                    <rect x={gate.x + gate.width + 1} y={0} width={4} height={14} fill="#475569" stroke="#94a3b8" strokeWidth={1} rx={1} />
+                    <rect
+                      x={gate.x + gate.width + 1}
+                      y={0}
+                      width={4}
+                      height={14}
+                      fill="#475569"
+                      stroke="#94a3b8"
+                      strokeWidth={1}
+                      rx={1}
+                    />
                     <circle cx={gate.x + gate.width + 3} cy={7} r={2} fill={beaconColor} />
-                  </g>
+                  </g>,
                 );
               }
               // South Wall Breach
               if (gate.y + gate.height >= canvasConfig.height - 16) {
                 jambs.push(
                   <g key={`south-jamb-${gate.elementId}`}>
-                    <rect x={gate.x - 5} y={canvasConfig.height - 14} width={4} height={14} fill="#475569" stroke="#94a3b8" strokeWidth={1} rx={1} />
+                    <rect
+                      x={gate.x - 5}
+                      y={canvasConfig.height - 14}
+                      width={4}
+                      height={14}
+                      fill="#475569"
+                      stroke="#94a3b8"
+                      strokeWidth={1}
+                      rx={1}
+                    />
                     <circle cx={gate.x - 3} cy={canvasConfig.height - 7} r={2} fill={beaconColor} />
-                    <rect x={gate.x + gate.width + 1} y={canvasConfig.height - 14} width={4} height={14} fill="#475569" stroke="#94a3b8" strokeWidth={1} rx={1} />
-                    <circle cx={gate.x + gate.width + 3} cy={canvasConfig.height - 7} r={2} fill={beaconColor} />
-                  </g>
+                    <rect
+                      x={gate.x + gate.width + 1}
+                      y={canvasConfig.height - 14}
+                      width={4}
+                      height={14}
+                      fill="#475569"
+                      stroke="#94a3b8"
+                      strokeWidth={1}
+                      rx={1}
+                    />
+                    <circle
+                      cx={gate.x + gate.width + 3}
+                      cy={canvasConfig.height - 7}
+                      r={2}
+                      fill={beaconColor}
+                    />
+                  </g>,
                 );
               }
               // West Wall Breach
               if (gate.x <= 16) {
                 jambs.push(
                   <g key={`west-jamb-${gate.elementId}`}>
-                    <rect x={0} y={gate.y - 5} width={14} height={4} fill="#475569" stroke="#94a3b8" strokeWidth={1} rx={1} />
+                    <rect
+                      x={0}
+                      y={gate.y - 5}
+                      width={14}
+                      height={4}
+                      fill="#475569"
+                      stroke="#94a3b8"
+                      strokeWidth={1}
+                      rx={1}
+                    />
                     <circle cx={7} cy={gate.y - 3} r={2} fill={beaconColor} />
-                    <rect x={0} y={gate.y + gate.height + 1} width={14} height={4} fill="#475569" stroke="#94a3b8" strokeWidth={1} rx={1} />
+                    <rect
+                      x={0}
+                      y={gate.y + gate.height + 1}
+                      width={14}
+                      height={4}
+                      fill="#475569"
+                      stroke="#94a3b8"
+                      strokeWidth={1}
+                      rx={1}
+                    />
                     <circle cx={7} cy={gate.y + gate.height + 3} r={2} fill={beaconColor} />
-                  </g>
+                  </g>,
                 );
               }
               // East Wall Breach
               if (gate.x + gate.width >= canvasConfig.width - 16) {
                 jambs.push(
                   <g key={`east-jamb-${gate.elementId}`}>
-                    <rect x={canvasConfig.width - 14} y={gate.y - 5} width={14} height={4} fill="#475569" stroke="#94a3b8" strokeWidth={1} rx={1} />
+                    <rect
+                      x={canvasConfig.width - 14}
+                      y={gate.y - 5}
+                      width={14}
+                      height={4}
+                      fill="#475569"
+                      stroke="#94a3b8"
+                      strokeWidth={1}
+                      rx={1}
+                    />
                     <circle cx={canvasConfig.width - 7} cy={gate.y - 3} r={2} fill={beaconColor} />
-                    <rect x={canvasConfig.width - 14} y={gate.y + gate.height + 1} width={14} height={4} fill="#475569" stroke="#94a3b8" strokeWidth={1} rx={1} />
-                    <circle cx={canvasConfig.width - 7} cy={gate.y + gate.height + 3} r={2} fill={beaconColor} />
-                  </g>
+                    <rect
+                      x={canvasConfig.width - 14}
+                      y={gate.y + gate.height + 1}
+                      width={14}
+                      height={4}
+                      fill="#475569"
+                      stroke="#94a3b8"
+                      strokeWidth={1}
+                      rx={1}
+                    />
+                    <circle
+                      cx={canvasConfig.width - 7}
+                      cy={gate.y + gate.height + 3}
+                      r={2}
+                      fill={beaconColor}
+                    />
+                  </g>,
                 );
               }
 
@@ -3259,7 +4080,10 @@ export const CanvasViewport: React.FC<CanvasViewportProps> = ({
                       x1={tick.pos}
                       y1={canvasConfig.height}
                       x2={tick.pos}
-                      y2={canvasConfig.height + (tick.isMajor ? rulerThickness : tick.isMedium ? 11 : 5)}
+                      y2={
+                        canvasConfig.height +
+                        (tick.isMajor ? rulerThickness : tick.isMedium ? 11 : 5)
+                      }
                       stroke={tick.isMajor ? '#64748b' : tick.isMedium ? '#475569' : '#334155'}
                       strokeWidth={tick.isMajor ? 1.2 : 0.8}
                     />
@@ -3404,7 +4228,10 @@ export const CanvasViewport: React.FC<CanvasViewportProps> = ({
                     <line
                       x1={canvasConfig.width}
                       y1={tick.pos}
-                      x2={canvasConfig.width + (tick.isMajor ? rulerThickness : tick.isMedium ? 11 : 5)}
+                      x2={
+                        canvasConfig.width +
+                        (tick.isMajor ? rulerThickness : tick.isMedium ? 11 : 5)
+                      }
                       y2={tick.pos}
                       stroke={tick.isMajor ? '#64748b' : tick.isMedium ? '#475569' : '#334155'}
                       strokeWidth={tick.isMajor ? 1.2 : 0.8}
@@ -3591,7 +4418,9 @@ export const CanvasViewport: React.FC<CanvasViewportProps> = ({
                     className="cursor-se-resize group"
                     onPointerDown={(e) => handleFrameResizeStart('corner', e)}
                   >
-                    <title>Drag corner to stretch facility width and height (Ground Floor Master)</title>
+                    <title>
+                      Drag corner to stretch facility width and height (Ground Floor Master)
+                    </title>
                     {/* Visual crop angle bracket */}
                     <path
                       d="M -24 0 L 0 0 L 0 -24"
@@ -3656,7 +4485,9 @@ export const CanvasViewport: React.FC<CanvasViewportProps> = ({
                   </g>
 
                   {/* Frame Size Badge / Crop Guide */}
-                  <g transform={`translate(${canvasConfig.width - 270}, ${canvasConfig.height + 34})`}>
+                  <g
+                    transform={`translate(${canvasConfig.width - 270}, ${canvasConfig.height + 34})`}
+                  >
                     <rect
                       x={0}
                       y={0}
@@ -3682,7 +4513,9 @@ export const CanvasViewport: React.FC<CanvasViewportProps> = ({
                 </>
               ) : (
                 /* Upper floor boundary indicator - Locked to G floor */
-                <g transform={`translate(${canvasConfig.width - 320}, ${canvasConfig.height + 34})`}>
+                <g
+                  transform={`translate(${canvasConfig.width - 320}, ${canvasConfig.height + 34})`}
+                >
                   <rect
                     x={0}
                     y={0}
@@ -3702,7 +4535,8 @@ export const CanvasViewport: React.FC<CanvasViewportProps> = ({
                     fontFamily="monospace"
                     textAnchor="middle"
                   >
-                    🔒 Boundary: {canvasConfig.width} × {canvasConfig.height} px (Resize on G Floor Only)
+                    🔒 Boundary: {canvasConfig.width} × {canvasConfig.height} px (Resize on G Floor
+                    Only)
                   </text>
                 </g>
               )}
@@ -3721,10 +4555,16 @@ export const CanvasViewport: React.FC<CanvasViewportProps> = ({
                 const regY = cluster.minY - pad;
                 const regW = cluster.maxX - cluster.minX + pad * 2;
                 const regH = cluster.maxY - cluster.minY + pad * 2;
-                const headerW = Math.max(160, cluster.zoneCode.length * 12 + cluster.zoneName.length * 8 + 40);
+                const headerW = Math.max(
+                  160,
+                  cluster.zoneCode.length * 12 + cluster.zoneName.length * 8 + 40,
+                );
 
                 return (
-                  <g key={`zone-cluster-${cluster.zoneCode}`} className="transition-all duration-300">
+                  <g
+                    key={`zone-cluster-${cluster.zoneCode}`}
+                    className="transition-all duration-300"
+                  >
                     {/* Zone Territory Bounding Box */}
                     <rect
                       x={regX}
@@ -3794,238 +4634,389 @@ export const CanvasViewport: React.FC<CanvasViewportProps> = ({
               return 0;
             })
             .map((el) => {
-            const matchedZone = zones?.find((z) => z._id === el.zoneId || (z.zoneCode && el.zoneCode && z.zoneCode.toUpperCase() === el.zoneCode.toUpperCase()));
-            const effectiveCode = (
-              el.zoneCode ||
-              matchedZone?.zoneCode ||
-              el.slotNumber?.match(/^([A-Za-z]+)/)?.[1] ||
-              'A'
-            ).toUpperCase().trim();
-            const isHighlighted =
-              showZoneHighlights &&
-              el.elementType === 'ParkingSlot' &&
-              (!activeZoneFilter || activeZoneFilter === 'ALL' || effectiveCode === activeZoneFilter);
-            const theme = el.elementType === 'ParkingSlot' ? getZoneTheme(effectiveCode) : undefined;
+              const matchedZone = zones?.find(
+                (z) =>
+                  z._id === el.zoneId ||
+                  (z.zoneCode &&
+                    el.zoneCode &&
+                    z.zoneCode.toUpperCase() === el.zoneCode.toUpperCase()),
+              );
+              const effectiveCode = (
+                el.zoneCode ||
+                matchedZone?.zoneCode ||
+                el.slotNumber?.match(/^([A-Za-z]+)/)?.[1] ||
+                'A'
+              )
+                .toUpperCase()
+                .trim();
+              const isHighlighted =
+                showZoneHighlights &&
+                el.elementType === 'ParkingSlot' &&
+                (!activeZoneFilter ||
+                  activeZoneFilter === 'ALL' ||
+                  effectiveCode === activeZoneFilter);
+              const theme =
+                el.elementType === 'ParkingSlot' ? getZoneTheme(effectiveCode) : undefined;
 
-            return (
-              <CanvasElement
-                key={el.elementId}
-                element={el}
-                isSelected={
-                  el.elementId === selectedElementId &&
-                  (!highlightedElementId || highlightedElementId === el.elementId)
-                }
-                mode={mode}
-                onSelect={onSelectElement}
-                onPointerDown={handleElementPointerDown}
-                onRotate={isEdit ? onRotateElement : undefined}
-                onRemove={isEdit ? onRemoveElement : undefined}
-                onResizeStart={isEdit ? handleElementResizeStart : undefined}
-                onConnectLane={isEdit ? onConnectLane : undefined}
-                isConnectionHighlighted={el.elementId === highlightedElementId}
-                isZoneHighlighted={isHighlighted}
-                activeTool={activeTool}
-                zoneTheme={theme}
-                gateElements={gateElements}
-              />
-            );
-          })}
+              return (
+                <CanvasElement
+                  key={el.elementId}
+                  element={el}
+                  isSelected={
+                    (el.elementId === selectedElementId ||
+                      multiSelectedIds.includes(el.elementId)) &&
+                    (!highlightedElementId || highlightedElementId === el.elementId)
+                  }
+                  mode={mode}
+                  onSelect={onSelectElement}
+                  onPointerDown={handleElementPointerDown}
+                  onRotate={isEdit ? onRotateElement : undefined}
+                  onRemove={isEdit ? onRemoveElement : undefined}
+                  onResizeStart={isEdit ? handleElementResizeStart : undefined}
+                  onConnectLane={isEdit ? onConnectLane : undefined}
+                  isConnectionHighlighted={el.elementId === highlightedElementId}
+                  isZoneHighlighted={isHighlighted}
+                  activeTool={activeTool}
+                  zoneTheme={theme}
+                  gateElements={gateElements}
+                />
+              );
+            })}
 
           {/* Active Customer Navigation Route Linkage & Interactive Navigation Pointers */}
           {selectedElement && (
             <g className="select-none">
               {/* Case 1: Parking Slot is selected -> Render "+ Add Nav" button and interactive navigation pointers */}
-              {selectedElement.elementType === 'ParkingSlot' && (() => {
-                const navPointers = getSlotNavPointers(selectedElement);
-                const slotCx = selectedElement.x + selectedElement.width / 2;
-                const slotCy = selectedElement.y + selectedElement.height / 2;
+              {selectedElement.elementType === 'ParkingSlot' &&
+                (() => {
+                  const navPointers = getSlotNavPointers(selectedElement);
+                  const slotCx = selectedElement.x + selectedElement.width / 2;
+                  const slotCy = selectedElement.y + selectedElement.height / 2;
 
-                return (
-                  <g key={`slot-nav-layer-${selectedElement.elementId}`}>
-                    {/* 1. "+ Add Nav" interactive button above selected slot */}
-                    {isEdit && (
-                      <g
-                        className="cursor-pointer group/addnav"
-                        transform={`translate(${slotCx}, ${selectedElement.y - 24})`}
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          handleAddNavPointer(selectedElement.elementId);
-                        }}
-                      >
-                        <title>Click to add another navigation route pointer</title>
-                        <rect
-                          x={-48}
-                          y={-11}
-                          width={96}
-                          height={22}
-                          rx={11}
-                          fill="#0f172af2"
-                          stroke="#06b6d4"
-                          strokeWidth={1.4}
-                          className="transition-all group-hover/addnav:fill-cyan-950 group-hover/addnav:stroke-cyan-300 drop-shadow-md"
-                        />
-                        <text
-                          x={0}
-                          y={3.5}
-                          fill="#22d3ee"
-                          fontSize={9}
-                          fontFamily="ui-sans-serif, system-ui, sans-serif"
-                          fontWeight="bold"
-                          textAnchor="middle"
-                          className="select-none pointer-events-none"
+                  return (
+                    <g key={`slot-nav-layer-${selectedElement.elementId}`}>
+                      {/* 1. "+ Add Nav" interactive button above selected slot */}
+                      {isEdit && (
+                        <g
+                          className="cursor-pointer group/addnav"
+                          transform={`translate(${slotCx}, ${selectedElement.y - 24})`}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleAddNavPointer(selectedElement.elementId);
+                          }}
                         >
-                          + Add Nav
-                        </text>
-                      </g>
-                    )}
+                          <title>Click to add another navigation route pointer</title>
+                          <rect
+                            x={-48}
+                            y={-11}
+                            width={96}
+                            height={22}
+                            rx={11}
+                            fill="#0f172af2"
+                            stroke="#06b6d4"
+                            strokeWidth={1.4}
+                            className="transition-all group-hover/addnav:fill-cyan-950 group-hover/addnav:stroke-cyan-300 drop-shadow-md"
+                          />
+                          <text
+                            x={0}
+                            y={3.5}
+                            fill="#22d3ee"
+                            fontSize={9}
+                            fontFamily="ui-sans-serif, system-ui, sans-serif"
+                            fontWeight="bold"
+                            textAnchor="middle"
+                            className="select-none pointer-events-none"
+                          >
+                            + Add Nav
+                          </text>
+                        </g>
+                      )}
 
-                    {/* 2. Render each Navigation Pointer */}
-                    {navPointers.map((pointer, pIdx) => {
-                      const targetLane = pointer.targetLaneId
-                        ? elements.find((el) => el.elementId === pointer.targetLaneId && el.elementType === 'DrivingLane')
-                        : null;
+                      {/* 2. Render each Navigation Pointer */}
+                      {navPointers.map((pointer, pIdx) => {
+                        const targetLane = pointer.targetLaneId
+                          ? elements.find(
+                              (el) =>
+                                el.elementId === pointer.targetLaneId &&
+                                el.elementType === 'DrivingLane',
+                            )
+                          : null;
 
-                      // A. CONNECTED POINTER: Draw route link to the connected Driving Lane
-                      if (targetLane) {
-                        const isHoriz = isElementVisuallyHorizontal(targetLane);
-                        const laneVBox = getVisualBoundingBox(targetLane);
-                        const slotVBox = getVisualBoundingBox(selectedElement);
-                        const sCx = slotVBox.cx;
-                        const sCy = slotVBox.cy;
-                        let curbX = pointer.curbX != null ? pointer.curbX : sCx;
-                        let curbY = pointer.curbY != null ? pointer.curbY : sCy;
-                        let laneMidX = curbX;
-                        let laneMidY = curbY;
+                        // A. CONNECTED POINTER: Draw route link to the connected Driving Lane
+                        if (targetLane) {
+                          const isHoriz = isElementVisuallyHorizontal(targetLane);
+                          const laneVBox = getVisualBoundingBox(targetLane);
+                          const slotVBox = getVisualBoundingBox(selectedElement);
+                          const sCx = slotVBox.cx;
+                          const sCy = slotVBox.cy;
+                          let curbX = pointer.curbX != null ? pointer.curbX : sCx;
+                          let curbY = pointer.curbY != null ? pointer.curbY : sCy;
+                          let laneMidX = curbX;
+                          let laneMidY = curbY;
 
-                        if (isHoriz) {
-                          curbX = Math.max(laneVBox.left + 8, Math.min(laneVBox.right - 8, curbX));
-                          curbY = sCy < laneVBox.cy ? laneVBox.top : laneVBox.bottom;
-                          laneMidX = curbX;
-                          laneMidY = laneVBox.cy;
-                        } else {
-                          curbY = Math.max(laneVBox.top + 8, Math.min(laneVBox.bottom - 8, curbY));
-                          curbX = sCx < laneVBox.cx ? laneVBox.left : laneVBox.right;
-                          laneMidX = laneVBox.cx;
-                          laneMidY = curbY;
+                          if (isHoriz) {
+                            curbX = Math.max(
+                              laneVBox.left + 8,
+                              Math.min(laneVBox.right - 8, curbX),
+                            );
+                            curbY = sCy < laneVBox.cy ? laneVBox.top : laneVBox.bottom;
+                            laneMidX = curbX;
+                            laneMidY = laneVBox.cy;
+                          } else {
+                            curbY = Math.max(
+                              laneVBox.top + 8,
+                              Math.min(laneVBox.bottom - 8, curbY),
+                            );
+                            curbX = sCx < laneVBox.cx ? laneVBox.left : laneVBox.right;
+                            laneMidX = laneVBox.cx;
+                            laneMidY = curbY;
+                          }
+
+                          return (
+                            <g
+                              key={`nav-pointer-connected-${pointer.id}`}
+                              className="animate-pulse"
+                            >
+                              {/* Roadway Centerline Navigation Route */}
+                              <line
+                                x1={laneMidX}
+                                y1={laneMidY}
+                                x2={curbX}
+                                y2={curbY}
+                                stroke="#06b6d4"
+                                strokeWidth={3}
+                                strokeDasharray="4 3"
+                              />
+                              {/* Curb Access to Slot Entry Bay Pathway */}
+                              <line
+                                x1={curbX}
+                                y1={curbY}
+                                x2={slotCx}
+                                y2={slotCy}
+                                stroke="#10b981"
+                                strokeWidth={2.5}
+                                strokeDasharray="3 2"
+                              />
+                              {/* Waypoint Anchor on Road Centerline */}
+                              <circle
+                                cx={laneMidX}
+                                cy={laneMidY}
+                                r={6}
+                                fill="#06b6d4"
+                                stroke="#083344"
+                                strokeWidth={2}
+                              />
+
+                              {/* Curb Transition Dock Waypoint (Draggable to re-route) */}
+                              {isEdit ? (
+                                <g
+                                  className="cursor-grab active:cursor-grabbing group/curbpin"
+                                  transform={`translate(${curbX}, ${curbY})`}
+                                  onPointerDown={(e) =>
+                                    handleNavPointerDragStart(
+                                      e,
+                                      selectedElement.elementId,
+                                      pointer.id,
+                                    )
+                                  }
+                                >
+                                  <title>
+                                    Drag this navigation waypoint to reconnect to another lane
+                                  </title>
+                                  <circle
+                                    r={12}
+                                    fill="rgba(6, 182, 212, 0.25)"
+                                    stroke="#06b6d4"
+                                    strokeWidth={1.5}
+                                    className="animate-pulse"
+                                  />
+                                  <circle r={6.5} fill="#10b981" stroke="#064e3b" strokeWidth={2} />
+                                  <text
+                                    x={0}
+                                    y={3}
+                                    fill="#ffffff"
+                                    fontSize={8}
+                                    fontWeight="black"
+                                    textAnchor="middle"
+                                  >
+                                    ➤
+                                  </text>
+                                </g>
+                              ) : (
+                                <circle
+                                  cx={curbX}
+                                  cy={curbY}
+                                  r={4.5}
+                                  fill="#10b981"
+                                  stroke="#064e3b"
+                                  strokeWidth={1.5}
+                                />
+                              )}
+
+                              {/* Navigation Guidance Badge with Disconnect (✕) Button */}
+                              <g
+                                transform={`translate(${(laneMidX + slotCx) / 2}, ${(laneMidY + slotCy) / 2 - 12})`}
+                              >
+                                <rect
+                                  x={-52}
+                                  y={-9}
+                                  width={104}
+                                  height={18}
+                                  rx={9}
+                                  fill="#0f172af2"
+                                  stroke="#06b6d4"
+                                  strokeWidth={1.2}
+                                />
+                                <text
+                                  x={-6}
+                                  y={3}
+                                  fill="#22d3ee"
+                                  fontSize={8}
+                                  fontFamily="ui-monospace, monospace"
+                                  fontWeight="black"
+                                  textAnchor="middle"
+                                >
+                                  ➤ NAV #{pIdx + 1}
+                                </text>
+                                {isEdit && (
+                                  <g
+                                    className="cursor-pointer group/navx"
+                                    transform="translate(38, 0)"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      handleDisconnectNavPointer(
+                                        selectedElement.elementId,
+                                        pointer.id,
+                                      );
+                                    }}
+                                  >
+                                    <title>Disconnect from this road</title>
+                                    <circle
+                                      r={6}
+                                      fill="#ef4444"
+                                      fillOpacity={0.2}
+                                      stroke="#ef4444"
+                                      strokeWidth={1}
+                                    />
+                                    <text
+                                      x={0}
+                                      y={2.5}
+                                      fill="#fca5a5"
+                                      fontSize={7}
+                                      fontWeight="bold"
+                                      textAnchor="middle"
+                                    >
+                                      ✕
+                                    </text>
+                                  </g>
+                                )}
+                              </g>
+                            </g>
+                          );
                         }
 
+                        // B. UNCONNECTED POINTER: Render distinct glowing pointer pin for user to connect manually
+                        const { rx: mRx, ry: mRy } = rotateLocalPoint(
+                          selectedElement.width / 2,
+                          selectedElement.height + 18 + pIdx * 28,
+                          selectedElement.width,
+                          selectedElement.height,
+                          selectedElement.rotation || 0,
+                        );
+                        const pointerX = selectedElement.x + mRx;
+                        const pointerY = selectedElement.y + mRy;
+
                         return (
-                          <g key={`nav-pointer-connected-${pointer.id}`} className="animate-pulse">
-                            {/* Roadway Centerline Navigation Route */}
-                            <line
-                              x1={laneMidX}
-                              y1={laneMidY}
-                              x2={curbX}
-                              y2={curbY}
+                          <g
+                            key={`unconnected-pointer-${pointer.id}`}
+                            className="cursor-grab active:cursor-grabbing group/navpointer"
+                            transform={`translate(${pointerX}, ${pointerY})`}
+                            onPointerDown={(e) =>
+                              handleNavPointerDragStart(e, selectedElement.elementId, pointer.id)
+                            }
+                          >
+                            <title>
+                              Click and drag this navigation pointer to a driving lane to link
+                              navigation
+                            </title>
+                            {/* Pulsing beacon */}
+                            <circle
+                              r={18}
+                              fill="rgba(6, 182, 212, 0.2)"
                               stroke="#06b6d4"
-                              strokeWidth={3}
-                              strokeDasharray="4 3"
+                              strokeWidth={1.5}
+                              className="animate-ping opacity-60"
                             />
-                            {/* Curb Access to Slot Entry Bay Pathway */}
-                            <line
-                              x1={curbX}
-                              y1={curbY}
-                              x2={slotCx}
-                              y2={slotCy}
-                              stroke="#10b981"
+                            <circle
+                              r={14}
+                              fill="#0f172a"
+                              stroke="#22d3ee"
                               strokeWidth={2.5}
-                              strokeDasharray="3 2"
+                              className="drop-shadow-lg"
                             />
-                            {/* Waypoint Anchor on Road Centerline */}
-                            <circle cx={laneMidX} cy={laneMidY} r={6} fill="#06b6d4" stroke="#083344" strokeWidth={2} />
-
-                            {/* Curb Transition Dock Waypoint (Draggable to re-route) */}
-                            {isEdit ? (
-                              <g
-                                className="cursor-grab active:cursor-grabbing group/curbpin"
-                                transform={`translate(${curbX}, ${curbY})`}
-                                onPointerDown={(e) => handleNavPointerDragStart(e, selectedElement.elementId, pointer.id)}
+                            <text
+                              x={0}
+                              y={4}
+                              fill="#38bdf8"
+                              fontSize={11}
+                              fontWeight="black"
+                              textAnchor="middle"
+                            >
+                              ➤
+                            </text>
+                            {/* Floating Pill Label */}
+                            <g transform="translate(0, 20)">
+                              <rect
+                                x={-52}
+                                y={-8}
+                                width={104}
+                                height={16}
+                                rx={8}
+                                fill="#082f49"
+                                stroke="#38bdf8"
+                                strokeWidth={1}
+                              />
+                              <text
+                                x={0}
+                                y={3}
+                                fill="#7dd3fc"
+                                fontSize={7.5}
+                                fontWeight="bold"
+                                textAnchor="middle"
                               >
-                                <title>Drag this navigation waypoint to reconnect to another lane</title>
-                                <circle r={12} fill="rgba(6, 182, 212, 0.25)" stroke="#06b6d4" strokeWidth={1.5} className="animate-pulse" />
-                                <circle r={6.5} fill="#10b981" stroke="#064e3b" strokeWidth={2} />
-                                <text x={0} y={3} fill="#ffffff" fontSize={8} fontWeight="black" textAnchor="middle">➤</text>
-                              </g>
-                            ) : (
-                              <circle cx={curbX} cy={curbY} r={4.5} fill="#10b981" stroke="#064e3b" strokeWidth={1.5} />
-                            )}
-
-                            {/* Navigation Guidance Badge with Disconnect (✕) Button */}
-                            <g transform={`translate(${(laneMidX + slotCx) / 2}, ${(laneMidY + slotCy) / 2 - 12})`}>
-                              <rect x={-52} y={-9} width={104} height={18} rx={9} fill="#0f172af2" stroke="#06b6d4" strokeWidth={1.2} />
-                              <text x={-6} y={3} fill="#22d3ee" fontSize={8} fontFamily="ui-monospace, monospace" fontWeight="black" textAnchor="middle">
-                                ➤ NAV #{pIdx + 1}
+                                NAV #{pIdx + 1}: DRAG TO LANE
                               </text>
-                              {isEdit && (
-                                <g
-                                  className="cursor-pointer group/navx"
-                                  transform="translate(38, 0)"
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    handleDisconnectNavPointer(selectedElement.elementId, pointer.id);
-                                  }}
-                                >
-                                  <title>Disconnect from this road</title>
-                                  <circle r={6} fill="#ef4444" fillOpacity={0.2} stroke="#ef4444" strokeWidth={1} />
-                                  <text x={0} y={2.5} fill="#fca5a5" fontSize={7} fontWeight="bold" textAnchor="middle">✕</text>
-                                </g>
-                              )}
                             </g>
+                            {/* Delete pointer button if > 1 pointer */}
+                            {isEdit && navPointers.length > 1 && (
+                              <g
+                                className="cursor-pointer"
+                                transform="translate(14, -14)"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  handleDeleteNavPointer(selectedElement.elementId, pointer.id);
+                                }}
+                              >
+                                <title>Remove this navigation pointer</title>
+                                <circle r={6} fill="#ef4444" stroke="#dc2626" strokeWidth={1} />
+                                <text
+                                  x={0}
+                                  y={2.5}
+                                  fill="#ffffff"
+                                  fontSize={7}
+                                  fontWeight="bold"
+                                  textAnchor="middle"
+                                >
+                                  ✕
+                                </text>
+                              </g>
+                            )}
                           </g>
                         );
-                      }
-
-                      // B. UNCONNECTED POINTER: Render distinct glowing pointer pin for user to connect manually
-                      const { rx: mRx, ry: mRy } = rotateLocalPoint(
-                        selectedElement.width / 2,
-                        selectedElement.height + 18 + pIdx * 28,
-                        selectedElement.width,
-                        selectedElement.height,
-                        selectedElement.rotation || 0,
-                      );
-                      const pointerX = selectedElement.x + mRx;
-                      const pointerY = selectedElement.y + mRy;
-
-                      return (
-                        <g
-                          key={`unconnected-pointer-${pointer.id}`}
-                          className="cursor-grab active:cursor-grabbing group/navpointer"
-                          transform={`translate(${pointerX}, ${pointerY})`}
-                          onPointerDown={(e) => handleNavPointerDragStart(e, selectedElement.elementId, pointer.id)}
-                        >
-                          <title>Click and drag this navigation pointer to a driving lane to link navigation</title>
-                          {/* Pulsing beacon */}
-                          <circle r={18} fill="rgba(6, 182, 212, 0.2)" stroke="#06b6d4" strokeWidth={1.5} className="animate-ping opacity-60" />
-                          <circle r={14} fill="#0f172a" stroke="#22d3ee" strokeWidth={2.5} className="drop-shadow-lg" />
-                          <text x={0} y={4} fill="#38bdf8" fontSize={11} fontWeight="black" textAnchor="middle">➤</text>
-                          {/* Floating Pill Label */}
-                          <g transform="translate(0, 20)">
-                            <rect x={-52} y={-8} width={104} height={16} rx={8} fill="#082f49" stroke="#38bdf8" strokeWidth={1} />
-                            <text x={0} y={3} fill="#7dd3fc" fontSize={7.5} fontWeight="bold" textAnchor="middle">
-                              NAV #{pIdx + 1}: DRAG TO LANE
-                            </text>
-                          </g>
-                          {/* Delete pointer button if > 1 pointer */}
-                          {isEdit && navPointers.length > 1 && (
-                            <g
-                              className="cursor-pointer"
-                              transform="translate(14, -14)"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                handleDeleteNavPointer(selectedElement.elementId, pointer.id);
-                              }}
-                            >
-                              <title>Remove this navigation pointer</title>
-                              <circle r={6} fill="#ef4444" stroke="#dc2626" strokeWidth={1} />
-                              <text x={0} y={2.5} fill="#ffffff" fontSize={7} fontWeight="bold" textAnchor="middle">✕</text>
-                            </g>
-                          )}
-                        </g>
-                      );
-                    })}
-                  </g>
-                );
-              })()}
+                      })}
+                    </g>
+                  );
+                })()}
 
               {/* Case 2: Driving Lane is selected, show access points for all serviced parking slots */}
               {selectedElement.elementType === 'DrivingLane' &&
@@ -4067,7 +5058,14 @@ export const CanvasViewport: React.FC<CanvasViewportProps> = ({
                           strokeWidth={2}
                           strokeDasharray="3 3"
                         />
-                        <circle cx={curbX} cy={curbY} r={3.5} fill="#10b981" stroke="#064e3b" strokeWidth={1} />
+                        <circle
+                          cx={curbX}
+                          cy={curbY}
+                          r={3.5}
+                          fill="#10b981"
+                          stroke="#064e3b"
+                          strokeWidth={1}
+                        />
                       </g>
                     );
                   })}
@@ -4075,62 +5073,99 @@ export const CanvasViewport: React.FC<CanvasViewportProps> = ({
           )}
 
           {/* Active Navigation Pointer Dragging Guide (Elastic line and lane reticle) */}
-          {draggingNavPointer && (() => {
-            const slot = elements.find((el) => el.elementId === draggingNavPointer.slotElementId);
-            if (!slot) return null;
-            const sCx = slot.x + slot.width / 2;
-            const sCy = slot.y + slot.height / 2;
-            const curX = draggingNavPointer.currentX;
-            const curY = draggingNavPointer.currentY;
-            const hoveredLane = elements.find((el) => el.elementId === draggingNavPointer.hoveredLaneId);
+          {draggingNavPointer &&
+            (() => {
+              const slot = elements.find((el) => el.elementId === draggingNavPointer.slotElementId);
+              if (!slot) return null;
+              const sCx = slot.x + slot.width / 2;
+              const sCy = slot.y + slot.height / 2;
+              const curX = draggingNavPointer.currentX;
+              const curY = draggingNavPointer.currentY;
+              const hoveredLane = elements.find(
+                (el) => el.elementId === draggingNavPointer.hoveredLaneId,
+              );
 
-            return (
-              <g pointerEvents="none" className="select-none">
-                {/* Live connecting guide line */}
-                <line
-                  x1={sCx}
-                  y1={sCy}
-                  x2={curX}
-                  y2={curY}
-                  stroke="#06b6d4"
-                  strokeWidth={3}
-                  strokeDasharray="6 4"
-                />
-                {/* Slot origin anchor */}
-                <circle cx={sCx} cy={sCy} r={6} fill="#06b6d4" stroke="#ffffff" strokeWidth={2} />
-                {/* Cursor reticle */}
-                <g transform={`translate(${curX}, ${curY})`}>
-                  <circle r={22} fill="rgba(6, 182, 212, 0.25)" stroke="#22d3ee" strokeWidth={2} className="animate-pulse" />
-                  <circle r={10} fill="#06b6d4" stroke="#ffffff" strokeWidth={2} />
-                  <text x={0} y={3.5} fill="#ffffff" fontSize={8} fontWeight="black" textAnchor="middle">➤</text>
-                  <g transform="translate(0, -30)">
-                    <rect x={-65} y={-10} width={130} height={20} rx={10} fill="#0f172af0" stroke="#06b6d4" strokeWidth={1.5} />
-                    <text x={0} y={3} fill="#22d3ee" fontSize={8.5} fontWeight="bold" textAnchor="middle">
-                      {hoveredLane ? `✦ LINK TO ${hoveredLane.label || 'LANE'}` : 'DRAG ONTO DRIVING LANE'}
-                    </text>
-                  </g>
-                </g>
-                {/* Hovered Lane Highlight */}
-                {hoveredLane && (() => {
-                  const hVBox = getVisualBoundingBox(hoveredLane);
-                  return (
-                    <rect
-                      x={hVBox.left - 4}
-                      y={hVBox.top - 4}
-                      width={hVBox.width + 8}
-                      height={hVBox.height + 8}
-                      rx={6}
-                      fill="rgba(6, 182, 212, 0.15)"
-                      stroke="#06b6d4"
-                      strokeWidth={3}
-                      strokeDasharray="8 4"
+              return (
+                <g pointerEvents="none" className="select-none">
+                  {/* Live connecting guide line */}
+                  <line
+                    x1={sCx}
+                    y1={sCy}
+                    x2={curX}
+                    y2={curY}
+                    stroke="#06b6d4"
+                    strokeWidth={3}
+                    strokeDasharray="6 4"
+                  />
+                  {/* Slot origin anchor */}
+                  <circle cx={sCx} cy={sCy} r={6} fill="#06b6d4" stroke="#ffffff" strokeWidth={2} />
+                  {/* Cursor reticle */}
+                  <g transform={`translate(${curX}, ${curY})`}>
+                    <circle
+                      r={22}
+                      fill="rgba(6, 182, 212, 0.25)"
+                      stroke="#22d3ee"
+                      strokeWidth={2}
                       className="animate-pulse"
                     />
-                  );
-                })()}
-              </g>
-            );
-          })()}
+                    <circle r={10} fill="#06b6d4" stroke="#ffffff" strokeWidth={2} />
+                    <text
+                      x={0}
+                      y={3.5}
+                      fill="#ffffff"
+                      fontSize={8}
+                      fontWeight="black"
+                      textAnchor="middle"
+                    >
+                      ➤
+                    </text>
+                    <g transform="translate(0, -30)">
+                      <rect
+                        x={-65}
+                        y={-10}
+                        width={130}
+                        height={20}
+                        rx={10}
+                        fill="#0f172af0"
+                        stroke="#06b6d4"
+                        strokeWidth={1.5}
+                      />
+                      <text
+                        x={0}
+                        y={3}
+                        fill="#22d3ee"
+                        fontSize={8.5}
+                        fontWeight="bold"
+                        textAnchor="middle"
+                      >
+                        {hoveredLane
+                          ? `✦ LINK TO ${hoveredLane.label || 'LANE'}`
+                          : 'DRAG ONTO DRIVING LANE'}
+                      </text>
+                    </g>
+                  </g>
+                  {/* Hovered Lane Highlight */}
+                  {hoveredLane &&
+                    (() => {
+                      const hVBox = getVisualBoundingBox(hoveredLane);
+                      return (
+                        <rect
+                          x={hVBox.left - 4}
+                          y={hVBox.top - 4}
+                          width={hVBox.width + 8}
+                          height={hVBox.height + 8}
+                          rx={6}
+                          fill="rgba(6, 182, 212, 0.15)"
+                          stroke="#06b6d4"
+                          strokeWidth={3}
+                          strokeDasharray="8 4"
+                          className="animate-pulse"
+                        />
+                      );
+                    })()}
+                </g>
+              );
+            })()}
 
           {/* Smart Guides: Alignment Lines & Spacing Badges */}
           {laneSnapGuide?.smartGuide?.alignLines?.map((line, idx) => (
@@ -4144,14 +5179,32 @@ export const CanvasViewport: React.FC<CanvasViewportProps> = ({
                 strokeWidth={2}
                 strokeDasharray="6 4"
               />
-              <circle cx={line.x1} cy={line.y1} r={3.5} fill="#a855f7" stroke="#ffffff" strokeWidth={1} />
-              <circle cx={line.x2} cy={line.y2} r={3.5} fill="#a855f7" stroke="#ffffff" strokeWidth={1} />
+              <circle
+                cx={line.x1}
+                cy={line.y1}
+                r={3.5}
+                fill="#a855f7"
+                stroke="#ffffff"
+                strokeWidth={1}
+              />
+              <circle
+                cx={line.x2}
+                cy={line.y2}
+                r={3.5}
+                fill="#a855f7"
+                stroke="#ffffff"
+                strokeWidth={1}
+              />
             </g>
           ))}
 
           {/* Smart Guides: Equal Spacing Dimension Pills */}
           {laneSnapGuide?.smartGuide?.spacingPills?.map((pill, idx) => (
-            <g key={`smart-pill-${idx}`} transform={`translate(${pill.x}, ${pill.y})`} pointerEvents="none">
+            <g
+              key={`smart-pill-${idx}`}
+              transform={`translate(${pill.x}, ${pill.y})`}
+              pointerEvents="none"
+            >
               <rect
                 x={-32}
                 y={-11}
@@ -4177,54 +5230,55 @@ export const CanvasViewport: React.FC<CanvasViewportProps> = ({
           ))}
 
           {/* Train-Track Magnetic Snap Lock Indicator & Smart Slot Assister Badge */}
-          {laneSnapGuide && (() => {
-            const isAssister = laneSnapGuide.isSlotAssister;
-            const primaryColor = isAssister ? '#c084fc' : '#10b981';
-            const ringFill = isAssister ? 'rgba(168, 85, 247, 0.25)' : 'rgba(16, 185, 129, 0.25)';
-            const badgeBg = isAssister ? '#3b0764' : '#064e3b';
-            const badgeBorder = isAssister ? '#d8b4fe' : '#34d399';
-            const badgeText = isAssister ? '#fdf4ff' : '#ecfdf5';
+          {laneSnapGuide &&
+            (() => {
+              const isAssister = laneSnapGuide.isSlotAssister;
+              const primaryColor = isAssister ? '#c084fc' : '#10b981';
+              const ringFill = isAssister ? 'rgba(168, 85, 247, 0.25)' : 'rgba(16, 185, 129, 0.25)';
+              const badgeBg = isAssister ? '#3b0764' : '#064e3b';
+              const badgeBorder = isAssister ? '#d8b4fe' : '#34d399';
+              const badgeText = isAssister ? '#fdf4ff' : '#ecfdf5';
 
-            return (
-              <g
-                transform={`translate(${laneSnapGuide.x}, ${laneSnapGuide.y})`}
-                pointerEvents="none"
-                className="animate-pulse"
-              >
-                <circle
-                  r={22}
-                  fill={ringFill}
-                  stroke={primaryColor}
-                  strokeWidth={2.5}
-                  strokeDasharray="4 3"
-                />
-                <circle r={7} fill={primaryColor} stroke="#ffffff" strokeWidth={2} />
-                <g transform="translate(0, -26)">
-                  <rect
-                    x={-75}
-                    y={-12}
-                    width={150}
-                    height={24}
-                    rx={12}
-                    fill={badgeBg}
-                    stroke={badgeBorder}
-                    strokeWidth={1.5}
-                    className="drop-shadow-lg"
+              return (
+                <g
+                  transform={`translate(${laneSnapGuide.x}, ${laneSnapGuide.y})`}
+                  pointerEvents="none"
+                  className="animate-pulse"
+                >
+                  <circle
+                    r={22}
+                    fill={ringFill}
+                    stroke={primaryColor}
+                    strokeWidth={2.5}
+                    strokeDasharray="4 3"
                   />
-                  <text
-                    textAnchor="middle"
-                    y={4}
-                    fill={badgeText}
-                    fontSize={9.5}
-                    fontWeight="bold"
-                    fontFamily="ui-monospace, monospace"
-                  >
-                    {laneSnapGuide.label || '⚓ TRACK COUPLED'}
-                  </text>
+                  <circle r={7} fill={primaryColor} stroke="#ffffff" strokeWidth={2} />
+                  <g transform="translate(0, -26)">
+                    <rect
+                      x={-75}
+                      y={-12}
+                      width={150}
+                      height={24}
+                      rx={12}
+                      fill={badgeBg}
+                      stroke={badgeBorder}
+                      strokeWidth={1.5}
+                      className="drop-shadow-lg"
+                    />
+                    <text
+                      textAnchor="middle"
+                      y={4}
+                      fill={badgeText}
+                      fontSize={9.5}
+                      fontWeight="bold"
+                      fontFamily="ui-monospace, monospace"
+                    >
+                      {laneSnapGuide.label || '⚓ TRACK COUPLED'}
+                    </text>
+                  </g>
                 </g>
-              </g>
-            );
-          })()}
+              );
+            })()}
 
           {/* ============================================================== */}
           {/* DISTANCE SCALER: POINT 1 & POINT 2 MEASUREMENT OVERLAY         */}
@@ -4346,8 +5400,24 @@ export const CanvasViewport: React.FC<CanvasViewportProps> = ({
               />
 
               {/* Target Indicator Rings */}
-              <circle cx={measureData.cAx} cy={measureData.cAy} r={14} fill="none" stroke="#f59e0b" strokeWidth={1.5} opacity={0.6} />
-              <circle cx={measureData.cBx} cy={measureData.cBy} r={14} fill="none" stroke="#10b981" strokeWidth={1.5} opacity={0.6} />
+              <circle
+                cx={measureData.cAx}
+                cy={measureData.cAy}
+                r={14}
+                fill="none"
+                stroke="#f59e0b"
+                strokeWidth={1.5}
+                opacity={0.6}
+              />
+              <circle
+                cx={measureData.cBx}
+                cy={measureData.cBy}
+                r={14}
+                fill="none"
+                stroke="#10b981"
+                strokeWidth={1.5}
+                opacity={0.6}
+              />
 
               {/* Floating Midpoint Callout Badge */}
               <foreignObject
@@ -4359,11 +5429,16 @@ export const CanvasViewport: React.FC<CanvasViewportProps> = ({
                 <div className="w-full flex flex-col items-center justify-center p-2 rounded-xl bg-slate-950/95 border-2 border-amber-400 shadow-2xl text-center select-none backdrop-blur-md">
                   <div className="flex items-center gap-1.5 text-xs font-black text-amber-300">
                     <span>📏 {Math.round(measureData.centerDist)} px</span>
-                    <span className="text-[10px] text-amber-200/90 font-mono">({measureData.centerMeters}m)</span>
+                    <span className="text-[10px] text-amber-200/90 font-mono">
+                      ({measureData.centerMeters}m)
+                    </span>
                   </div>
                   {measureData.edgeClearance > 0 ? (
                     <div className="text-[10px] font-mono text-emerald-400 flex items-center gap-1">
-                      <span>Clearance: {Math.round(measureData.edgeClearance)} px ({measureData.clearanceMeters}m)</span>
+                      <span>
+                        Clearance: {Math.round(measureData.edgeClearance)} px (
+                        {measureData.clearanceMeters}m)
+                      </span>
                     </div>
                   ) : (
                     <div className="text-[9px] font-bold text-cyan-400 uppercase">
@@ -4376,6 +5451,22 @@ export const CanvasViewport: React.FC<CanvasViewportProps> = ({
                 </div>
               </foreignObject>
             </g>
+          )}
+
+          {/* Marquee Drag-Selection Rectangle */}
+          {marqueeBox && (
+            <rect
+              x={Math.min(marqueeBox.startX, marqueeBox.currentX)}
+              y={Math.min(marqueeBox.startY, marqueeBox.currentY)}
+              width={Math.abs(marqueeBox.currentX - marqueeBox.startX)}
+              height={Math.abs(marqueeBox.currentY - marqueeBox.startY)}
+              fill="rgba(56, 189, 248, 0.14)"
+              stroke="#38bdf8"
+              strokeWidth={2 / zoom}
+              strokeDasharray={`${6 / zoom} ${4 / zoom}`}
+              rx={4 / zoom}
+              pointerEvents="none"
+            />
           )}
         </g>
       </svg>
@@ -4393,16 +5484,28 @@ export const CanvasViewport: React.FC<CanvasViewportProps> = ({
             </span>
           ) : !measureElemB ? (
             <span className="text-amber-200 font-medium">
-              Point 1: <strong className="text-amber-400">{measureElemA.label || measureElemA.elementType}</strong>. Now click the <strong>second prop</strong>!
+              Point 1:{' '}
+              <strong className="text-amber-400">
+                {measureElemA.label || measureElemA.elementType}
+              </strong>
+              . Now click the <strong>second prop</strong>!
             </span>
           ) : (
             <div className="flex items-center gap-2 font-mono">
               <span className="text-slate-300">
-                Distance: <strong className="text-amber-400 text-sm font-bold">{Math.round(measureData?.centerDist || 0)} px</strong> ({measureData?.centerMeters}m)
+                Distance:{' '}
+                <strong className="text-amber-400 text-sm font-bold">
+                  {Math.round(measureData?.centerDist || 0)} px
+                </strong>{' '}
+                ({measureData?.centerMeters}m)
               </span>
               {measureData && measureData.edgeClearance > 0 && (
                 <span className="text-slate-400 border-l border-slate-700 pl-2">
-                  Clearance: <strong className="text-emerald-400">{Math.round(measureData.edgeClearance)} px</strong> ({measureData.clearanceMeters}m)
+                  Clearance:{' '}
+                  <strong className="text-emerald-400">
+                    {Math.round(measureData.edgeClearance)} px
+                  </strong>{' '}
+                  ({measureData.clearanceMeters}m)
                 </span>
               )}
             </div>
@@ -4440,56 +5543,114 @@ export const CanvasViewport: React.FC<CanvasViewportProps> = ({
       )}
 
       {/* Floating Canvas Top-Right Quick View HUD */}
-      <div className="absolute top-3 right-3 z-20 flex items-center gap-1.5 p-1 bg-slate-900/80 backdrop-blur-md border border-slate-700/60 rounded-lg shadow-lg">
-        {onFitToScreen && (
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            onClick={onFitToScreen}
-            className="h-7 px-2 text-[11px] font-medium text-slate-200 hover:text-white hover:bg-slate-800 gap-1"
-            title="Auto-Fit Entire Canvas to Screen"
-          >
-            <Expand className="h-3 w-3 text-primary" />
-            <span>Fit Screen</span>
-          </Button>
-        )}
+      {!lockViewport && (
+        <div className="absolute top-3 right-3 z-20 flex items-center gap-1.5 p-1 bg-white/10 backdrop-blur-xl border border-white/15 rounded-xl shadow-[0_8px_24px_-6px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(255,255,255,0.2)]">
+          {onFitToScreen && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={onFitToScreen}
+              className="h-7 px-2 text-[11px] font-medium text-slate-200 hover:text-white hover:bg-slate-800 gap-1"
+              title="Auto-Fit Entire Canvas to Screen"
+            >
+              <Expand className="h-3 w-3 text-primary" />
+              <span>Fit Screen</span>
+            </Button>
+          )}
 
-        {onResetView && (
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            onClick={onResetView}
-            className="h-7 px-2 text-[11px] font-mono text-slate-300 hover:text-white hover:bg-slate-800"
-            title="Reset to 100% Zoom"
-          >
-            100%
-          </Button>
-        )}
+          {onResetView && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={onResetView}
+              className="h-7 px-2 text-[11px] font-mono text-slate-300 hover:text-white hover:bg-slate-800"
+              title="Reset to 100% Zoom"
+            >
+              100%
+            </Button>
+          )}
 
-        {onToggleFullscreen && (
-          <Button
-            type="button"
-            variant={isFullscreen ? 'secondary' : 'ghost'}
-            size="sm"
-            onClick={onToggleFullscreen}
-            className={`h-7 px-2.5 text-[11px] font-semibold gap-1.5 ${
-              isFullscreen
-                ? 'bg-primary text-primary-foreground hover:bg-primary/90'
-                : 'text-slate-200 hover:text-white hover:bg-slate-800'
-            }`}
-            title={isFullscreen ? 'Exit Full Screen (Esc)' : 'Pop Up Full Screen Canvas'}
-          >
-            {isFullscreen ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5 text-blue-400" />}
-            <span>{isFullscreen ? 'Exit Fullscreen' : 'Fullscreen Canvas'}</span>
-          </Button>
-        )}
+          {onToggleFullscreen && (
+            <Button
+              type="button"
+              variant={isFullscreen ? 'secondary' : 'ghost'}
+              size="sm"
+              onClick={onToggleFullscreen}
+              className={`h-7 px-2.5 text-[11px] font-semibold gap-1.5 ${
+                isFullscreen
+                  ? 'bg-primary text-primary-foreground hover:bg-primary/90'
+                  : 'text-slate-200 hover:text-white hover:bg-slate-800'
+              }`}
+              title={isFullscreen ? 'Exit Full Screen (Esc)' : 'Pop Up Full Screen Canvas'}
+            >
+              {isFullscreen ? (
+                <Minimize2 className="h-3.5 w-3.5" />
+              ) : (
+                <Maximize2 className="h-3.5 w-3.5 text-blue-400" />
+              )}
+              <span>{isFullscreen ? 'Exit Fullscreen' : 'Fullscreen Canvas'}</span>
+            </Button>
+          )}
 
-        <div className="hidden sm:flex items-center border-l border-slate-700/60 pl-2 pr-1 text-[10px] font-mono text-slate-400">
-          {canvasConfig.width} × {canvasConfig.height}px
+          <div className="hidden sm:flex items-center border-l border-slate-700/60 pl-2 pr-1 text-[10px] font-mono text-slate-400">
+            {canvasConfig.width} × {canvasConfig.height}px
+          </div>
         </div>
-      </div>
+      )}
+
+      {/* Multi-Select Floating Action Bar (Bulk Rotate / Delete / Clear) */}
+      {isEdit && multiSelectedIds.length > 1 && (
+        <div className="absolute bottom-4 left-1/2 -translate-x-1/2 z-30 flex items-center gap-1.5 px-3 py-1.5 rounded-2xl bg-slate-950/85 backdrop-blur-xl border border-sky-400/40 shadow-[0_14px_34px_-8px_rgba(0,0,0,0.65),inset_0_1px_0_rgba(255,255,255,0.2)] text-xs select-none">
+          <span className="px-2 py-0.5 rounded-full bg-sky-500/20 border border-sky-400/40 text-sky-300 font-bold text-[11px] font-mono mr-1">
+            {multiSelectedIds.length} Selected
+          </span>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            onClick={() => onBulkRotateElements?.(multiSelectedIds, -90)}
+            className="h-7 px-2 text-[11px] text-slate-200 hover:text-white hover:bg-white/10 gap-1"
+            title="Rotate all selected -90°"
+          >
+            <RotateCcw className="h-3.5 w-3.5 text-sky-400" />
+            <span>-90°</span>
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            onClick={() => onBulkRotateElements?.(multiSelectedIds, 90)}
+            className="h-7 px-2 text-[11px] text-slate-200 hover:text-white hover:bg-white/10 gap-1"
+            title="Rotate all selected +90°"
+          >
+            <RotateCw className="h-3.5 w-3.5 text-sky-400" />
+            <span>+90°</span>
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            onClick={() => onBulkRemoveElements?.(multiSelectedIds)}
+            className="h-7 px-2 text-[11px] text-rose-300 hover:text-rose-200 hover:bg-rose-500/20 gap-1"
+            title="Delete all selected (Del)"
+          >
+            <Trash2 className="h-3.5 w-3.5" />
+            <span>Delete</span>
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            onClick={() => onMultiSelectElements?.([])}
+            className="h-7 w-7 p-0 text-slate-400 hover:text-white hover:bg-white/10 ml-0.5"
+            title="Clear selection"
+          >
+            <X className="h-3.5 w-3.5" />
+          </Button>
+        </div>
+      )}
     </div>
   );
 };

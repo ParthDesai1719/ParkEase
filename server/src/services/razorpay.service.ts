@@ -68,9 +68,10 @@ class RazorpayService {
       };
     } catch (err: unknown) {
       console.error('[RazorpayService] Order creation error:', err);
-      const msg = err && typeof err === 'object' && 'error' in err
-        ? (err as { error: { description?: string } }).error.description
-        : 'Failed to initiate Razorpay order.';
+      const msg =
+        err && typeof err === 'object' && 'error' in err
+          ? (err as { error: { description?: string } }).error.description
+          : 'Failed to initiate Razorpay order.';
       throw new AppError(`Payment order creation failed: ${msg}`, 502, 'GATEWAY_ERROR');
     }
   }

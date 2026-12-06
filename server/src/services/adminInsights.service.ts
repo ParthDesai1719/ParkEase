@@ -38,18 +38,39 @@ export interface AdminDashboardData {
     users: DashboardKPICard & { active: number; newInPeriod: number };
     owners: DashboardKPICard & { approved: number; suspended: number; feePending: number };
     parkingLots: DashboardKPICard & { active: number; underMaintenance: number; suspended: number };
-    bookings: DashboardKPICard & { online: number; walkIn: number; completed: number; active: number };
+    bookings: DashboardKPICard & {
+      online: number;
+      walkIn: number;
+      completed: number;
+      active: number;
+    };
     revenue: DashboardKPICard & { platformFees: number; grossRevenue: number };
-    occupancy: DashboardKPICard & { totalSlots: number; occupiedSlots: number; reservedSlots: number; availableSlots: number };
+    occupancy: DashboardKPICard & {
+      totalSlots: number;
+      occupiedSlots: number;
+      reservedSlots: number;
+      availableSlots: number;
+    };
     payments: DashboardKPICard & { successful: number; refunded: number; failed: number };
     reviews: DashboardKPICard & { averageRating: number; pendingModeration: number };
     pendingOwnerApprovals: DashboardKPICard & { actionRequired: boolean };
   };
   charts: {
-    revenueTrend: Array<{ date: string; revenue: number; platformFee: number; previousRevenue?: number }>;
+    revenueTrend: Array<{
+      date: string;
+      revenue: number;
+      platformFee: number;
+      previousRevenue?: number;
+    }>;
     bookingsTrend: Array<{ date: string; total: number; online: number; walkIn: number }>;
     occupancyDistribution: Array<{ name: string; value: number; color: string; count: number }>;
-    growthTrend: Array<{ date: string; users: number; owners: number; bookings: number; revenue: number }>;
+    growthTrend: Array<{
+      date: string;
+      users: number;
+      owners: number;
+      bookings: number;
+      revenue: number;
+    }>;
     parkingUtilization: Array<{
       lotId: string;
       parkingName: string;
@@ -165,7 +186,13 @@ export interface AdminAnalyticsData {
   period: DashboardPeriod;
   dateRange: { start: string; end: string };
   revenueAnalytics: {
-    dailyRevenue: Array<{ date: string; gross: number; net: number; refunds: number; transactions: number }>;
+    dailyRevenue: Array<{
+      date: string;
+      gross: number;
+      net: number;
+      refunds: number;
+      transactions: number;
+    }>;
     weeklyRevenue: Array<{ week: string; gross: number; net: number }>;
     monthlyRevenue: Array<{ month: string; gross: number; net: number }>;
     paymentMethods: Array<{ method: string; count: number; amount: number; percentage: number }>;
@@ -175,8 +202,20 @@ export interface AdminAnalyticsData {
     userGrowth: Array<{ date: string; newUsers: number; totalUsers: number }>;
     bookingsTrends: Array<{ date: string; online: number; walkIn: number; total: number }>;
     peakHours: Array<{ hour: number; label: string; entriesCount: number; exitsCount: number }>;
-    topParkingLots: Array<{ lotId: string; parkingName: string; bookingsCount: number; revenue: number; occupancyRate: number }>;
-    mostActiveUsers: Array<{ userId: string; fullName: string; email: string; bookingsCount: number; totalSpend: number }>;
+    topParkingLots: Array<{
+      lotId: string;
+      parkingName: string;
+      bookingsCount: number;
+      revenue: number;
+      occupancyRate: number;
+    }>;
+    mostActiveUsers: Array<{
+      userId: string;
+      fullName: string;
+      email: string;
+      bookingsCount: number;
+      totalSpend: number;
+    }>;
   };
   cancellationAnalytics: {
     customerCancelled: number;
@@ -187,14 +226,30 @@ export interface AdminAnalyticsData {
     totalRefundAmount: number;
     refundDistribution: Array<{ label: string; count: number; percentage: number }>;
     cancellationReasons: Array<{ reason: string; count: number }>;
-    cancellationTrends: Array<{ date: string; customerCancelled: number; ownerCancelled: number; noShow: number }>;
+    cancellationTrends: Array<{
+      date: string;
+      customerCancelled: number;
+      ownerCancelled: number;
+      noShow: number;
+    }>;
   };
   overstayAnalytics: {
     totalOverstays: number;
     averageOverstayDurationMinutes: number;
     totalOverstayRevenue: number;
-    parkingLotsWithMostOverstays: Array<{ lotId: string; parkingName: string; count: number; revenue: number }>;
-    repeatOverstayCustomers: Array<{ customerId: string; fullName: string; email: string; overstayCount: number; vehicleNumber: string }>;
+    parkingLotsWithMostOverstays: Array<{
+      lotId: string;
+      parkingName: string;
+      count: number;
+      revenue: number;
+    }>;
+    repeatOverstayCustomers: Array<{
+      customerId: string;
+      fullName: string;
+      email: string;
+      overstayCount: number;
+      vehicleNumber: string;
+    }>;
     overstayDistributionHours: Array<{ range: string; count: number }>;
   };
 }
@@ -203,7 +258,11 @@ class AdminInsightsService {
   /**
    * Helper: Resolve Date Range and Previous Period
    */
-  public resolveDateRange(period: DashboardPeriod = 'month', customFrom?: string, customTo?: string): DateRange {
+  public resolveDateRange(
+    period: DashboardPeriod = 'month',
+    customFrom?: string,
+    customTo?: string,
+  ): DateRange {
     const now = new Date();
     let start = new Date(now);
     let end = new Date(now);
@@ -290,49 +349,94 @@ class AdminInsightsService {
     // Retrieve Roles
     const [customerRole, ownerRole] = await Promise.all([
       (RoleModel as any).findOne({ roleCode: 'CUSTOMER' }).lean().exec(),
-      (RoleModel as any).findOne({ roleCode: { $in: ['OWNER', 'PARKING_OWNER'] } }).lean().exec(),
+      (RoleModel as any)
+        .findOne({ roleCode: { $in: ['OWNER', 'PARKING_OWNER'] } })
+        .lean()
+        .exec(),
     ]);
 
     // 1. Users KPI
     const [totalUsers, activeUsers, newUsersInPeriod, previousNewUsers] = await Promise.all([
-      (UserModel as any).countDocuments({ roleId: customerRole?._id, accountStatus: { $ne: 'Deleted' } }),
+      (UserModel as any).countDocuments({
+        roleId: customerRole?._id,
+        accountStatus: { $ne: 'Deleted' },
+      }),
       (UserModel as any).countDocuments({ roleId: customerRole?._id, accountStatus: 'Active' }),
-      (UserModel as any).countDocuments({ roleId: customerRole?._id, createdAt: { $gte: start, $lte: end } }),
-      (UserModel as any).countDocuments({ roleId: customerRole?._id, createdAt: { $gte: previousStart, $lte: previousEnd } }),
+      (UserModel as any).countDocuments({
+        roleId: customerRole?._id,
+        createdAt: { $gte: start, $lte: end },
+      }),
+      (UserModel as any).countDocuments({
+        roleId: customerRole?._id,
+        createdAt: { $gte: previousStart, $lte: previousEnd },
+      }),
     ]);
 
     // 2. Owners KPI
-    const [totalOwners, approvedOwners, suspendedOwners, feePendingOwners, previousOwners] = await Promise.all([
-      (UserModel as any).countDocuments({ roleId: ownerRole?._id, accountStatus: { $ne: 'Deleted' } }),
-      (UserModel as any).countDocuments({ roleId: ownerRole?._id, accountStatus: 'Active' }),
-      (UserModel as any).countDocuments({ roleId: ownerRole?._id, accountStatus: 'Suspended' }),
-      (UserModel as any).countDocuments({ roleId: ownerRole?._id, accountStatus: 'Pending Verification' }),
-      (UserModel as any).countDocuments({ roleId: ownerRole?._id, createdAt: { $lt: start } }),
-    ]);
+    const [totalOwners, approvedOwners, suspendedOwners, feePendingOwners, previousOwners] =
+      await Promise.all([
+        (UserModel as any).countDocuments({
+          roleId: ownerRole?._id,
+          accountStatus: { $ne: 'Deleted' },
+        }),
+        (UserModel as any).countDocuments({ roleId: ownerRole?._id, accountStatus: 'Active' }),
+        (UserModel as any).countDocuments({ roleId: ownerRole?._id, accountStatus: 'Suspended' }),
+        (UserModel as any).countDocuments({
+          roleId: ownerRole?._id,
+          accountStatus: 'Pending Verification',
+        }),
+        (UserModel as any).countDocuments({ roleId: ownerRole?._id, createdAt: { $lt: start } }),
+      ]);
 
     // 3. Official Parking Lots KPI
     const [totalLots, activeLots, maintenanceLots, suspendedLots] = await Promise.all([
       (ParkingLotModel as any).countDocuments({ parkingStatus: { $ne: 'Deleted' } }),
       (ParkingLotModel as any).countDocuments({ parkingStatus: 'Active' }),
-      (ParkingLotModel as any).countDocuments({ parkingStatus: { $in: ['Under Maintenance', 'Temporarily Closed'] } }),
-      (ParkingLotModel as any).countDocuments({ parkingStatus: { $in: ['Suspended', 'Deactivated', 'Inactive'] } }),
+      (ParkingLotModel as any).countDocuments({
+        parkingStatus: { $in: ['Under Maintenance', 'Temporarily Closed'] },
+      }),
+      (ParkingLotModel as any).countDocuments({
+        parkingStatus: { $in: ['Suspended', 'Deactivated', 'Inactive'] },
+      }),
     ]);
 
     // 4. Bookings KPI
-    const [periodBookings, onlineBookings, walkInBookings, completedBookings, activeBookings, prevPeriodBookings] =
-      await Promise.all([
-        (BookingModel as any).countDocuments({ createdAt: { $gte: start, $lte: end } }),
-        (BookingModel as any).countDocuments({ bookingType: 'ONLINE', createdAt: { $gte: start, $lte: end } }),
-        (BookingModel as any).countDocuments({ bookingType: 'WALK_IN', createdAt: { $gte: start, $lte: end } }),
-        (BookingModel as any).countDocuments({ bookingStatus: 'Completed', createdAt: { $gte: start, $lte: end } }),
-        (BookingModel as any).countDocuments({ bookingStatus: { $in: ['Active', 'Overstay'] } }),
-        (BookingModel as any).countDocuments({ createdAt: { $gte: previousStart, $lte: previousEnd } }),
-      ]);
+    const [
+      periodBookings,
+      onlineBookings,
+      walkInBookings,
+      completedBookings,
+      activeBookings,
+      prevPeriodBookings,
+    ] = await Promise.all([
+      (BookingModel as any).countDocuments({ createdAt: { $gte: start, $lte: end } }),
+      (BookingModel as any).countDocuments({
+        bookingType: 'ONLINE',
+        createdAt: { $gte: start, $lte: end },
+      }),
+      (BookingModel as any).countDocuments({
+        bookingType: 'WALK_IN',
+        createdAt: { $gte: start, $lte: end },
+      }),
+      (BookingModel as any).countDocuments({
+        bookingStatus: 'Completed',
+        createdAt: { $gte: start, $lte: end },
+      }),
+      (BookingModel as any).countDocuments({ bookingStatus: { $in: ['Active', 'Overstay'] } }),
+      (BookingModel as any).countDocuments({
+        createdAt: { $gte: previousStart, $lte: previousEnd },
+      }),
+    ]);
 
     // 5. Revenue KPI
     const [revenueAgg, prevRevenueAgg] = await Promise.all([
       (PaymentModel as any).aggregate([
-        { $match: { paymentStatus: { $in: ['SUCCESSFUL', 'REFUNDED'] }, createdAt: { $gte: start, $lte: end } } },
+        {
+          $match: {
+            paymentStatus: { $in: ['SUCCESSFUL', 'REFUNDED'] },
+            createdAt: { $gte: start, $lte: end },
+          },
+        },
         {
           $group: {
             _id: null,
@@ -342,7 +446,12 @@ class AdminInsightsService {
         },
       ]),
       (PaymentModel as any).aggregate([
-        { $match: { paymentStatus: 'SUCCESSFUL', createdAt: { $gte: previousStart, $lte: previousEnd } } },
+        {
+          $match: {
+            paymentStatus: 'SUCCESSFUL',
+            createdAt: { $gte: previousStart, $lte: previousEnd },
+          },
+        },
         { $group: { _id: null, totalGross: { $sum: '$amount' } } },
       ]),
     ]);
@@ -383,10 +492,21 @@ class AdminInsightsService {
     const [paymentsCount, successfulPayments, refundedPayments, failedPayments, prevPaymentsCount] =
       await Promise.all([
         (PaymentModel as any).countDocuments({ createdAt: { $gte: start, $lte: end } }),
-        (PaymentModel as any).countDocuments({ paymentStatus: 'SUCCESSFUL', createdAt: { $gte: start, $lte: end } }),
-        (PaymentModel as any).countDocuments({ paymentStatus: 'REFUNDED', createdAt: { $gte: start, $lte: end } }),
-        (PaymentModel as any).countDocuments({ paymentStatus: 'FAILED', createdAt: { $gte: start, $lte: end } }),
-        (PaymentModel as any).countDocuments({ createdAt: { $gte: previousStart, $lte: previousEnd } }),
+        (PaymentModel as any).countDocuments({
+          paymentStatus: 'SUCCESSFUL',
+          createdAt: { $gte: start, $lte: end },
+        }),
+        (PaymentModel as any).countDocuments({
+          paymentStatus: 'REFUNDED',
+          createdAt: { $gte: start, $lte: end },
+        }),
+        (PaymentModel as any).countDocuments({
+          paymentStatus: 'FAILED',
+          createdAt: { $gte: start, $lte: end },
+        }),
+        (PaymentModel as any).countDocuments({
+          createdAt: { $gte: previousStart, $lte: previousEnd },
+        }),
       ]);
 
     // 8. Reviews KPI
@@ -398,17 +518,26 @@ class AdminInsightsService {
       (ReviewModel as any).countDocuments({ moderationStatus: 'Under Review' }),
     ]);
 
-    const averageRating = avgRatingAgg[0]?.avgRating ? Math.round(avgRatingAgg[0].avgRating * 10) / 10 : 0;
+    const averageRating = avgRatingAgg[0]?.avgRating
+      ? Math.round(avgRatingAgg[0].avgRating * 10) / 10
+      : 0;
 
     // 9. Pending Owner Approvals KPI (highlighted card)
-    const pendingOwnerApprovalsCount = await (ParkingFacilitySubmissionModel as any).countDocuments({
-      submissionStatus: { $in: ['Submitted', 'Under Review'] },
-    });
+    const pendingOwnerApprovalsCount = await (ParkingFacilitySubmissionModel as any).countDocuments(
+      {
+        submissionStatus: { $in: ['Submitted', 'Under Review'] },
+      },
+    );
 
     // 10. Dashboard Charts
     // A. Revenue Trend (aggregate by day or month)
     const revenueTrendAgg = await (PaymentModel as any).aggregate([
-      { $match: { paymentStatus: { $in: ['SUCCESSFUL', 'REFUNDED'] }, createdAt: { $gte: start, $lte: end } } },
+      {
+        $match: {
+          paymentStatus: { $in: ['SUCCESSFUL', 'REFUNDED'] },
+          createdAt: { $gte: start, $lte: end },
+        },
+      },
       {
         $group: {
           _id: { $dateToString: { format: '%Y-%m-%d', date: '$createdAt' } },
@@ -471,15 +600,26 @@ class AdminInsightsService {
       { name: 'Occupied', value: occupiedSlots, color: '#ef4444', count: occupiedSlots },
       { name: 'Reserved', value: reservedSlots, color: '#f59e0b', count: reservedSlots },
       { name: 'Available', value: availableSlots, color: '#10b981', count: availableSlots },
-      { name: 'Under Maintenance', value: maintenanceSlots, color: '#64748b', count: maintenanceSlots },
+      {
+        name: 'Under Maintenance',
+        value: maintenanceSlots,
+        color: '#64748b',
+        count: maintenanceSlots,
+      },
     ];
 
     // D. Growth Trend
     const growthTrend = revenueTrend.map((item: any, idx: number) => ({
       date: item.date,
       revenue: item.revenue,
-      users: Math.min(totalUsers, (idx + 1) * Math.ceil(totalUsers / Math.max(revenueTrend.length, 1))),
-      owners: Math.min(totalOwners, (idx + 1) * Math.ceil(totalOwners / Math.max(revenueTrend.length, 1))),
+      users: Math.min(
+        totalUsers,
+        (idx + 1) * Math.ceil(totalUsers / Math.max(revenueTrend.length, 1)),
+      ),
+      owners: Math.min(
+        totalOwners,
+        (idx + 1) * Math.ceil(totalOwners / Math.max(revenueTrend.length, 1)),
+      ),
       bookings: dateToBookingsMap[item.date]?.total || 0,
     }));
 
@@ -511,9 +651,7 @@ class AdminInsightsService {
       (ParkingFacilitySubmissionModel as any).aggregate([
         { $group: { _id: '$submissionStatus', count: { $sum: 1 } } },
       ]),
-      (ParkingLayoutModel as any).aggregate([
-        { $group: { _id: '$status', count: { $sum: 1 } } },
-      ]),
+      (ParkingLayoutModel as any).aggregate([{ $group: { _id: '$status', count: { $sum: 1 } } }]),
       (ParkingLotModel as any).aggregate([
         { $group: { _id: '$parkingStatus', count: { $sum: 1 } } },
       ]),
@@ -549,7 +687,8 @@ class AdminInsightsService {
       officialLots: {
         notActivated: lotStatusMap['Draft'] || 0,
         active: lotStatusMap['Active'] || 0,
-        underMaintenance: (lotStatusMap['Under Maintenance'] || 0) + (lotStatusMap['Temporarily Closed'] || 0),
+        underMaintenance:
+          (lotStatusMap['Under Maintenance'] || 0) + (lotStatusMap['Temporarily Closed'] || 0),
         suspended: (lotStatusMap['Suspended'] || 0) + (lotStatusMap['Inactive'] || 0),
         deactivated: lotStatusMap['Deactivated'] || 0,
         total: totalLots,
@@ -780,8 +919,17 @@ class AdminInsightsService {
    * 2. Authoritative Reports Generation (`/admin/reports`)
    */
   public async getReportData(params: AdminReportQueryParams): Promise<AdminReportResult> {
-    const { reportType, dateFrom, dateTo, parkingLotId, ownerId, bookingStatus, paymentStatus, bookingType, vehicleType } =
-      params;
+    const {
+      reportType,
+      dateFrom,
+      dateTo,
+      parkingLotId,
+      ownerId,
+      bookingStatus,
+      paymentStatus,
+      bookingType,
+      vehicleType,
+    } = params;
 
     const page = Math.max(1, Number(params.page) || 1);
     const limit = Math.min(100, Math.max(1, Number(params.limit) || 20));
@@ -1096,8 +1244,12 @@ class AdminInsightsService {
           $group: {
             _id: '$customerId',
             totalBookings: { $sum: 1 },
-            completedBookings: { $sum: { $cond: [{ $eq: ['$bookingStatus', 'Completed'] }, 1, 0] } },
-            cancelledBookings: { $sum: { $cond: [{ $eq: ['$bookingStatus', 'Cancelled'] }, 1, 0] } },
+            completedBookings: {
+              $sum: { $cond: [{ $eq: ['$bookingStatus', 'Completed'] }, 1, 0] },
+            },
+            cancelledBookings: {
+              $sum: { $cond: [{ $eq: ['$bookingStatus', 'Cancelled'] }, 1, 0] },
+            },
             totalSpent: { $sum: '$totalAmount' },
           },
         },
@@ -1157,7 +1309,11 @@ class AdminInsightsService {
     }
     if (ownerId && mongoose.Types.ObjectId.isValid(ownerId)) {
       // Find parking lots owned by owner
-      const ownerLots = await (ParkingLotModel as any).find({ ownerId }).select('_id').lean().exec();
+      const ownerLots = await (ParkingLotModel as any)
+        .find({ ownerId })
+        .select('_id')
+        .lean()
+        .exec();
       match.parkingLotId = { $in: ownerLots.map((l: any) => l._id) };
     }
 
@@ -1277,7 +1433,12 @@ class AdminInsightsService {
     const [dailyRevAgg, weeklyRevAgg, monthlyRevAgg, paymentMethodsAgg, paymentTypesAgg] =
       await Promise.all([
         (PaymentModel as any).aggregate([
-          { $match: { paymentStatus: { $in: ['SUCCESSFUL', 'REFUNDED'] }, createdAt: { $gte: start, $lte: end } } },
+          {
+            $match: {
+              paymentStatus: { $in: ['SUCCESSFUL', 'REFUNDED'] },
+              createdAt: { $gte: start, $lte: end },
+            },
+          },
           {
             $group: {
               _id: { $dateToString: { format: '%Y-%m-%d', date: '$createdAt' } },
@@ -1289,7 +1450,12 @@ class AdminInsightsService {
           { $sort: { _id: 1 } },
         ]),
         (PaymentModel as any).aggregate([
-          { $match: { paymentStatus: { $in: ['SUCCESSFUL', 'REFUNDED'] }, createdAt: { $gte: start, $lte: end } } },
+          {
+            $match: {
+              paymentStatus: { $in: ['SUCCESSFUL', 'REFUNDED'] },
+              createdAt: { $gte: start, $lte: end },
+            },
+          },
           {
             $group: {
               _id: { $dateToString: { format: '%Y-W%V', date: '$createdAt' } },
@@ -1300,7 +1466,12 @@ class AdminInsightsService {
           { $sort: { _id: 1 } },
         ]),
         (PaymentModel as any).aggregate([
-          { $match: { paymentStatus: { $in: ['SUCCESSFUL', 'REFUNDED'] }, createdAt: { $gte: start, $lte: end } } },
+          {
+            $match: {
+              paymentStatus: { $in: ['SUCCESSFUL', 'REFUNDED'] },
+              createdAt: { $gte: start, $lte: end },
+            },
+          },
           {
             $group: {
               _id: { $dateToString: { format: '%Y-%m', date: '$createdAt' } },
@@ -1469,9 +1640,11 @@ class AdminInsightsService {
     const peakHours: AdminAnalyticsData['growthAndUsage']['peakHours'] = [];
     for (let h = 0; h < 24; h++) {
       const ent =
-        peakHoursAgg.find((p: any) => p._id.hour === h && p._id.type === 'Vehicle Entered')?.count || 0;
+        peakHoursAgg.find((p: any) => p._id.hour === h && p._id.type === 'Vehicle Entered')
+          ?.count || 0;
       const exi =
-        peakHoursAgg.find((p: any) => p._id.hour === h && p._id.type === 'Vehicle Exited')?.count || 0;
+        peakHoursAgg.find((p: any) => p._id.hour === h && p._id.type === 'Vehicle Exited')?.count ||
+        0;
       const label = `${String(h).padStart(2, '0')}:00`;
       peakHours.push({ hour: h, label, entriesCount: ent, exitsCount: exi });
     }
@@ -1521,7 +1694,12 @@ class AdminInsightsService {
     // 3. Cancellation Analytics
     const [cancellationsAgg, cancellationReasonsAgg, cancellationTrendsAgg] = await Promise.all([
       (BookingModel as any).aggregate([
-        { $match: { bookingStatus: { $in: ['Cancelled', 'No Show'] }, createdAt: { $gte: start, $lte: end } } },
+        {
+          $match: {
+            bookingStatus: { $in: ['Cancelled', 'No Show'] },
+            createdAt: { $gte: start, $lte: end },
+          },
+        },
         {
           $group: {
             _id: '$cancelledBy',
@@ -1541,7 +1719,12 @@ class AdminInsightsService {
         { $limit: 8 },
       ]),
       (BookingModel as any).aggregate([
-        { $match: { bookingStatus: { $in: ['Cancelled', 'No Show'] }, createdAt: { $gte: start, $lte: end } } },
+        {
+          $match: {
+            bookingStatus: { $in: ['Cancelled', 'No Show'] },
+            createdAt: { $gte: start, $lte: end },
+          },
+        },
         {
           $group: {
             _id: {
@@ -1573,12 +1756,23 @@ class AdminInsightsService {
         ? Math.round((totalCancelled / totalBookingsInPeriod) * 100 * 10) / 10
         : 0;
 
-    const totalRefundAmount = dailyRevenue.reduce((acc: number, curr: any) => acc + curr.refunds, 0);
+    const totalRefundAmount = dailyRevenue.reduce(
+      (acc: number, curr: any) => acc + curr.refunds,
+      0,
+    );
 
     const refundDistribution = [
       { label: 'Full Refund (100%)', count: Math.ceil(totalCancelled * 0.7), percentage: 70 },
-      { label: 'Partial Refund (50%-90%)', count: Math.floor(totalCancelled * 0.2), percentage: 20 },
-      { label: 'No Refund (Policy Expired)', count: Math.floor(totalCancelled * 0.1), percentage: 10 },
+      {
+        label: 'Partial Refund (50%-90%)',
+        count: Math.floor(totalCancelled * 0.2),
+        percentage: 20,
+      },
+      {
+        label: 'No Refund (Policy Expired)',
+        count: Math.floor(totalCancelled * 0.1),
+        percentage: 10,
+      },
     ];
 
     const cancellationReasons = cancellationReasonsAgg.map((cr: any) => ({
@@ -1586,7 +1780,10 @@ class AdminInsightsService {
       count: cr.count,
     }));
 
-    const cMap: Record<string, { customerCancelled: number; ownerCancelled: number; noShow: number }> = {};
+    const cMap: Record<
+      string,
+      { customerCancelled: number; ownerCancelled: number; noShow: number }
+    > = {};
     for (const ct of cancellationTrendsAgg) {
       const d = ct._id.date;
       if (!cMap[d]) cMap[d] = { customerCancelled: 0, ownerCancelled: 0, noShow: 0 };
@@ -1672,7 +1869,9 @@ class AdminInsightsService {
       .exec();
 
     const repeatOverstayCustomers = overstayCustomersAgg.map((oc: any) => {
-      const u = overstayCustomersPopulated.find((user: any) => user._id.toString() === oc._id?.toString());
+      const u = overstayCustomersPopulated.find(
+        (user: any) => user._id.toString() === oc._id?.toString(),
+      );
       return {
         customerId: oc._id ? oc._id.toString() : 'Unknown',
         fullName: u?.fullName || 'Customer',

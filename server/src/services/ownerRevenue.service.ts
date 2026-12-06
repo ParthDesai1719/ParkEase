@@ -27,7 +27,10 @@ export class OwnerRevenueService {
   /**
    * Helper: Resolve authorized parking lots belonging to authenticated owner
    */
-  private async getAuthorizedLotIds(ownerId: string, requestedLotId?: string): Promise<{
+  private async getAuthorizedLotIds(
+    ownerId: string,
+    requestedLotId?: string,
+  ): Promise<{
     allOwnerLotIds: mongoose.Types.ObjectId[];
     targetLotIds: mongoose.Types.ObjectId[];
     ownerLots: Array<{ _id: string; parkingName: string; address: string }>;
@@ -189,14 +192,20 @@ export class OwnerRevenueService {
       REFUNDED: { count: 0, amount: 0 },
     };
 
-    const lotRevenueMap = new Map<string, { parkingName: string; revenue: number; transactions: number }>();
+    const lotRevenueMap = new Map<
+      string,
+      { parkingName: string; revenue: number; transactions: number }
+    >();
     for (const lot of ownerLots) {
       if (targetLotIds.some((id) => id.toString() === lot._id)) {
         lotRevenueMap.set(lot._id, { parkingName: lot.parkingName, revenue: 0, transactions: 0 });
       }
     }
 
-    const dateTrendMap = new Map<string, { revenue: number; refunds: number; transactions: number }>();
+    const dateTrendMap = new Map<
+      string,
+      { revenue: number; refunds: number; transactions: number }
+    >();
 
     for (const p of payments) {
       const dateKey = p.createdAt ? new Date(p.createdAt).toISOString().slice(0, 10) : 'Unknown';
@@ -377,7 +386,10 @@ export class OwnerRevenueService {
     const [transactions, total] = await Promise.all([
       (PaymentModel as any)
         .find(filter)
-        .populate('bookingId', 'bookingReference bookingStatus scheduledEntryTime scheduledExitTime')
+        .populate(
+          'bookingId',
+          'bookingReference bookingStatus scheduledEntryTime scheduledExitTime',
+        )
         .populate('customerId', 'fullName email mobileNumber')
         .populate('parkingLotId', 'parkingName address city')
         .sort({ createdAt: -1 })
@@ -406,7 +418,8 @@ export class OwnerRevenueService {
         paymentStatus: t.paymentStatus,
         transactionId: t.transactionId || t.gatewayPaymentId || null,
         refundAmount: t.refund?.refundAmount || (t.paymentStatus === 'REFUNDED' ? t.amount : 0),
-        refundStatus: t.refund?.refundStatus || (t.paymentStatus === 'REFUNDED' ? 'Refund Completed' : null),
+        refundStatus:
+          t.refund?.refundStatus || (t.paymentStatus === 'REFUNDED' ? 'Refund Completed' : null),
         refundReason: t.refund?.refundReason || null,
         createdAt: t.createdAt ? new Date(t.createdAt).toISOString() : new Date().toISOString(),
       })),

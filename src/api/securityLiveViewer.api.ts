@@ -82,23 +82,26 @@ export interface SecuritySlotDetailedInfo {
     zoneName: string;
     zoneCode: string;
   };
-  activeBooking?: {
-    _id: string;
-    bookingReference: string;
-    bookingType: string;
-    bookingStatus: string;
-    scheduledEntryTime: string;
-    scheduledExitTime: string;
-    actualEntryTime?: string | null | undefined;
-    customerName: string;
-    customerPhone: string;
-    vehicle: {
-      vehicleNumber: string;
-      vehicleType: string;
-      vehicleBrand?: string | null | undefined;
-      vehicleModel?: string | null | undefined;
-    };
-  } | null | undefined;
+  activeBooking?:
+    | {
+        _id: string;
+        bookingReference: string;
+        bookingType: string;
+        bookingStatus: string;
+        scheduledEntryTime: string;
+        scheduledExitTime: string;
+        actualEntryTime?: string | null | undefined;
+        customerName: string;
+        customerPhone: string;
+        vehicle: {
+          vehicleNumber: string;
+          vehicleType: string;
+          vehicleBrand?: string | null | undefined;
+          vehicleModel?: string | null | undefined;
+        };
+      }
+    | null
+    | undefined;
 }
 
 export const securityLiveViewerApi = {

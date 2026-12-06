@@ -307,7 +307,9 @@ async function runFinanceTests() {
     });
 
     if (overview.totalTransactions < 4) {
-      throw new Error(`Expected at least 4 transactions in overview, got ${overview.totalTransactions}`);
+      throw new Error(
+        `Expected at least 4 transactions in overview, got ${overview.totalTransactions}`,
+      );
     }
     if (overview.totalRevenue <= 0) {
       throw new Error(`Expected positive totalRevenue, got ${overview.totalRevenue}`);
@@ -335,7 +337,10 @@ async function runFinanceTests() {
     const plateSearch = await adminFinanceService.getPayments({
       search: testVehicle.vehicleNumber,
     });
-    console.log(`Matched by vehicle plate (${testVehicle.vehicleNumber}):`, plateSearch.payments.length);
+    console.log(
+      `Matched by vehicle plate (${testVehicle.vehicleNumber}):`,
+      plateSearch.payments.length,
+    );
     if (plateSearch.payments.length < 1) {
       throw new Error('Expected at least 1 payment matching vehicle plate.');
     }
@@ -347,7 +352,9 @@ async function runFinanceTests() {
     });
     console.log('Matched CASH payments for test lot:', cashFilter.payments.length);
     if (cashFilter.payments.length < 2) {
-      throw new Error(`Expected at least 2 cash payments (walkin + overstay), got ${cashFilter.payments.length}`);
+      throw new Error(
+        `Expected at least 2 cash payments (walkin + overstay), got ${cashFilter.payments.length}`,
+      );
     }
 
     // Filter by payment type OWNER_REGISTRATION
@@ -357,7 +364,9 @@ async function runFinanceTests() {
     });
     console.log('Matched OWNER_REGISTRATION payment:', regFilter.payments.length);
     if (regFilter.payments.length !== 1) {
-      throw new Error(`Expected exactly 1 owner registration payment, got ${regFilter.payments.length}`);
+      throw new Error(
+        `Expected exactly 1 owner registration payment, got ${regFilter.payments.length}`,
+      );
     }
     console.log('✓ Test 3 Passed: Payments directory search, filtering, and pagination verified.');
 
@@ -379,7 +388,9 @@ async function runFinanceTests() {
       throw new Error(`Expected status REFUNDED, got ${dossier.paymentStatus}`);
     }
     if (dossier.refundWorkflowState !== 'Refund Completed') {
-      throw new Error(`Expected refundWorkflowState 'Refund Completed', got ${dossier.refundWorkflowState}`);
+      throw new Error(
+        `Expected refundWorkflowState 'Refund Completed', got ${dossier.refundWorkflowState}`,
+      );
     }
     if (dossier.refunds.length !== 1) {
       throw new Error(`Expected 1 refund entry, got ${dossier.refunds.length}`);
@@ -406,7 +417,9 @@ async function runFinanceTests() {
     // --- TEST 6: Filter Options Endpoint ---
     console.log('\n--- Test 6: Filter Options (Lots and Owners) ---');
     const filterOptions = await adminFinanceService.getFilterOptions();
-    console.log(`Filter options: ${filterOptions.parkingLots.length} lots, ${filterOptions.owners.length} owners`);
+    console.log(
+      `Filter options: ${filterOptions.parkingLots.length} lots, ${filterOptions.owners.length} owners`,
+    );
     if (filterOptions.parkingLots.length < 1) {
       throw new Error('Expected at least 1 parking lot in filter options');
     }
@@ -443,8 +456,12 @@ async function runFinanceTests() {
     await ParkingZoneModel.deleteMany({ zoneName: 'Zone F' });
     await ParkingFloorModel.deleteMany({ floorName: 'Ground Floor' });
     await ParkingLotModel.deleteMany({ parkingName: new RegExp(`Finance Lot ${timestamp}`) });
-    await VehicleModel.deleteMany({ vehicleNumber: new RegExp(`MH03AB${String(timestamp).slice(-4)}`) });
-    await OwnerApplicationModel.deleteMany({ applicationReference: new RegExp(`APP-FIN-${timestamp}`) });
+    await VehicleModel.deleteMany({
+      vehicleNumber: new RegExp(`MH03AB${String(timestamp).slice(-4)}`),
+    });
+    await OwnerApplicationModel.deleteMany({
+      applicationReference: new RegExp(`APP-FIN-${timestamp}`),
+    });
     await UserModel.deleteMany({ email: new RegExp(`.*\\.fin\\.${timestamp}@parkease\\.test`) });
 
     await mongoose.disconnect();

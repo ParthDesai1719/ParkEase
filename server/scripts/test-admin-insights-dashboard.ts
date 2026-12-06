@@ -30,7 +30,9 @@ async function runTests() {
   const timestamp = Date.now();
 
   const customerRole = await (RoleModel as any).findOne({ roleCode: 'CUSTOMER' });
-  const ownerRole = await (RoleModel as any).findOne({ roleCode: { $in: ['OWNER', 'PARKING_OWNER'] } });
+  const ownerRole = await (RoleModel as any).findOne({
+    roleCode: { $in: ['OWNER', 'PARKING_OWNER'] },
+  });
   const adminRole = await (RoleModel as any).findOne({ roleCode: 'ADMIN' });
 
   if (!customerRole || !ownerRole || !adminRole) {
@@ -374,7 +376,9 @@ async function runTests() {
     if (charts.occupancyDistribution.length !== 4) {
       throw new Error('Occupancy chart must contain exactly 4 canonical slot status slices.');
     }
-    console.log('✓ Test 2 Passed: 5 Recharts data sets verified with canonical slot and trend representations.');
+    console.log(
+      '✓ Test 2 Passed: 5 Recharts data sets verified with canonical slot and trend representations.',
+    );
 
     // -------------------------------------------------------------
     // Test 3: Facility Status Overview & Setup Attention
@@ -389,7 +393,9 @@ async function runTests() {
     if (dashboardData.facilityAttention.length === 0) {
       throw new Error('Setup attention failed to highlight actionable facility items.');
     }
-    console.log('✓ Test 3 Passed: Facility lifecycle status overview and actionable attention queue derived.');
+    console.log(
+      '✓ Test 3 Passed: Facility lifecycle status overview and actionable attention queue derived.',
+    );
 
     // -------------------------------------------------------------
     // Test 4: Authoritative Reports (All 5 Types)
@@ -408,7 +414,9 @@ async function runTests() {
         throw new Error(`Report generation failed for type: ${rType}`);
       }
     }
-    console.log('✓ Test 4 Passed: All 5 authoritative report types successfully generated with structured summaries.');
+    console.log(
+      '✓ Test 4 Passed: All 5 authoritative report types successfully generated with structured summaries.',
+    );
 
     // -------------------------------------------------------------
     // Test 5: CSV Report Export
@@ -419,7 +427,9 @@ async function runTests() {
     if (!csvData.includes('ParkEase Official System Report') || !csvData.includes('Gross (₹)')) {
       throw new Error('CSV export did not contain expected report headers or formatting.');
     }
-    console.log('✓ Test 5 Passed: Streamed CSV export generated with proper metadata headers and escaping.');
+    console.log(
+      '✓ Test 5 Passed: Streamed CSV export generated with proper metadata headers and escaping.',
+    );
 
     // -------------------------------------------------------------
     // Test 6: Analytics Workspace (Revenue, Growth, Cancellation, Overstay)
@@ -442,7 +452,9 @@ async function runTests() {
     if (analyticsData.cancellationAnalytics.totalCancelled <= 0) {
       throw new Error('Cancellation analytics failed to calculate cancelled booking metrics.');
     }
-    console.log('✓ Test 6 Passed: Full analytics suite (Revenue, Usage, Cancellations, Overstay) verified.');
+    console.log(
+      '✓ Test 6 Passed: Full analytics suite (Revenue, Usage, Cancellations, Overstay) verified.',
+    );
 
     // -------------------------------------------------------------
     // Test 7: Dropdown Filter Options
@@ -472,7 +484,9 @@ async function runTests() {
     if (customRange.start.getFullYear() !== 2026 || customRange.end.getMonth() !== 0) {
       throw new Error('Custom date range calculation failed.');
     }
-    console.log('✓ Test 8 Passed: Custom and relative date range boundaries calculated accurately.');
+    console.log(
+      '✓ Test 8 Passed: Custom and relative date range boundaries calculated accurately.',
+    );
 
     console.log('\n==================================================================');
     console.log('🎉 ALL 8 ADMIN INSIGHTS, REPORTS & ANALYTICS TESTS PASSED (100%)!');

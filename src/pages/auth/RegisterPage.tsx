@@ -251,9 +251,7 @@ export const RegisterPage: React.FC = () => {
                   {...register('email')}
                 />
               </div>
-              {errors.email && (
-                <FieldFeedback status="error" message={errors.email.message} />
-              )}
+              {errors.email && <FieldFeedback status="error" message={errors.email.message} />}
             </div>
 
             {/* Mobile Number */}
@@ -470,7 +468,8 @@ export const RegisterPage: React.FC = () => {
             <div className="pt-2 border-t border-border/60 flex items-start gap-1.5 text-muted-foreground text-[11px] leading-relaxed">
               <Info className="h-3.5 w-3.5 shrink-0 text-primary mt-0.5" />
               <span>
-                Both your Email OTP and Mobile OTP are delivered directly to Mailpit (http://localhost:8025).
+                Both your Email OTP and Mobile OTP are delivered directly to Mailpit
+                (http://localhost:8025).
               </span>
             </div>
           </div>

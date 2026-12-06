@@ -167,7 +167,8 @@ export const OwnerBusinessCard: React.FC<OwnerBusinessCardProps> = ({
                 Operational Headquarters
               </p>
               <p className="mt-1 text-xs font-semibold text-foreground">
-                {business.businessAddress}, {business.city}, {business.state} - {business.postalCode}
+                {business.businessAddress}, {business.city}, {business.state} -{' '}
+                {business.postalCode}
               </p>
             </div>
 
@@ -350,4 +351,3 @@ export const OwnerBusinessCard: React.FC<OwnerBusinessCardProps> = ({
     </>
   );
 };
-

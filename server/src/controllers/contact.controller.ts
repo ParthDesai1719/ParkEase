@@ -10,11 +10,7 @@ const contactSchema = z.object({
     .trim()
     .min(2, 'Name must be at least 2 characters')
     .max(50, 'Name cannot exceed 50 characters'),
-  email: z
-    .string()
-    .trim()
-    .email('Please provide a valid email address')
-    .toLowerCase(),
+  email: z.string().trim().email('Please provide a valid email address').toLowerCase(),
   subject: z
     .string()
     .trim()
@@ -121,7 +117,9 @@ export async function submitContactMessage(
     });
 
     if (!sent && !emailService.isFallbackActive()) {
-      console.warn(`[ContactController] Email delivery to ${recipientEmail} reported failed by transporter.`);
+      console.warn(
+        `[ContactController] Email delivery to ${recipientEmail} reported failed by transporter.`,
+      );
     }
 
     sendSuccess(res, 'Your message has been sent successfully.', {

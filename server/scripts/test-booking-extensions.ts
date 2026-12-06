@@ -28,7 +28,9 @@ async function runExtensionTestSuite() {
 
     // 1. Setup Roles
     const customerRole = await RoleModel.findOne({ roleCode: 'CUSTOMER' });
-    const securityRole = await RoleModel.findOne({ roleCode: { $in: ['SECURITY', 'SECURITY_STAFF'] } });
+    const securityRole = await RoleModel.findOne({
+      roleCode: { $in: ['SECURITY', 'SECURITY_STAFF'] },
+    });
     const ownerRole = await RoleModel.findOne({ roleCode: { $in: ['OWNER', 'PARKING_OWNER'] } });
 
     if (!customerRole || !securityRole || !ownerRole) {
@@ -222,11 +224,15 @@ async function runExtensionTestSuite() {
     const quote60 = await customerExtensionService.getExtensionQuote(
       customer._id.toString(),
       booking1._id.toString(),
-      60
+      60,
     );
-    console.log(`  Quote for 60m: additionalCharge = ₹${quote60.additionalCharge}, eligible = ${quote60.eligible}`);
+    console.log(
+      `  Quote for 60m: additionalCharge = ₹${quote60.additionalCharge}, eligible = ${quote60.eligible}`,
+    );
     if (!quote60.eligible || quote60.additionalCharge !== 100) {
-      throw new Error(`Test 1 Failed: Expected ₹100 for 60m extension, got ₹${quote60.additionalCharge}`);
+      throw new Error(
+        `Test 1 Failed: Expected ₹100 for 60m extension, got ₹${quote60.additionalCharge}`,
+      );
     }
 
     // Invalid quote: duration > 720 mins (12h)
@@ -234,7 +240,7 @@ async function runExtensionTestSuite() {
       await customerExtensionService.getExtensionQuote(
         customer._id.toString(),
         booking1._id.toString(),
-        800
+        800,
       );
       throw new Error('Test 1 Failed: Allowed extension > 720 minutes without error.');
     } catch (err: any) {
@@ -271,9 +277,11 @@ async function runExtensionTestSuite() {
     const conflictedQuote = await customerExtensionService.getExtensionQuote(
       customer._id.toString(),
       booking1._id.toString(),
-      60
+      60,
     );
-    console.log(`  Slot conflict check: eligible = ${conflictedQuote.eligible}, reason = "${conflictedQuote.ineligibleReason}"`);
+    console.log(
+      `  Slot conflict check: eligible = ${conflictedQuote.eligible}, reason = "${conflictedQuote.ineligibleReason}"`,
+    );
     if (conflictedQuote.eligible) {
       throw new Error('Test 1 Failed: Conflict detection did not block overlapping booking!');
     }
@@ -286,13 +294,15 @@ async function runExtensionTestSuite() {
     // -------------------------------------------------------------------------
     // TEST 2: Customer Online Extension via Razorpay
     // -------------------------------------------------------------------------
-    console.log('▶ TEST 2: Customer Online Extension via Razorpay (Independent of original payment)');
+    console.log(
+      '▶ TEST 2: Customer Online Extension via Razorpay (Independent of original payment)',
+    );
 
     // Initiate Razorpay extension
     const initRes = await customerExtensionService.initiateExtension(
       customer._id.toString(),
       booking1._id.toString(),
-      { additionalMinutes: 60, paymentMethod: 'RAZORPAY' }
+      { additionalMinutes: 60, paymentMethod: 'RAZORPAY' },
     );
 
     console.log(`  Initiated online extension: orderId = ${initRes.razorpayOrder?.orderId}`);
@@ -322,15 +332,20 @@ async function runExtensionTestSuite() {
         razorpay_order_id: orderId,
         razorpay_payment_id: paymentId,
         razorpay_signature: generatedSignature,
-      }
+      },
     );
 
     console.log(`  Extension verified: newScheduledExitTime = ${verifyRes.newScheduledExitTime}`);
     const extendedBooking1 = await BookingModel.findById(booking1._id);
     if (extendedBooking1?.bookingDurationMinutes !== 120) {
-      throw new Error(`Test 2 Failed: Expected 120 min duration, got ${extendedBooking1?.bookingDurationMinutes}`);
+      throw new Error(
+        `Test 2 Failed: Expected 120 min duration, got ${extendedBooking1?.bookingDurationMinutes}`,
+      );
     }
-    if (extendedBooking1.extensions.length !== 1 || extendedBooking1.extensions[0].paymentMethod !== 'RAZORPAY') {
+    if (
+      extendedBooking1.extensions.length !== 1 ||
+      extendedBooking1.extensions[0].paymentMethod !== 'RAZORPAY'
+    ) {
       throw new Error('Test 2 Failed: Extension audit log subdocument was not properly updated.');
     }
     if (extendedBooking1.activeExtensionHold?.holdReference) {
@@ -346,7 +361,9 @@ async function runExtensionTestSuite() {
     if (!extPayment || extPayment.paymentStatus !== 'SUCCESSFUL') {
       throw new Error('Test 2 Failed: SUCCESSFUL Extension payment record not found.');
     }
-    console.log('  ✓ Payment record, timeline, and booking exit time verified for Razorpay extension.');
+    console.log(
+      '  ✓ Payment record, timeline, and booking exit time verified for Razorpay extension.',
+    );
     console.log('✓ TEST 2 PASSED: Online extension flow fully verified.\n');
 
     // -------------------------------------------------------------------------
@@ -358,13 +375,17 @@ async function runExtensionTestSuite() {
     const cashExtRes = await customerExtensionService.initiateExtension(
       customer._id.toString(),
       booking1._id.toString(),
-      { additionalMinutes: 60, paymentMethod: 'CASH' }
+      { additionalMinutes: 60, paymentMethod: 'CASH' },
     );
 
-    console.log(`  Deferred cash extension confirmed: newExitTime = ${cashExtRes.newScheduledExitTime}`);
+    console.log(
+      `  Deferred cash extension confirmed: newExitTime = ${cashExtRes.newScheduledExitTime}`,
+    );
     const deferredBooking = await BookingModel.findById(booking1._id);
     if (deferredBooking?.bookingDurationMinutes !== 180) {
-      throw new Error(`Test 3 Failed: Expected 180 min duration, got ${deferredBooking?.bookingDurationMinutes}`);
+      throw new Error(
+        `Test 3 Failed: Expected 180 min duration, got ${deferredBooking?.bookingDurationMinutes}`,
+      );
     }
 
     const pendingCashPayment = await PaymentModel.findOne({
@@ -374,9 +395,13 @@ async function runExtensionTestSuite() {
       paymentStatus: 'PENDING',
     });
     if (!pendingCashPayment) {
-      throw new Error('Test 3 Failed: Pending cash payment record not created for deferred cash extension.');
+      throw new Error(
+        'Test 3 Failed: Pending cash payment record not created for deferred cash extension.',
+      );
     }
-    console.log(`  ✓ Customer granted stay extension immediately; Payment is PENDING (Amount: ₹${pendingCashPayment.amount}).`);
+    console.log(
+      `  ✓ Customer granted stay extension immediately; Payment is PENDING (Amount: ₹${pendingCashPayment.amount}).`,
+    );
     console.log('✓ TEST 3 PASSED: Deferred cash extension successfully authorized.\n');
 
     console.log('▶ TEST 4: Physical Gate Exit Blocking (Cash Extension Unsettled)');
@@ -387,12 +412,16 @@ async function runExtensionTestSuite() {
       qrPayload: booking1.qrCode || `QR-EXT1-${timestamp}`,
     });
 
-    console.log(`  Security scan result: eligibleForExit = ${scanResult.eligibleForExit}, hasPendingCash = ${scanResult.pendingCashExtension?.hasPending}`);
+    console.log(
+      `  Security scan result: eligibleForExit = ${scanResult.eligibleForExit}, hasPendingCash = ${scanResult.pendingCashExtension?.hasPending}`,
+    );
     if (scanResult.eligibleForExit !== false) {
       throw new Error('Test 4 Failed: Driver with pending cash extension was permitted to exit!');
     }
     if (!scanResult.availableActions.includes('COLLECT_EXTENSION_CASH')) {
-      throw new Error('Test 4 Failed: COLLECT_EXTENSION_CASH action not presented to security staff.');
+      throw new Error(
+        'Test 4 Failed: COLLECT_EXTENSION_CASH action not presented to security staff.',
+      );
     }
 
     // Security attempts to complete exit without collecting cash -> Must be blocked
@@ -402,11 +431,17 @@ async function runExtensionTestSuite() {
         parkingLotId: parkingLot._id.toString(),
         bookingId: booking1._id.toString(),
       });
-      throw new Error('Test 4 Failed: completeVehicleExit succeeded despite pending cash extension!');
+      throw new Error(
+        'Test 4 Failed: completeVehicleExit succeeded despite pending cash extension!',
+      );
     } catch (err: any) {
-      console.log(`  ✓ Gate exit strictly blocked: ${err.message} (Code: ${err.code || err.errorCode || 'Conflict'})`);
+      console.log(
+        `  ✓ Gate exit strictly blocked: ${err.message} (Code: ${err.code || err.errorCode || 'Conflict'})`,
+      );
     }
-    console.log('✓ TEST 4 PASSED: Gate exit is strictly blocked until pending cash extension is settled.\n');
+    console.log(
+      '✓ TEST 4 PASSED: Gate exit is strictly blocked until pending cash extension is settled.\n',
+    );
 
     // -------------------------------------------------------------------------
     // TEST 5: Security Staff Cash Confirmation & Successful Departure
@@ -420,10 +455,17 @@ async function runExtensionTestSuite() {
       notes: 'Cash ₹100 received at Gate 1 exit terminal',
     });
 
-    console.log(`  Cash extension confirmed: paymentId = ${confirmRes.paymentId}, amount = ₹${confirmRes.amountCollected}`);
+    console.log(
+      `  Cash extension confirmed: paymentId = ${confirmRes.paymentId}, amount = ₹${confirmRes.amountCollected}`,
+    );
     const settledPayment = await PaymentModel.findById(confirmRes.paymentId);
-    if (settledPayment?.paymentStatus !== 'SUCCESSFUL' || settledPayment.collectedBy?.toString() !== securityStaff._id.toString()) {
-      throw new Error('Test 5 Failed: Payment record not marked SUCCESSFUL or staff not attributed.');
+    if (
+      settledPayment?.paymentStatus !== 'SUCCESSFUL' ||
+      settledPayment.collectedBy?.toString() !== securityStaff._id.toString()
+    ) {
+      throw new Error(
+        'Test 5 Failed: Payment record not marked SUCCESSFUL or staff not attributed.',
+      );
     }
 
     // Now rescan pass at exit gate -> Should be eligible for exit
@@ -434,7 +476,9 @@ async function runExtensionTestSuite() {
     });
     console.log(`  Rescan post-settlement: eligibleForExit = ${rescanResult.eligibleForExit}`);
     if (rescanResult.eligibleForExit !== true) {
-      throw new Error('Test 5 Failed: Booking should be eligible for exit after cash confirmation.');
+      throw new Error(
+        'Test 5 Failed: Booking should be eligible for exit after cash confirmation.',
+      );
     }
 
     // Complete vehicle exit
@@ -445,12 +489,16 @@ async function runExtensionTestSuite() {
     });
     console.log(`  Vehicle exit completed: finalStatus = ${exitResult.bookingStatus}`);
     if (exitResult.bookingStatus !== 'Completed') {
-      throw new Error(`Test 5 Failed: Booking status not updated to Completed, got ${exitResult.bookingStatus}`);
+      throw new Error(
+        `Test 5 Failed: Booking status not updated to Completed, got ${exitResult.bookingStatus}`,
+      );
     }
 
     const slot1AfterExit = await ParkingSlotModel.findById(slot1._id);
     if (slot1AfterExit?.slotStatus !== 'Available' || slot1AfterExit.currentBookingId !== null) {
-      throw new Error(`Test 5 Failed: Slot not released to Available after vehicle departure. Got status: ${slot1AfterExit?.slotStatus}`);
+      throw new Error(
+        `Test 5 Failed: Slot not released to Available after vehicle departure. Got status: ${slot1AfterExit?.slotStatus}`,
+      );
     }
     console.log('  ✓ Vehicle departed, barrier opened, slot freed, timeline logged.');
     console.log('✓ TEST 5 PASSED: Cash settlement and vehicle exit flow verified.\n');
@@ -483,9 +531,13 @@ async function runExtensionTestSuite() {
       bookingId: walkInBookingId,
       additionalMinutes: 60,
     });
-    console.log(`  Walk-in quote: eligible = ${walkInQuote.eligible}, extensionCharge = ₹${walkInQuote.extensionCharge}`);
+    console.log(
+      `  Walk-in quote: eligible = ${walkInQuote.eligible}, extensionCharge = ₹${walkInQuote.extensionCharge}`,
+    );
     if (!walkInQuote.eligible || walkInQuote.extensionCharge !== 100) {
-      throw new Error(`Test 6 Failed: Walk-in extension quote mismatch. Got ₹${walkInQuote.extensionCharge}`);
+      throw new Error(
+        `Test 6 Failed: Walk-in extension quote mismatch. Got ₹${walkInQuote.extensionCharge}`,
+      );
     }
 
     // 2. Reject if cash not collected
@@ -498,7 +550,9 @@ async function runExtensionTestSuite() {
         amountCollected: 100,
         confirmCashReceived: false,
       });
-      throw new Error('Test 6 Failed: Allowed walk-in extension without cash collection confirmation.');
+      throw new Error(
+        'Test 6 Failed: Allowed walk-in extension without cash collection confirmation.',
+      );
     } catch (err: any) {
       console.log(`  ✓ Walk-in extension rejected if cash not collected: ${err.message}`);
     }
@@ -516,8 +570,11 @@ async function runExtensionTestSuite() {
 
     console.log(`  Walk-in extension completed: newExitTime = ${walkInExtResult.newExitTime}`);
     const updatedWalkIn = await BookingModel.findById(walkInBookingId);
-    if (updatedWalkIn?.bookingDurationMinutes !== 180) { // 120 + 60 = 180
-      throw new Error(`Test 6 Failed: Expected 180m duration, got ${updatedWalkIn?.bookingDurationMinutes}`);
+    if (updatedWalkIn?.bookingDurationMinutes !== 180) {
+      // 120 + 60 = 180
+      throw new Error(
+        `Test 6 Failed: Expected 180m duration, got ${updatedWalkIn?.bookingDurationMinutes}`,
+      );
     }
 
     const walkInPayment = await PaymentModel.findOne({
@@ -525,7 +582,11 @@ async function runExtensionTestSuite() {
       paymentTypeCode: 'EXTENSION',
       paymentStatus: 'SUCCESSFUL',
     });
-    if (!walkInPayment || walkInPayment.amount !== 100 || walkInPayment.collectedBy?.toString() !== securityStaff._id.toString()) {
+    if (
+      !walkInPayment ||
+      walkInPayment.amount !== 100 ||
+      walkInPayment.collectedBy?.toString() !== securityStaff._id.toString()
+    ) {
       throw new Error('Test 6 Failed: Walk-in extension payment record missing or invalid.');
     }
     console.log('  ✓ Walk-in booking extended, cash receipt recorded, staff attributed.');

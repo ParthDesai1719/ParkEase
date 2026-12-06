@@ -45,7 +45,9 @@ export class NotificationService {
       senderId: params.senderId ? new mongoose.Types.ObjectId(params.senderId.toString()) : null,
       bookingId: params.bookingId ? new mongoose.Types.ObjectId(params.bookingId.toString()) : null,
       paymentId: params.paymentId ? new mongoose.Types.ObjectId(params.paymentId.toString()) : null,
-      templateId: params.templateId ? new mongoose.Types.ObjectId(params.templateId.toString()) : null,
+      templateId: params.templateId
+        ? new mongoose.Types.ObjectId(params.templateId.toString())
+        : null,
       notificationType: params.notificationType,
       eventType: params.eventType,
       title: params.title.trim().slice(0, 100),
@@ -86,10 +88,12 @@ export class NotificationService {
     const adminRole = await (RoleModel as mongoose.Model<Role>).findOne({ roleCode: 'ADMIN' });
     if (!adminRole) return;
 
-    const admins = await (UserModel as mongoose.Model<User>).find({
-      roleId: adminRole._id,
-      accountStatus: 'Active',
-    }).select('_id');
+    const admins = await (UserModel as mongoose.Model<User>)
+      .find({
+        roleId: adminRole._id,
+        accountStatus: 'Active',
+      })
+      .select('_id');
 
     for (const admin of admins) {
       await this.createNotification({

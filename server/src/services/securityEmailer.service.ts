@@ -45,7 +45,9 @@ class SecurityEmailerService {
    * for the authenticated security staff officer
    */
   public async getAssignedOwners(staffUserId: string): Promise<AssignedFacilityOwner[]> {
-    const assignments = await (SecurityStaffAssignmentModel as mongoose.Model<SecurityStaffAssignment>)
+    const assignments = await (
+      SecurityStaffAssignmentModel as mongoose.Model<SecurityStaffAssignment>
+    )
       .find({
         securityStaffId: new mongoose.Types.ObjectId(staffUserId),
         assignmentStatus: 'Active',
@@ -121,7 +123,9 @@ class SecurityEmailerService {
     }
 
     // Backend Authorization Check: Verify staff is actively assigned to this parking lot
-    const assignment = await (SecurityStaffAssignmentModel as mongoose.Model<SecurityStaffAssignment>)
+    const assignment = await (
+      SecurityStaffAssignmentModel as mongoose.Model<SecurityStaffAssignment>
+    )
       .findOne({
         securityStaffId: new mongoose.Types.ObjectId(staffUserId),
         parkingLotId: new mongoose.Types.ObjectId(parkingLotId),

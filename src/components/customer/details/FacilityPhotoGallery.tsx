@@ -1,12 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import {
-  Image as ImageIcon,
-  ChevronLeft,
-  ChevronRight,
-  X,
-  Maximize2,
-  Camera,
-} from 'lucide-react';
+import { Image as ImageIcon, ChevronLeft, ChevronRight, X, Maximize2, Camera } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { getFacilityImageUrl } from '@/api/customerParking.api';
@@ -45,15 +38,11 @@ export const FacilityPhotoGallery: React.FC<FacilityPhotoGalleryProps> = ({
   };
 
   const handleLightboxPrev = useCallback(() => {
-    setActiveImageIndex((prev) =>
-      prev === 0 ? displayPhotos.length - 1 : prev - 1,
-    );
+    setActiveImageIndex((prev) => (prev === 0 ? displayPhotos.length - 1 : prev - 1));
   }, [displayPhotos.length]);
 
   const handleLightboxNext = useCallback(() => {
-    setActiveImageIndex((prev) =>
-      prev === displayPhotos.length - 1 ? 0 : prev + 1,
-    );
+    setActiveImageIndex((prev) => (prev === displayPhotos.length - 1 ? 0 : prev + 1));
   }, [displayPhotos.length]);
 
   // Keyboard navigation for lightbox
@@ -117,9 +106,7 @@ export const FacilityPhotoGallery: React.FC<FacilityPhotoGalleryProps> = ({
         <div className="h-16 w-16 rounded-2xl bg-primary/10 flex items-center justify-center text-primary mb-3 shadow-inner">
           <ImageIcon className="h-8 w-8" />
         </div>
-        <h3 className="text-base sm:text-lg font-bold text-foreground">
-          {parkingName}
-        </h3>
+        <h3 className="text-base sm:text-lg font-bold text-foreground">{parkingName}</h3>
         <p className="text-xs sm:text-sm text-muted-foreground mt-1 max-w-sm">
           No facility photos uploaded yet. Verified parking slot layout is available.
         </p>
@@ -237,9 +224,7 @@ export const FacilityPhotoGallery: React.FC<FacilityPhotoGalleryProps> = ({
                 {failedImages[idx] ? (
                   <div className="w-full h-full flex flex-col items-center justify-center bg-muted/70 text-muted-foreground p-4 text-center">
                     <ImageIcon className="h-10 w-10 mb-2 opacity-40 text-primary" />
-                    <span className="text-xs font-semibold text-foreground">
-                      {parkingName}
-                    </span>
+                    <span className="text-xs font-semibold text-foreground">{parkingName}</span>
                     <span className="text-[11px] text-muted-foreground mt-0.5">
                       Photo {idx + 1}
                     </span>

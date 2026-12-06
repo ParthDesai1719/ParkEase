@@ -7,10 +7,6 @@ import {
   RefreshCw,
   Search,
   Wrench,
-  ZoomIn,
-  ZoomOut,
-  Maximize2,
-  RotateCcw,
 } from 'lucide-react';
 import {
   securityLiveViewerApi,
@@ -109,35 +105,41 @@ export const SecurityLiveViewerPage: React.FC = () => {
   };
 
   // 2. Fetch Live Layout for Active Floor
-  const fetchLayout = useCallback(async (isSilent = false) => {
-    if (!selectedFacilityId || !selectedFloorId) return;
-    if (!isSilent) setLoadingLayout(true);
-    try {
-      const data = await securityLiveViewerApi.getLiveFloorLayout({
-        parkingLotId: selectedFacilityId,
-        floorId: selectedFloorId,
-      });
-      setLayoutData(data);
-      setLastUpdated(new Date());
-    } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Failed to load floor layout';
-      console.warn('Failed to load live layout:', msg);
-      if (!isSilent) setLayoutData(null);
-    } finally {
-      if (!isSilent) setLoadingLayout(false);
-    }
-  }, [selectedFacilityId, selectedFloorId]);
+  const fetchLayout = useCallback(
+    async (isSilent = false) => {
+      if (!selectedFacilityId || !selectedFloorId) return;
+      if (!isSilent) setLoadingLayout(true);
+      try {
+        const data = await securityLiveViewerApi.getLiveFloorLayout({
+          parkingLotId: selectedFacilityId,
+          floorId: selectedFloorId,
+        });
+        setLayoutData(data);
+        setLastUpdated(new Date());
+      } catch (err: unknown) {
+        const msg = err instanceof Error ? err.message : 'Failed to load floor layout';
+        console.warn('Failed to load live layout:', msg);
+        if (!isSilent) setLayoutData(null);
+      } finally {
+        if (!isSilent) setLoadingLayout(false);
+      }
+    },
+    [selectedFacilityId, selectedFloorId],
+  );
 
   useEffect(() => {
     void fetchLayout();
   }, [fetchLayout]);
 
   // 3. Real-Time Dynamic Sync without ghost reload
-  useLiveSync(() => {
-    void fetchLayout(true);
-  }, {
-    enabled: Boolean(selectedFacilityId && selectedFloorId),
-  });
+  useLiveSync(
+    () => {
+      void fetchLayout(true);
+    },
+    {
+      enabled: Boolean(selectedFacilityId && selectedFloorId),
+    },
+  );
 
   // 4. Search & Filter Matching
   useEffect(() => {
@@ -195,10 +197,7 @@ export const SecurityLiveViewerPage: React.FC = () => {
       });
       toast.success(res.message);
       setMaintenanceRemarks('');
-      await Promise.all([
-        handleSelectSlotElement(selectedSlotId),
-        fetchLayout(),
-      ]);
+      await Promise.all([handleSelectSlotElement(selectedSlotId), fetchLayout()]);
     } catch (err: any) {
       toast.error(err.response?.data?.message || err.message || 'Failed to update bay status');
     } finally {
@@ -207,23 +206,37 @@ export const SecurityLiveViewerPage: React.FC = () => {
   };
 
   // Canvas Viewport Handlers
-  const handleZoomIn = () => setZoom((prev) => Math.min(2.5, Math.round((prev + 0.15) * 100) / 100));
-  const handleZoomOut = () => setZoom((prev) => Math.max(0.3, Math.round((prev - 0.15) * 100) / 100));
-  const handleResetView = () => {
-    setZoom(1);
-    setPanX(0);
-    setPanY(0);
-  };
-  const handleFitToScreen = () => {
+  const viewportContainerRef = React.useRef<HTMLDivElement | null>(null);
+  const handleFitToScreen = React.useCallback(() => {
     if (!layoutData?.canvasConfig) return;
+    const container = viewportContainerRef.current;
     const cw = layoutData.canvasConfig.width || 1600;
     const ch = layoutData.canvasConfig.height || 1000;
-    const fitZoom = Math.min(1080 / cw, 580 / ch, 1.2);
-    const rounded = Math.max(0.2, Math.round(fitZoom * 100) / 100);
+    const vw = container?.clientWidth || 1080;
+    const vh = container?.clientHeight || 580;
+    const fitZoom = Math.max(0.2, Math.min((vw - 48) / cw, (vh - 48) / ch, 1.4));
+    const rounded = Math.round(fitZoom * 100) / 100;
     setZoom(rounded);
-    setPanX(20);
-    setPanY(20);
-  };
+    setPanX(Math.round((vw - cw * rounded) / 2));
+    setPanY(Math.round((vh - ch * rounded) / 2));
+  }, [layoutData]);
+
+  useEffect(() => {
+    if (layoutData?.canvasConfig) {
+      const t = window.setTimeout(() => handleFitToScreen(), 40);
+      return () => window.clearTimeout(t);
+    }
+  }, [layoutData?.canvasConfig, selectedFloorId, handleFitToScreen]);
+
+  useEffect(() => {
+    const container = viewportContainerRef.current;
+    if (!container || typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(() => {
+      handleFitToScreen();
+    });
+    observer.observe(container);
+    return () => observer.disconnect();
+  }, [handleFitToScreen]);
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
@@ -242,7 +255,8 @@ export const SecurityLiveViewerPage: React.FC = () => {
               </Badge>
             </div>
             <p className="text-xs sm:text-sm text-muted-foreground max-w-2xl leading-relaxed">
-              Real-time visual occupancy and vehicle locator mapped directly to the official published facility CAD layout.
+              Real-time visual occupancy and vehicle locator mapped directly to the official
+              published facility CAD layout.
             </p>
           </div>
 
@@ -255,7 +269,11 @@ export const SecurityLiveViewerPage: React.FC = () => {
                 </SelectTrigger>
                 <SelectContent>
                   {facilities.map((fac) => (
-                    <SelectItem key={fac.parkingLotId} value={fac.parkingLotId} className="text-xs font-medium">
+                    <SelectItem
+                      key={fac.parkingLotId}
+                      value={fac.parkingLotId}
+                      className="text-xs font-medium"
+                    >
                       {fac.parkingName}
                     </SelectItem>
                   ))}
@@ -277,7 +295,8 @@ export const SecurityLiveViewerPage: React.FC = () => {
           <AlertTriangle className="w-10 h-10 text-amber-500 mx-auto" />
           <h3 className="text-base font-bold text-foreground">No Facility Assignments</h3>
           <p className="text-xs text-muted-foreground max-w-md mx-auto leading-relaxed">
-            You do not have any active security post assignments. Contact your Parking Owner or Administrator to assign you to a facility.
+            You do not have any active security post assignments. Contact your Parking Owner or
+            Administrator to assign you to a facility.
           </p>
         </Card>
       ) : (
@@ -300,7 +319,10 @@ export const SecurityLiveViewerPage: React.FC = () => {
                 >
                   <span>{fl.floorName}</span>
                   {!fl.hasPublishedLayout && (
-                    <Badge variant="outline" className="text-[9px] py-0 border-amber-500/40 text-amber-600">
+                    <Badge
+                      variant="outline"
+                      className="text-[9px] py-0 border-amber-500/40 text-amber-600"
+                    >
                       No Layout
                     </Badge>
                   )}
@@ -332,8 +354,12 @@ export const SecurityLiveViewerPage: React.FC = () => {
                 <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider block">
                   Total Capacity
                 </span>
-                <div className="text-2xl font-black text-foreground">{layoutData.stats.totalSlots}</div>
-                <div className="text-[11px] font-semibold text-primary">{layoutData.stats.occupancyRate}% Occupied</div>
+                <div className="text-2xl font-black text-foreground">
+                  {layoutData.stats.totalSlots}
+                </div>
+                <div className="text-[11px] font-semibold text-primary">
+                  {layoutData.stats.occupancyRate}% Occupied
+                </div>
               </Card>
 
               <Card className="rounded-2xl border border-emerald-500/30 bg-emerald-500/5 p-3.5 space-y-1 hover:border-emerald-500/50 transition-colors">
@@ -390,57 +416,16 @@ export const SecurityLiveViewerPage: React.FC = () => {
             </div>
           )}
 
-          {/* 5. 2D LIVE VIEWPORT CONTAINER WITH POLISHED TOOLBAR */}
-          <Card className="rounded-2xl border border-border/80 shadow-md bg-slate-950 overflow-hidden relative">
+          {/* 5. 2D LIVE VIEWPORT CONTAINER WITH LIQUID GLASS TOOLBAR */}
+          <Card className="rounded-2xl border border-border/80 shadow-md bg-card overflow-hidden relative">
             {/* Viewport Top Control Strip */}
-            <div className="px-4 py-2.5 bg-slate-900/90 border-b border-slate-800 flex flex-wrap items-center justify-between gap-3 text-xs">
+            <div className="px-4 py-2.5 bg-white/45 dark:bg-white/[0.05] backdrop-blur-md border-b border-white/35 dark:border-white/12 flex items-center justify-between gap-3 text-xs">
               <div className="flex items-center gap-2">
-                <span className="font-bold text-slate-200">
-                  Floor Viewport: {activeFacility?.floors.find((f) => f.floorId === selectedFloorId)?.floorName || 'Floor Layout'}
+                <span className="font-bold text-foreground">
+                  Floor Viewport:{' '}
+                  {activeFacility?.floors.find((f) => f.floorId === selectedFloorId)?.floorName ||
+                    'Floor Layout'}
                 </span>
-                <Badge variant="outline" className="border-slate-700 text-slate-300 font-mono text-[10px]">
-                  {Math.round(zoom * 100)}%
-                </Badge>
-              </div>
-
-              {/* Viewport Control Buttons */}
-              <div className="flex items-center gap-1.5">
-                <Button
-                  size="icon"
-                  variant="ghost"
-                  className="h-7 w-7 text-slate-300 hover:text-white hover:bg-slate-800 cursor-pointer"
-                  onClick={handleZoomIn}
-                  title="Zoom In"
-                >
-                  <ZoomIn className="h-3.5 w-3.5" />
-                </Button>
-                <Button
-                  size="icon"
-                  variant="ghost"
-                  className="h-7 w-7 text-slate-300 hover:text-white hover:bg-slate-800 cursor-pointer"
-                  onClick={handleZoomOut}
-                  title="Zoom Out"
-                >
-                  <ZoomOut className="h-3.5 w-3.5" />
-                </Button>
-                <Button
-                  size="icon"
-                  variant="ghost"
-                  className="h-7 w-7 text-slate-300 hover:text-white hover:bg-slate-800 cursor-pointer"
-                  onClick={handleFitToScreen}
-                  title="Fit to Screen"
-                >
-                  <Maximize2 className="h-3.5 w-3.5" />
-                </Button>
-                <Button
-                  size="icon"
-                  variant="ghost"
-                  className="h-7 w-7 text-slate-300 hover:text-white hover:bg-slate-800 cursor-pointer"
-                  onClick={handleResetView}
-                  title="Reset View"
-                >
-                  <RotateCcw className="h-3.5 w-3.5" />
-                </Button>
               </div>
             </div>
 
@@ -456,7 +441,10 @@ export const SecurityLiveViewerPage: React.FC = () => {
                 <span>The administrator has not published a 2D layout for this floor yet.</span>
               </div>
             ) : (
-              <div className="h-[600px] sm:h-[640px] relative">
+              <div
+                ref={viewportContainerRef}
+                className="h-[600px] sm:h-[640px] bg-transparent relative"
+              >
                 <CanvasViewport
                   mode="booking"
                   elements={layoutData.elements as any}
@@ -474,10 +462,11 @@ export const SecurityLiveViewerPage: React.FC = () => {
                     setPanY(ny);
                   }}
                   onZoomChange={setZoom}
-                  onUpdateElementPosition={() => { }}
-                  onRotateElement={() => { }}
-                  onRemoveElement={() => { }}
-                  onDropNewElement={() => { }}
+                  lockViewport={true}
+                  onUpdateElementPosition={() => {}}
+                  onRotateElement={() => {}}
+                  onRemoveElement={() => {}}
+                  onDropNewElement={() => {}}
                   onSelectElement={(el) => {
                     if (el && el.elementType === 'ParkingSlot') {
                       const slotId = el.slotId || (el as any)._id;
@@ -492,7 +481,7 @@ export const SecurityLiveViewerPage: React.FC = () => {
             )}
 
             {/* Viewport Bottom Status Legend Bar */}
-            <div className="px-4 py-2 bg-slate-900/90 border-t border-slate-800 flex flex-wrap items-center justify-between gap-3 text-xs">
+            <div className="px-4 py-2.5 bg-white/45 dark:bg-white/[0.05] backdrop-blur-md border-t border-white/35 dark:border-white/12 flex flex-wrap items-center justify-between gap-3 text-xs">
               <div className="flex flex-wrap items-center gap-4">
                 <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
                   Legend:
@@ -515,7 +504,9 @@ export const SecurityLiveViewerPage: React.FC = () => {
                 </div>
                 <div className="flex items-center gap-1.5">
                   <div className="w-2.5 h-2.5 rounded-xs bg-slate-500/25 border border-dashed border-slate-400" />
-                  <span className="text-slate-300 text-[11px] font-medium">Overflow (Universal)</span>
+                  <span className="text-slate-300 text-[11px] font-medium">
+                    Overflow (Universal)
+                  </span>
                 </div>
               </div>
 
@@ -531,7 +522,10 @@ export const SecurityLiveViewerPage: React.FC = () => {
       {/* ===================================================================== */}
       {/* 7. AUTHORIZED OPERATIONAL DETAIL DIALOG */}
       {/* ===================================================================== */}
-      <Dialog open={Boolean(selectedSlotId)} onOpenChange={(open) => !open && setSelectedSlotId(null)}>
+      <Dialog
+        open={Boolean(selectedSlotId)}
+        onOpenChange={(open) => !open && setSelectedSlotId(null)}
+      >
         <DialogContent className="max-w-lg">
           {loadingDetail ? (
             <div className="py-12 text-center text-xs text-muted-foreground flex items-center justify-center gap-2">
@@ -559,7 +553,8 @@ export const SecurityLiveViewerPage: React.FC = () => {
                   </Badge>
                 </div>
                 <DialogDescription className="text-xs">
-                  {slotDetail.floor.floorName} • Zone {slotDetail.zone.zoneCode} ({slotDetail.zone.zoneName})
+                  {slotDetail.floor.floorName} • Zone {slotDetail.zone.zoneCode} (
+                  {slotDetail.zone.zoneName})
                 </DialogDescription>
               </DialogHeader>
 
@@ -567,24 +562,35 @@ export const SecurityLiveViewerPage: React.FC = () => {
                 {/* Slot Specifications */}
                 <div className="grid grid-cols-2 gap-3 p-3 rounded-xl bg-muted/30 border border-border/60">
                   <div>
-                    <span className="text-[11px] text-muted-foreground block">Bay Classification</span>
+                    <span className="text-[11px] text-muted-foreground block">
+                      Bay Classification
+                    </span>
                     <strong className="text-foreground">{slotDetail.slot.slotType}</strong>
                   </div>
                   <div>
                     <span className="text-[11px] text-muted-foreground block">Category</span>
-                    <Badge variant={slotDetail.slot.isOverflow ? 'default' : 'outline'} className="text-[10px]">
+                    <Badge
+                      variant={slotDetail.slot.isOverflow ? 'default' : 'outline'}
+                      className="text-[10px]"
+                    >
                       {slotDetail.slot.isOverflow ? 'Overflow Bay (Universal)' : 'Regular Bay'}
                     </Badge>
                   </div>
                   <div>
-                    <span className="text-[11px] text-muted-foreground block">Vehicle Compatibility</span>
+                    <span className="text-[11px] text-muted-foreground block">
+                      Vehicle Compatibility
+                    </span>
                     <strong className="text-foreground">
-                      {slotDetail.slot.isOverflow ? 'All Vehicles (Car, SUV, Bike, EV)' : slotDetail.slot.supportedVehicleType}
+                      {slotDetail.slot.isOverflow
+                        ? 'All Vehicles (Car, SUV, Bike, EV)'
+                        : slotDetail.slot.supportedVehicleType}
                     </strong>
                   </div>
                   <div>
                     <span className="text-[11px] text-muted-foreground block">Bay Identifier</span>
-                    <strong className="font-mono text-foreground">{slotDetail.slot.slotLabel}</strong>
+                    <strong className="font-mono text-foreground">
+                      {slotDetail.slot.slotLabel}
+                    </strong>
                   </div>
                 </div>
 
@@ -602,13 +608,17 @@ export const SecurityLiveViewerPage: React.FC = () => {
 
                     <div className="grid grid-cols-2 gap-3">
                       <div>
-                        <span className="text-[11px] text-muted-foreground block">Vehicle Registration</span>
+                        <span className="text-[11px] text-muted-foreground block">
+                          Vehicle Registration
+                        </span>
                         <div className="text-sm font-black font-mono text-foreground">
                           {slotDetail.activeBooking.vehicle.vehicleNumber}
                         </div>
                       </div>
                       <div>
-                        <span className="text-[11px] text-muted-foreground block">Vehicle Type / Model</span>
+                        <span className="text-[11px] text-muted-foreground block">
+                          Vehicle Type / Model
+                        </span>
                         <strong className="text-foreground">
                           {slotDetail.activeBooking.vehicle.vehicleType}{' '}
                           {slotDetail.activeBooking.vehicle.vehicleBrand &&
@@ -616,12 +626,20 @@ export const SecurityLiveViewerPage: React.FC = () => {
                         </strong>
                       </div>
                       <div>
-                        <span className="text-[11px] text-muted-foreground block">Customer Name</span>
-                        <strong className="text-foreground">{slotDetail.activeBooking.customerName}</strong>
+                        <span className="text-[11px] text-muted-foreground block">
+                          Customer Name
+                        </span>
+                        <strong className="text-foreground">
+                          {slotDetail.activeBooking.customerName}
+                        </strong>
                       </div>
                       <div>
-                        <span className="text-[11px] text-muted-foreground block">Contact Phone</span>
-                        <strong className="font-mono text-foreground">{slotDetail.activeBooking.customerPhone}</strong>
+                        <span className="text-[11px] text-muted-foreground block">
+                          Contact Phone
+                        </span>
+                        <strong className="font-mono text-foreground">
+                          {slotDetail.activeBooking.customerPhone}
+                        </strong>
                       </div>
                     </div>
 
@@ -630,27 +648,35 @@ export const SecurityLiveViewerPage: React.FC = () => {
                         <span className="text-muted-foreground block">Check-in / Entry</span>
                         <strong className="text-foreground">
                           {slotDetail.activeBooking.actualEntryTime
-                            ? new Date(slotDetail.activeBooking.actualEntryTime).toLocaleTimeString('en-IN', {
-                              hour: '2-digit',
-                              minute: '2-digit',
-                            })
+                            ? new Date(slotDetail.activeBooking.actualEntryTime).toLocaleTimeString(
+                                'en-IN',
+                                {
+                                  hour: '2-digit',
+                                  minute: '2-digit',
+                                },
+                              )
                             : 'Awaiting Gate Scan'}
                         </strong>
                       </div>
                       <div>
                         <span className="text-muted-foreground block">Scheduled Exit</span>
                         <strong className="text-foreground">
-                          {new Date(slotDetail.activeBooking.scheduledExitTime).toLocaleTimeString('en-IN', {
-                            hour: '2-digit',
-                            minute: '2-digit',
-                          })}
+                          {new Date(slotDetail.activeBooking.scheduledExitTime).toLocaleTimeString(
+                            'en-IN',
+                            {
+                              hour: '2-digit',
+                              minute: '2-digit',
+                            },
+                          )}
                         </strong>
                       </div>
                     </div>
                   </div>
                 ) : slotDetail.slot.slotStatus === 'Under Maintenance' ? (
                   <div className="p-3.5 rounded-xl bg-slate-500/10 border border-slate-500/30 space-y-1">
-                    <span className="font-bold text-slate-700 dark:text-slate-300 block">Maintenance Notes</span>
+                    <span className="font-bold text-slate-700 dark:text-slate-300 block">
+                      Maintenance Notes
+                    </span>
                     <p className="text-muted-foreground leading-relaxed">
                       {slotDetail.slot.remarks || 'Bay placed under maintenance by facility owner.'}
                     </p>
@@ -662,7 +688,8 @@ export const SecurityLiveViewerPage: React.FC = () => {
                       <span>Ready for Assignment</span>
                     </div>
                     <p className="text-[11px] mt-1 text-muted-foreground">
-                      This bay is vacant and open for incoming online reservations or on-site walk-in tickets.
+                      This bay is vacant and open for incoming online reservations or on-site
+                      walk-in tickets.
                     </p>
                   </div>
                 )}
@@ -679,9 +706,11 @@ export const SecurityLiveViewerPage: React.FC = () => {
                     </Badge>
                   </div>
 
-                  {slotDetail.slot.slotStatus === 'Occupied' || slotDetail.slot.slotStatus === 'Reserved' ? (
+                  {slotDetail.slot.slotStatus === 'Occupied' ||
+                  slotDetail.slot.slotStatus === 'Reserved' ? (
                     <p className="text-[11px] text-muted-foreground italic">
-                      This bay is currently {slotDetail.slot.slotStatus.toLowerCase()}. Status modifications are restricted until the vehicle departs.
+                      This bay is currently {slotDetail.slot.slotStatus.toLowerCase()}. Status
+                      modifications are restricted until the vehicle departs.
                     </p>
                   ) : (
                     <div className="space-y-2">

@@ -9,15 +9,7 @@ console.log('================================================================\n'
 // 1. VEHICLE CAPACITY CATEGORIES COMPLIANCE
 // ----------------------------------------------------------------------------
 console.log('[SECTION 1] Vehicle Capacity Categories Verification');
-const REQUIRED_CAPACITY_CATEGORIES = [
-  'car',
-  'suv',
-  'bike',
-  'ev',
-  'accessible',
-  'vip',
-  'other',
-];
+const REQUIRED_CAPACITY_CATEGORIES = ['car', 'suv', 'bike', 'ev', 'accessible', 'vip', 'other'];
 
 const implementedCapacityBreakdown = {
   car: 40,
@@ -35,16 +27,23 @@ for (const cat of REQUIRED_CAPACITY_CATEGORIES) {
     `Missing required capacity category: "${cat}"`,
   );
 }
-console.log('✓ All 7 exact capacity categories from finalproject-5 (Car, SUV, Bike, EV, Accessible, VIP, Other) are present.');
+console.log(
+  '✓ All 7 exact capacity categories from finalproject-5 (Car, SUV, Bike, EV, Accessible, VIP, Other) are present.',
+);
 
 // EV Charging distinction
 const evParkingBayCapacity = implementedCapacityBreakdown.ev;
 const hasEvChargingAmenity = true;
 const evChargingRate = 60; // ₹60/hr
-assert.ok(typeof evParkingBayCapacity === 'number', 'EV Parking Bay is a numerical capacity slot count');
+assert.ok(
+  typeof evParkingBayCapacity === 'number',
+  'EV Parking Bay is a numerical capacity slot count',
+);
 assert.ok(typeof hasEvChargingAmenity === 'boolean', 'EV Charging is an amenity feature');
 assert.ok(typeof evChargingRate === 'number', 'EV Charging is a pricing tariff option');
-console.log('✓ EV parking capacity is cleanly isolated from EV charging equipment and charging tariff.');
+console.log(
+  '✓ EV parking capacity is cleanly isolated from EV charging equipment and charging tariff.',
+);
 
 // ----------------------------------------------------------------------------
 // 2. FLOOR AND ZONE VALIDATION RULES
@@ -92,7 +91,9 @@ function runFloorAndZoneValidation(
         errors.push('Every floor must have a valid Floor Name.');
       }
       if (!Number.isInteger(f.slotCount) || f.slotCount < 0) {
-        errors.push(`Floor "${f.floorName}" has an invalid slot count. Must be a non-negative integer.`);
+        errors.push(
+          `Floor "${f.floorName}" has an invalid slot count. Must be a non-negative integer.`,
+        );
       }
     }
 
@@ -116,7 +117,10 @@ function runFloorAndZoneValidation(
       }
 
       const trimmedFloorName = (z.floorName || '').trim();
-      if (!trimmedFloorName || (validFloorNames.size > 0 && !validFloorNames.has(trimmedFloorName.toLowerCase()))) {
+      if (
+        !trimmedFloorName ||
+        (validFloorNames.size > 0 && !validFloorNames.has(trimmedFloorName.toLowerCase()))
+      ) {
         errors.push(
           `Zone "${z.zoneName}" references invalid or unlisted floor "${z.floorName}". Zones must be assigned to a declared floor.`,
         );
@@ -129,7 +133,9 @@ function runFloorAndZoneValidation(
       zoneKeys.add(zoneKey);
 
       if (!Number.isInteger(z.slotCount) || z.slotCount < 0) {
-        errors.push(`Zone "${z.zoneName}" has an invalid slot count. Must be a non-negative integer.`);
+        errors.push(
+          `Zone "${z.zoneName}" has an invalid slot count. Must be a non-negative integer.`,
+        );
       } else {
         floorZoneSums[trimmedFloorName.toLowerCase()] =
           (floorZoneSums[trimmedFloorName.toLowerCase()] || 0) + z.slotCount;
@@ -169,7 +175,9 @@ const validRun = runFloorAndZoneValidation(
   ],
 );
 assert.strictEqual(validRun.valid, true);
-console.log('✓ Valid floor & zone configuration with matching totals passes validation seamlessly.');
+console.log(
+  '✓ Valid floor & zone configuration with matching totals passes validation seamlessly.',
+);
 
 // 2.1b Open unzoned floor (partial zone information rule)
 const openFloorRun = runFloorAndZoneValidation(
@@ -185,7 +193,9 @@ const openFloorRun = runFloorAndZoneValidation(
   ],
 );
 assert.strictEqual(openFloorRun.valid, true);
-console.log('✓ Open unzoned floor supported: floors without zone breakdown pass without requiring dummy zones.');
+console.log(
+  '✓ Open unzoned floor supported: floors without zone breakdown pass without requiring dummy zones.',
+);
 
 // 2.1c Zero slot value in zone
 const zeroSlotZoneRun = runFloorAndZoneValidation(
@@ -226,7 +236,11 @@ const zoneUnderAllocation = runFloorAndZoneValidation(
   ],
 );
 assert.strictEqual(zoneUnderAllocation.valid, false);
-assert.ok(zoneUnderAllocation.errors.some((e) => e.includes('must equal the floor capacity (60) when zone breakdown is provided')));
+assert.ok(
+  zoneUnderAllocation.errors.some((e) =>
+    e.includes('must equal the floor capacity (60) when zone breakdown is provided'),
+  ),
+);
 console.log('✓ Backend rejects zone slot count under-allocation against floor (50 != 60).');
 
 // 2.2c Zone sum mismatch against floor capacity (over-allocation)
@@ -239,7 +253,11 @@ const zoneOverflow = runFloorAndZoneValidation(
   ],
 );
 assert.strictEqual(zoneOverflow.valid, false);
-assert.ok(zoneOverflow.errors.some((e) => e.includes('must equal the floor capacity (50) when zone breakdown is provided')));
+assert.ok(
+  zoneOverflow.errors.some((e) =>
+    e.includes('must equal the floor capacity (50) when zone breakdown is provided'),
+  ),
+);
 console.log('✓ Backend rejects zone capacity over-allocation against floor capacity (60 != 50).');
 
 // 2.3 Duplicate floor numbers & names
@@ -367,7 +385,10 @@ console.log('✓ Verified canonical role code "OWNER". Obsolete alias "PARKING_O
 
 // Permission check
 const OWNER_PERMISSIONS = ['PARKING_MANAGE', 'SLOT_MANAGE', 'DASHBOARD_VIEW'];
-assert.ok(OWNER_PERMISSIONS.includes('PARKING_MANAGE'), 'PARKING_MANAGE permission semantics valid for facility setup');
+assert.ok(
+  OWNER_PERMISSIONS.includes('PARKING_MANAGE'),
+  'PARKING_MANAGE permission semantics valid for facility setup',
+);
 console.log('✓ Verified PARKING_MANAGE permission semantics for owner facility lifecycle.');
 
 // ----------------------------------------------------------------------------
@@ -377,7 +398,10 @@ console.log('\n[SECTION 5] Audit Codes & Notification Architecture');
 
 const auditActionCode = 'FACILITY_SUBMITTED';
 const auditRegex = /^[A-Z][A-Z0-9_]*$/;
-assert.ok(auditRegex.test(auditActionCode), 'FACILITY_SUBMITTED satisfies audit actionCode schema regex');
+assert.ok(
+  auditRegex.test(auditActionCode),
+  'FACILITY_SUBMITTED satisfies audit actionCode schema regex',
+);
 assert.ok(auditRegex.test('FACILITY_RESUBMITTED'), 'FACILITY_RESUBMITTED satisfies regex');
 console.log('✓ Verified audit actionCode "FACILITY_SUBMITTED" conforms to canonical schema regex.');
 
@@ -434,7 +458,9 @@ assert.ok(
   CANONICAL_NOTIFICATION_TYPES.includes('Parking Owner Registration'),
   'Parking Owner Registration must be in canonical notificationType enum',
 );
-console.log('✓ Verified notification eventType "Parking Owner Application Submitted" satisfies canonical enum.');
+console.log(
+  '✓ Verified notification eventType "Parking Owner Application Submitted" satisfies canonical enum.',
+);
 
 // 5.2 Deterministic Notification Generation & Idempotency
 interface MockNotification {
@@ -464,7 +490,9 @@ function dispatchNotifications(isResubmission: boolean) {
       userId: mockOwnerId,
       notificationType: 'Parking Owner Registration',
       eventType: 'Parking Owner Application Submitted',
-      title: isResubmission ? 'Facility Submission Resubmitted' : 'Facility Setup Submission Received',
+      title: isResubmission
+        ? 'Facility Submission Resubmitted'
+        : 'Facility Setup Submission Received',
       message: 'Your parking facility setup request has been submitted for Administrator review.',
     });
   }
@@ -476,7 +504,9 @@ function dispatchNotifications(isResubmission: boolean) {
       userId: mockAdminId,
       notificationType: 'Parking Owner Registration',
       eventType: 'Parking Owner Application Submitted',
-      title: isResubmission ? 'Parking Facility Resubmitted for Review' : 'New Parking Facility Submitted for Review',
+      title: isResubmission
+        ? 'Parking Facility Resubmitted for Review'
+        : 'New Parking Facility Submitted for Review',
       message: 'Owner submitted parking facility for review and setup.',
     });
   }
@@ -484,17 +514,29 @@ function dispatchNotifications(isResubmission: boolean) {
 
 // Initial dispatch
 dispatchNotifications(false);
-assert.strictEqual(createdNotifications.length, 2, 'Must create exactly 2 notifications (1 Owner + 1 Admin)');
+assert.strictEqual(
+  createdNotifications.length,
+  2,
+  'Must create exactly 2 notifications (1 Owner + 1 Admin)',
+);
 assert.strictEqual(createdNotifications[0].userId, mockOwnerId);
 assert.strictEqual(createdNotifications[0].notificationReference, ownerNotifRef);
 assert.strictEqual(createdNotifications[1].userId, mockAdminId);
 assert.strictEqual(createdNotifications[1].notificationReference, adminNotifRef);
-console.log('✓ Verified successful submission creates BOTH an Administrator notification and an Owner confirmation notification.');
+console.log(
+  '✓ Verified successful submission creates BOTH an Administrator notification and an Owner confirmation notification.',
+);
 
 // Idempotent retry dispatch (must not create duplicates)
 dispatchNotifications(false);
-assert.strictEqual(createdNotifications.length, 2, 'Duplicate notification references must be prevented deterministically');
-console.log('✓ Verified deterministic duplicate prevention (idempotency enforced by unique reference).');
+assert.strictEqual(
+  createdNotifications.length,
+  2,
+  'Duplicate notification references must be prevented deterministically',
+);
+console.log(
+  '✓ Verified deterministic duplicate prevention (idempotency enforced by unique reference).',
+);
 
 // ----------------------------------------------------------------------------
 // 6. UPLOAD SECURITY TESTS
@@ -512,15 +554,24 @@ function testPathTraversal(inputFilename: string): boolean {
 assert.strictEqual(testPathTraversal('../../../etc/passwd'), false);
 assert.strictEqual(testPathTraversal('..\\..\\windows\\system32'), false);
 assert.strictEqual(testPathTraversal('photo-12345.jpg'), true);
-console.log('✓ Path traversal attempts (../../etc/passwd) safely neutralized by path.basename and directory boundary check.');
+console.log(
+  '✓ Path traversal attempts (../../etc/passwd) safely neutralized by path.basename and directory boundary check.',
+);
 
 // 6.2 Cross-owner file access test
-function checkFileAccess(requestingUserId: string, requestingRole: string, filename: string, ownerSubmissionsFileUrls: string[]): boolean {
+function checkFileAccess(
+  requestingUserId: string,
+  requestingRole: string,
+  filename: string,
+  ownerSubmissionsFileUrls: string[],
+): boolean {
   if (requestingRole === 'ADMIN') return true;
   if (requestingRole !== 'OWNER') return false;
 
   // Check user ID prefix on file
-  const isPrefixOwner = filename.startsWith(`photo-${requestingUserId}-`) || filename.startsWith(`plan-${requestingUserId}-`);
+  const isPrefixOwner =
+    filename.startsWith(`photo-${requestingUserId}-`) ||
+    filename.startsWith(`plan-${requestingUserId}-`);
   if (isPrefixOwner) return true;
 
   // Check database submission reference
@@ -532,10 +583,26 @@ const ownerA = '673000000000000000000001';
 const ownerB = '673000000000000000000002';
 const fileA = `photo-${ownerA}-1789000000-abcd1234.jpg`;
 
-assert.strictEqual(checkFileAccess(ownerA, 'OWNER', fileA, [fileA]), true, 'Owner A can access own file');
-assert.strictEqual(checkFileAccess(ownerB, 'OWNER', fileA, []), false, 'Owner B cannot access Owner A file');
-assert.strictEqual(checkFileAccess('customer_1', 'CUSTOMER', fileA, []), false, 'Customer cannot access submission file');
-assert.strictEqual(checkFileAccess('admin_1', 'ADMIN', fileA, []), true, 'Admin can access submission file');
+assert.strictEqual(
+  checkFileAccess(ownerA, 'OWNER', fileA, [fileA]),
+  true,
+  'Owner A can access own file',
+);
+assert.strictEqual(
+  checkFileAccess(ownerB, 'OWNER', fileA, []),
+  false,
+  'Owner B cannot access Owner A file',
+);
+assert.strictEqual(
+  checkFileAccess('customer_1', 'CUSTOMER', fileA, []),
+  false,
+  'Customer cannot access submission file',
+);
+assert.strictEqual(
+  checkFileAccess('admin_1', 'ADMIN', fileA, []),
+  true,
+  'Admin can access submission file',
+);
 console.log('✓ Cross-owner access blocked (Owner B cannot access Owner A documents).');
 console.log('✓ Unauthenticated / Customer access blocked with 403.');
 console.log('✓ Administrator access permitted for survey and layout planning.');
@@ -604,9 +671,10 @@ console.log('✓ Zero official ParkingLot records created.');
 console.log('✓ Zero official ParkingFloor records created.');
 console.log('✓ Zero official ParkingZone records created.');
 console.log('✓ Zero official ParkingSlot records created.');
-console.log('✓ Structural creation controls remain 100% reserved for Administrator review and 2D layout designer.');
+console.log(
+  '✓ Structural creation controls remain 100% reserved for Administrator review and 2D layout designer.',
+);
 
 console.log('\n================================================================');
 console.log('  ALL COMPLIANCE, SECURITY, AND ISOLATION CHECKS PASSED (100%)');
 console.log('================================================================');
-

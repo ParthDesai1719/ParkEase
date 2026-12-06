@@ -82,6 +82,10 @@ export const BookingConfirmationDialog: React.FC<BookingConfirmationDialogProps>
   if (!confirmation) return null;
 
   const { bookingDetails, customerDetails, paymentDetails } = confirmation;
+  const isOverstayReceipt = confirmation.receiptType === 'OVERSTAY';
+  const receiptHeading = isOverstayReceipt
+    ? 'Official Overstay Settlement Receipt'
+    : 'Official Parking Booking & Payment Receipt';
   const entryDate = new Date(bookingDetails.scheduledEntryTime);
   const exitDate = new Date(bookingDetails.scheduledExitTime);
   const paymentDate = paymentDetails?.paymentDate
@@ -338,7 +342,7 @@ export const BookingConfirmationDialog: React.FC<BookingConfirmationDialogProps>
       </div>
       <div class="receipt-title-box">
         <span class="status-pill">${confirmation.paymentStatus}</span>
-        <div class="receipt-title">Official Parking Booking &amp; Payment Receipt</div>
+        <div class="receipt-title">${receiptHeading}</div>
         <div class="receipt-id">${confirmation.bookingReference}</div>
       </div>
     </div>
@@ -460,20 +464,46 @@ export const BookingConfirmationDialog: React.FC<BookingConfirmationDialogProps>
 
       <!-- 6. Charges -->
       <div class="section-block">
-        <div class="section-header">Charges Breakdown</div>
+        <div class="section-header">${isOverstayReceipt ? 'Overstay Settlement Breakdown' : 'Charges Breakdown'}</div>
         <table class="grid-table">
           ${
-            typeof bookingDetails.parkingRateAtBooking === 'number'
+            isOverstayReceipt
               ? `<tr>
+            <td class="label">Overstay Rate Applied (${bookingDetails.vehicleType})</td>
+            <td class="val">₹${(confirmation.overstayDetails?.overstayRateAtBooking ?? bookingDetails.parkingRateAtBooking ?? 0).toFixed(2)} / hr</td>
+          </tr>
+          <tr>
+            <td class="label">Overstay Duration</td>
+            <td class="val">${confirmation.overstayDetails?.overstayDurationMinutes ?? 0} mins</td>
+          </tr>
+          <tr>
+            <td class="label">Overstay Charges</td>
+            <td class="val">₹${(confirmation.overstayDetails?.overstayCharge ?? bookingDetails.additionalCharges).toFixed(2)}</td>
+          </tr>
+          <tr class="total-row">
+            <td class="label">Total Overstay Paid</td>
+            <td class="val">₹${bookingDetails.totalAmount.toFixed(2)}</td>
+          </tr>`
+              : `${
+                  typeof bookingDetails.parkingRateAtBooking === 'number'
+                    ? `<tr>
             <td class="label">Hourly Rate Applied (${bookingDetails.vehicleType})</td>
             <td class="val">₹${bookingDetails.parkingRateAtBooking.toFixed(2)} / hr</td>
           </tr>`
-              : ''
-          }
+                    : ''
+                }
           <tr>
             <td class="label">Parking Charges</td>
             <td class="val">₹${bookingDetails.baseAmount.toFixed(2)}</td>
           </tr>
+          ${
+            (bookingDetails.platformBookingFee ?? 0) > 0
+              ? `<tr>
+            <td class="label">Platform Booking Fee</td>
+            <td class="val">₹${(bookingDetails.platformBookingFee ?? 0).toFixed(2)}</td>
+          </tr>`
+              : ''
+          }
           <tr>
             <td class="label">Taxes (Included / Applicable)</td>
             <td class="val">₹${taxes.toFixed(2)}</td>
@@ -482,14 +512,19 @@ export const BookingConfirmationDialog: React.FC<BookingConfirmationDialogProps>
             <td class="label">Discounts</td>
             <td class="val">-₹${discountAmount.toFixed(2)}</td>
           </tr>
-          <tr>
-            <td class="label">Additional Charges</td>
+          ${
+            bookingDetails.additionalCharges > 0
+              ? `<tr>
+            <td class="label">Additional Paid Charges</td>
             <td class="val">₹${bookingDetails.additionalCharges.toFixed(2)}</td>
-          </tr>
+          </tr>`
+              : ''
+          }
           <tr class="total-row">
             <td class="label">Total Amount Paid</td>
             <td class="val">₹${bookingDetails.totalAmount.toFixed(2)}</td>
-          </tr>
+          </tr>`
+          }
         </table>
       </div>
     </div>
@@ -546,7 +581,7 @@ export const BookingConfirmationDialog: React.FC<BookingConfirmationDialogProps>
                   </Badge>
                 </div>
                 <DialogTitle className="block text-[11px] font-extrabold uppercase tracking-wider text-primary">
-                  Official Parking Booking &amp; Payment Receipt
+                  {receiptHeading}
                 </DialogTitle>
                 <span className="block font-mono text-sm font-extrabold text-foreground">
                   {confirmation.bookingReference}
@@ -751,43 +786,96 @@ export const BookingConfirmationDialog: React.FC<BookingConfirmationDialogProps>
           <div className="rounded-xl border border-border/80 overflow-hidden text-xs">
             <div className="bg-muted/50 px-4 py-2 border-b border-border/70 flex items-center gap-1.5 font-bold uppercase tracking-wider text-[11px] text-muted-foreground">
               <Receipt className="h-3.5 w-3.5 text-primary" />
-              Charges Breakdown
+              {isOverstayReceipt ? 'Overstay Settlement Breakdown' : 'Charges Breakdown'}
             </div>
             <div className="p-3.5 space-y-2 bg-card">
-              {typeof bookingDetails.parkingRateAtBooking === 'number' && (
-                <div className="flex items-center justify-between">
-                  <span className="text-muted-foreground">
-                    Hourly Rate Applied ({bookingDetails.vehicleType})
-                  </span>
-                  <span className="font-semibold text-foreground">
-                    ₹{bookingDetails.parkingRateAtBooking.toFixed(2)}/hr
-                  </span>
-                </div>
+              {isOverstayReceipt ? (
+                <>
+                  <div className="flex items-center justify-between">
+                    <span className="text-muted-foreground">
+                      Overstay Rate Applied ({bookingDetails.vehicleType})
+                    </span>
+                    <span className="font-semibold text-foreground">
+                      ₹
+                      {(
+                        confirmation.overstayDetails?.overstayRateAtBooking ??
+                        bookingDetails.parkingRateAtBooking ??
+                        0
+                      ).toFixed(2)}
+                      /hr
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <span className="text-muted-foreground">Overstay Duration</span>
+                    <span className="font-semibold text-foreground">
+                      {confirmation.overstayDetails?.overstayDurationMinutes ?? 0} mins
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <span className="text-muted-foreground">Overstay Charges</span>
+                    <span className="font-semibold text-foreground">
+                      ₹
+                      {(
+                        confirmation.overstayDetails?.overstayCharge ??
+                        bookingDetails.additionalCharges
+                      ).toFixed(2)}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between pt-2 border-t border-border font-bold text-sm text-emerald-600 dark:text-emerald-400">
+                    <span>Total Overstay Paid</span>
+                    <span>₹{bookingDetails.totalAmount.toFixed(2)}</span>
+                  </div>
+                </>
+              ) : (
+                <>
+                  {typeof bookingDetails.parkingRateAtBooking === 'number' && (
+                    <div className="flex items-center justify-between">
+                      <span className="text-muted-foreground">
+                        Hourly Rate Applied ({bookingDetails.vehicleType})
+                      </span>
+                      <span className="font-semibold text-foreground">
+                        ₹{bookingDetails.parkingRateAtBooking.toFixed(2)}/hr
+                      </span>
+                    </div>
+                  )}
+                  <div className="flex items-center justify-between">
+                    <span className="text-muted-foreground">Parking Charges</span>
+                    <span className="font-semibold text-foreground">
+                      ₹{bookingDetails.baseAmount.toFixed(2)}
+                    </span>
+                  </div>
+                  {(bookingDetails.platformBookingFee ?? 0) > 0 && (
+                    <div className="flex items-center justify-between">
+                      <span className="text-muted-foreground">Platform Booking Fee</span>
+                      <span className="font-semibold text-foreground">
+                        ₹{(bookingDetails.platformBookingFee ?? 0).toFixed(2)}
+                      </span>
+                    </div>
+                  )}
+                  <div className="flex items-center justify-between">
+                    <span className="text-muted-foreground">Taxes (if applicable)</span>
+                    <span className="font-semibold text-foreground">₹{taxes.toFixed(2)}</span>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <span className="text-muted-foreground">Discounts</span>
+                    <span className="font-semibold text-foreground">
+                      -₹{discountAmount.toFixed(2)}
+                    </span>
+                  </div>
+                  {bookingDetails.additionalCharges > 0 && (
+                    <div className="flex items-center justify-between">
+                      <span className="text-muted-foreground">Additional Paid Charges</span>
+                      <span className="font-semibold text-foreground">
+                        ₹{bookingDetails.additionalCharges.toFixed(2)}
+                      </span>
+                    </div>
+                  )}
+                  <div className="flex items-center justify-between pt-2 border-t border-border font-bold text-sm text-emerald-600 dark:text-emerald-400">
+                    <span>Total Amount Paid</span>
+                    <span>₹{bookingDetails.totalAmount.toFixed(2)}</span>
+                  </div>
+                </>
               )}
-              <div className="flex items-center justify-between">
-                <span className="text-muted-foreground">Parking Charges</span>
-                <span className="font-semibold text-foreground">
-                  ₹{bookingDetails.baseAmount.toFixed(2)}
-                </span>
-              </div>
-              <div className="flex items-center justify-between">
-                <span className="text-muted-foreground">Taxes (if applicable)</span>
-                <span className="font-semibold text-foreground">₹{taxes.toFixed(2)}</span>
-              </div>
-              <div className="flex items-center justify-between">
-                <span className="text-muted-foreground">Discounts</span>
-                <span className="font-semibold text-foreground">-₹{discountAmount.toFixed(2)}</span>
-              </div>
-              <div className="flex items-center justify-between">
-                <span className="text-muted-foreground">Additional Charges</span>
-                <span className="font-semibold text-foreground">
-                  ₹{bookingDetails.additionalCharges.toFixed(2)}
-                </span>
-              </div>
-              <div className="flex items-center justify-between pt-2 border-t border-border font-bold text-sm text-emerald-600 dark:text-emerald-400">
-                <span>Total Amount</span>
-                <span>₹{bookingDetails.totalAmount.toFixed(2)}</span>
-              </div>
             </div>
           </div>
 

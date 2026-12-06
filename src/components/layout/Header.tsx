@@ -1,6 +1,20 @@
 import * as React from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { Bell, LogOut, Menu, User as UserIcon, FileText, Volume2, VolumeX, CalendarCheck, LayoutDashboard } from 'lucide-react';
+import {
+  Bell,
+  LogOut,
+  Menu,
+  User as UserIcon,
+  FileText,
+  Volume2,
+  VolumeX,
+  CalendarCheck,
+  LayoutDashboard,
+  Home,
+  Check,
+  MousePointerClick,
+  ChevronDown,
+} from 'lucide-react';
 import { formatDistanceToNow } from 'date-fns';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
@@ -33,6 +47,12 @@ import {
   isVoiceGreetingEnabled,
   setVoiceGreetingEnabled,
 } from '@/utils/voiceGreeting';
+import {
+  TAP_SOUND_OPTIONS,
+  getTapSoundPreset,
+  setTapSoundPreset,
+  type TapSoundId,
+} from '@/utils/uiTapSound';
 
 export interface HeaderProps {
   variant?: 'public' | 'auth' | 'authenticated' | 'auto';
@@ -47,6 +67,114 @@ const publicNavItems = [
   { label: 'FAQs', href: '/faqs' },
   { label: 'Contact', href: '/contact' },
 ];
+
+const HeaderCarLane: React.FC<{ className?: string }> = ({ className }) => (
+  <div
+    aria-hidden="true"
+    className={cn(
+      'pointer-events-none relative mx-4 hidden h-8 flex-1 items-center overflow-hidden rounded-full border border-white/50 bg-white/35 px-3 backdrop-blur-md dark:border-white/10 dark:bg-white/[0.04] lg:mx-6 md:flex',
+      className,
+    )}
+  >
+    {/* Dashed smart-lane road center line */}
+    <div className="w-full border-t border-dashed border-primary/35 dark:border-primary/40" />
+
+    {/* Subtle Parking Bay Marker at lane end */}
+    <span className="absolute right-2.5 flex h-4 w-4 items-center justify-center rounded-md border border-primary/40 bg-primary/15 text-[9px] font-black text-primary">
+      P
+    </span>
+
+    {/* Animated ParkEase GT Supercar with Drift & Turbo Rush */}
+    <div className="parkease-header-car absolute top-1/2 flex items-center">
+      {/* Drift Tire Smoke Puffs */}
+      <div className="parkease-drift-smoke pointer-events-none -mr-2 flex items-center gap-0.5">
+        <span className="h-2.5 w-2.5 rounded-full bg-slate-300/60 blur-[2px] dark:bg-white/40" />
+        <span className="h-3 w-3 rounded-full bg-slate-200/50 blur-[2.5px] dark:bg-white/30" />
+      </div>
+
+      {/* Turbo Speed & Tail-light Trail */}
+      <span className="parkease-turbo-streak h-1 rounded-full bg-gradient-to-r from-transparent via-orange-500/70 to-rose-500 blur-[0.8px]" />
+
+      {/* Sleek GT Supercar SVG */}
+      <svg
+        width="48"
+        height="20"
+        viewBox="0 0 64 24"
+        fill="none"
+        xmlns="http://www.w3.org/2000/svg"
+        className="-ml-1 drop-shadow-[0_3px_8px_rgba(255,106,0,0.5)]"
+      >
+        {/* Rear Spoiler Wing */}
+        <path d="M5 9.2L9.5 9.2L11 11.4H7.2L5 9.2Z" fill="#ea580c" />
+        <rect x="3.8" y="8.2" width="6.5" height="1.5" rx="0.7" fill="#fb923c" />
+
+        {/* Sculpted Supercar Body */}
+        <path
+          d="M6.5 16.5C5.6 16.5 5 15.8 5.2 14.9L6.1 11.8C6.5 10.6 7.5 9.8 8.8 9.6L16.2 8.7L22.5 5.2C24.4 4.2 26.5 3.8 28.8 3.8H37.8C40.6 3.8 43.2 4.9 45.2 6.8L48.4 9.7L55.8 11.1C57.9 11.5 59.4 13.1 59.4 15.1V15.8C59.4 16.4 58.9 16.9 58.3 16.9H53.5C52.9 14.2 50.6 12.3 47.8 12.3C45 12.3 42.7 14.2 42.1 16.9H21.9C21.3 14.2 19 12.3 16.2 12.3C13.4 12.3 11.1 14.2 10.5 16.9H7.2C6.8 16.9 6.5 16.7 6.5 16.5Z"
+          fill="url(#parkease-gt-body)"
+        />
+
+        {/* Glossy Top Specular Accent */}
+        <path
+          d="M23.5 5.6C25.2 4.8 27 4.5 29 4.5H37.5C39.8 4.5 41.8 5.3 43.4 6.7"
+          stroke="rgba(255,255,255,0.65)"
+          strokeWidth="0.9"
+          strokeLinecap="round"
+        />
+
+        {/* Tinted Fastback Cabin */}
+        <path
+          d="M20.2 9.4L24.4 5.9C25.4 5.2 26.6 4.9 27.9 4.9H36.6C38.6 4.9 40.5 5.6 42 6.9L45.1 9.6L20.2 9.4Z"
+          fill="url(#parkease-gt-glass)"
+        />
+
+        {/* Side Aero Intake & Accent */}
+        <path d="M27.5 13.2L35.5 12.2L34.2 14.3H27L27.5 13.2Z" fill="#0f172a" fillOpacity="0.45" />
+
+        {/* Rear LED Tail-light Bar */}
+        <rect x="5.4" y="12.2" width="2.8" height="1.3" rx="0.6" fill="#fb7185" />
+
+        {/* Front LED Headlight */}
+        <path d="M54.8 12.4L58.4 13.2L57.6 14.3L54.2 13.5L54.8 12.4Z" fill="#fef08a" />
+
+        {/* Alloy Wheels with Brake Calipers */}
+        <circle cx="16.2" cy="16.4" r="3.5" fill="#0f172a" stroke="#e2e8f0" strokeWidth="1.2" />
+        <circle cx="16.2" cy="16.4" r="1.4" fill="#fb923c" />
+        <circle cx="47.8" cy="16.4" r="3.5" fill="#0f172a" stroke="#e2e8f0" strokeWidth="1.2" />
+        <circle cx="47.8" cy="16.4" r="1.4" fill="#fb923c" />
+
+        <defs>
+          <linearGradient
+            id="parkease-gt-body"
+            x1="5"
+            y1="4"
+            x2="59"
+            y2="17"
+            gradientUnits="userSpaceOnUse"
+          >
+            <stop stopColor="#ea580c" />
+            <stop offset="0.55" stopColor="#ff6a00" />
+            <stop offset="1" stopColor="#fbbf24" />
+          </linearGradient>
+          <linearGradient
+            id="parkease-gt-glass"
+            x1="20"
+            y1="5"
+            x2="45"
+            y2="10"
+            gradientUnits="userSpaceOnUse"
+          >
+            <stop stopColor="#0f172a" stopOpacity="0.92" />
+            <stop offset="1" stopColor="#38bdf8" stopOpacity="0.55" />
+          </linearGradient>
+        </defs>
+      </svg>
+
+      {/* Headlight Beam Cone */}
+      <span className="-ml-1 h-4 w-10 rounded-r-full bg-gradient-to-r from-amber-200/65 via-amber-200/20 to-transparent blur-[2.5px]" />
+    </div>
+  </div>
+);
 
 export const Header: React.FC<HeaderProps> = ({ variant = 'auto', className }) => {
   const location = useLocation();
@@ -84,6 +212,8 @@ export const Header: React.FC<HeaderProps> = ({ variant = 'auto', className }) =
   const [isNotifOpen, setIsNotifOpen] = React.useState(false);
   const [isBellRinging, setIsBellRinging] = React.useState(false);
   const [voiceEnabled, setVoiceEnabled] = React.useState<boolean>(isVoiceGreetingEnabled);
+  const [tapSound, setTapSound] = React.useState<TapSoundId>(getTapSoundPreset);
+  const [tapSoundExpanded, setTapSoundExpanded] = React.useState(false);
   const recentNotifIdsRef = React.useRef<Set<string>>(new Set());
   const ringTimeoutRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -146,7 +276,11 @@ export const Header: React.FC<HeaderProps> = ({ variant = 'auto', className }) =
     const handleNewNotif = (notif: AppNotification) => {
       // Content-based and ID-based robust deduplication within a 6-second window
       const contentKey = `${(notif.title || '').trim()}::${(notif.message || '').trim()}`;
-      const idKey = notif._id ? String(notif._id) : notif.notificationReference ? String(notif.notificationReference) : null;
+      const idKey = notif._id
+        ? String(notif._id)
+        : notif.notificationReference
+          ? String(notif.notificationReference)
+          : null;
 
       if (
         (idKey && recentNotifIdsRef.current.has(idKey)) ||
@@ -202,23 +336,43 @@ export const Header: React.FC<HeaderProps> = ({ variant = 'auto', className }) =
       <header
         data-slot="auth-header"
         className={cn(
-          'flex w-full items-center justify-between border-b border-border/60 bg-background/80 px-6 py-4 backdrop-blur-md',
+          'flex w-full items-center justify-between border-b border-white/60 dark:border-white/12 bg-white/55 dark:bg-[#081228]/50 px-6 py-4 backdrop-blur-2xl backdrop-saturate-180 shadow-[0_8px_30px_-14px_rgba(15,23,42,0.12),inset_0_-1px_0_rgba(255,255,255,0.4)] dark:shadow-[0_12px_32px_-12px_rgba(0,0,0,0.55),inset_0_-1px_0_rgba(255,255,255,0.08)]',
           className,
         )}
       >
-        <Link to="/" className="flex items-center transition-opacity hover:opacity-90">
+        <Link to="/" className="relative flex items-center transition-opacity hover:opacity-90">
+          <span
+            aria-hidden="true"
+            className="parkease-logo-aura pointer-events-none absolute -inset-x-2 -inset-y-1 rounded-full"
+          />
           <img
             src="/brand/logo-light.png"
             alt="ParkEase - Smart Parking Platform"
-            className="h-8 w-auto object-contain sm:h-9 dark:hidden"
+            className="relative z-10 h-8 w-auto object-contain sm:h-9 dark:hidden"
           />
           <img
             src="/brand/logo-dark.png"
             alt="ParkEase - Smart Parking Platform"
-            className="hidden h-8 w-auto object-contain sm:h-9 dark:block"
+            className="relative z-10 hidden h-8 w-auto object-contain sm:h-9 dark:block"
           />
         </Link>
-        <ThemeToggle />
+
+        <HeaderCarLane />
+
+        <div className="flex items-center gap-2 sm:gap-3">
+          <Button
+            asChild
+            variant="ghost"
+            size="sm"
+            className="gap-1.5 text-xs font-medium text-muted-foreground hover:text-foreground"
+          >
+            <Link to="/">
+              <Home className="h-4 w-4" />
+              <span>Home</span>
+            </Link>
+          </Button>
+          <ThemeToggle />
+        </div>
       </header>
     );
   }
@@ -255,24 +409,28 @@ export const Header: React.FC<HeaderProps> = ({ variant = 'auto', className }) =
       <header
         data-slot="authenticated-header"
         className={cn(
-          'sticky top-0 z-40 flex w-full items-center justify-between border-b border-border/60 bg-background/80 px-4 py-3 backdrop-blur-md sm:px-6',
+          'sticky top-0 z-40 flex w-full items-center justify-between px-4 py-3 sm:px-6 border-b border-white/60 dark:border-white/12 bg-white/55 dark:bg-[#081228]/50 backdrop-blur-2xl backdrop-saturate-180 shadow-[0_8px_30px_-14px_rgba(15,23,42,0.12),inset_0_-1px_0_rgba(255,255,255,0.4)] dark:shadow-[0_12px_32px_-12px_rgba(0,0,0,0.55),inset_0_-1px_0_rgba(255,255,255,0.08)]',
           className,
         )}
       >
         <div className="flex items-center gap-6">
           <Link
             to={dashboardRoute}
-            className="flex items-center transition-opacity hover:opacity-90"
+            className="relative flex items-center transition-opacity hover:opacity-90"
           >
+            <span
+              aria-hidden="true"
+              className="parkease-logo-aura pointer-events-none absolute -inset-x-2 -inset-y-1 rounded-full"
+            />
             <img
               src="/brand/logo-light.png"
               alt="ParkEase"
-              className="h-8 w-auto object-contain sm:h-9 dark:hidden"
+              className="relative z-10 h-8 w-auto object-contain sm:h-9 dark:hidden"
             />
             <img
               src="/brand/logo-dark.png"
               alt="ParkEase"
-              className="hidden h-8 w-auto object-contain sm:h-9 dark:block"
+              className="relative z-10 hidden h-8 w-auto object-contain sm:h-9 dark:block"
             />
           </Link>
 
@@ -312,6 +470,8 @@ export const Header: React.FC<HeaderProps> = ({ variant = 'auto', className }) =
             )}
           </nav>
         </div>
+
+        <HeaderCarLane className="hidden xl:flex" />
 
         {/* Authenticated Actions */}
         <div className="flex items-center gap-2 sm:gap-3">
@@ -396,10 +556,10 @@ export const Header: React.FC<HeaderProps> = ({ variant = 'auto', className }) =
                             (roleCode === 'ADMIN'
                               ? '/admin/notifications'
                               : roleCode === 'OWNER' || roleCode === 'PARKING_OWNER'
-                              ? '/owner/notifications'
-                              : roleCode === 'CUSTOMER'
-                              ? '/customer/notifications'
-                              : '/notifications'),
+                                ? '/owner/notifications'
+                                : roleCode === 'CUSTOMER'
+                                  ? '/customer/notifications'
+                                  : '/notifications'),
                         );
                       }}
                     >
@@ -435,10 +595,10 @@ export const Header: React.FC<HeaderProps> = ({ variant = 'auto', className }) =
                       roleCode === 'ADMIN'
                         ? '/admin/notifications'
                         : roleCode === 'OWNER' || roleCode === 'PARKING_OWNER'
-                        ? '/owner/notifications'
-                        : roleCode === 'CUSTOMER'
-                        ? '/customer/notifications'
-                        : '/notifications',
+                          ? '/owner/notifications'
+                          : roleCode === 'CUSTOMER'
+                            ? '/customer/notifications'
+                            : '/notifications',
                     );
                   }}
                 >
@@ -458,7 +618,10 @@ export const Header: React.FC<HeaderProps> = ({ variant = 'auto', className }) =
               >
                 <Avatar className="h-9 w-9 border border-border">
                   {user?.profileImage && (
-                    <AvatarImage src={getAvatarUrl(user.profileImage)} alt={user.fullName || 'User'} />
+                    <AvatarImage
+                      src={getAvatarUrl(user.profileImage)}
+                      alt={user.fullName || 'User'}
+                    />
                   )}
                   <AvatarFallback>{initials}</AvatarFallback>
                 </Avatar>
@@ -492,10 +655,10 @@ export const Header: React.FC<HeaderProps> = ({ variant = 'auto', className }) =
                     roleCode === 'ADMIN'
                       ? '/admin/profile'
                       : roleCode === 'OWNER' || roleCode === 'PARKING_OWNER'
-                      ? '/owner/profile'
-                      : roleCode === 'SECURITY_STAFF' || roleCode === 'SECURITY'
-                      ? '/security/profile'
-                      : '/customer/profile',
+                        ? '/owner/profile'
+                        : roleCode === 'SECURITY_STAFF' || roleCode === 'SECURITY'
+                          ? '/security/profile'
+                          : '/customer/profile',
                   )
                 }
               >
@@ -518,10 +681,10 @@ export const Header: React.FC<HeaderProps> = ({ variant = 'auto', className }) =
                     roleCode === 'ADMIN'
                       ? '/admin/notifications'
                       : roleCode === 'OWNER' || roleCode === 'PARKING_OWNER'
-                      ? '/owner/notifications'
-                      : roleCode === 'CUSTOMER'
-                      ? '/customer/notifications'
-                      : '/notifications',
+                        ? '/owner/notifications'
+                        : roleCode === 'CUSTOMER'
+                          ? '/customer/notifications'
+                          : '/notifications',
                   )
                 }
               >
@@ -534,7 +697,10 @@ export const Header: React.FC<HeaderProps> = ({ variant = 'auto', className }) =
                 )}
               </DropdownMenuItem>
               {(roleCode === 'PARKING_OWNER' || roleCode === 'OWNER') && (
-                <DropdownMenuItem className="cursor-pointer" onClick={() => navigate('/owner/profile')}>
+                <DropdownMenuItem
+                  className="cursor-pointer"
+                  onClick={() => navigate('/owner/profile')}
+                >
                   <FileText className="mr-2 h-4 w-4" />
                   <span>Business Documents</span>
                 </DropdownMenuItem>
@@ -557,10 +723,72 @@ export const Header: React.FC<HeaderProps> = ({ variant = 'auto', className }) =
                   )}
                   <span>Voice Greeting</span>
                 </div>
-                <Badge variant={voiceEnabled ? 'default' : 'outline'} className="text-[10px] px-1.5 py-0 h-4">
+                <Badge
+                  variant={voiceEnabled ? 'default' : 'outline'}
+                  className="text-[10px] px-1.5 py-0 h-4"
+                >
                   {voiceEnabled ? 'On' : 'Muted'}
                 </Badge>
               </DropdownMenuItem>
+              <DropdownMenuItem
+                className="cursor-pointer text-xs flex items-center justify-between"
+                onSelect={(e) => {
+                  e.preventDefault();
+                  setTapSoundExpanded((prev) => !prev);
+                }}
+              >
+                <div className="flex items-center gap-2">
+                  <MousePointerClick className="h-4 w-4 text-primary" />
+                  <span>Tap Sound</span>
+                </div>
+                <div className="flex items-center gap-1">
+                  <Badge
+                    variant={tapSound === 'off' ? 'outline' : 'secondary'}
+                    className="text-[10px] px-1.5 py-0 h-4"
+                  >
+                    {TAP_SOUND_OPTIONS.find((o) => o.id === tapSound)?.label || 'Soft Glass'}
+                  </Badge>
+                  <ChevronDown
+                    className={cn(
+                      'h-3.5 w-3.5 text-muted-foreground transition-transform duration-200',
+                      tapSoundExpanded && 'rotate-180',
+                    )}
+                  />
+                </div>
+              </DropdownMenuItem>
+              {tapSoundExpanded && (
+                <div className="px-2 py-1.5 space-y-1">
+                  <div className="grid grid-cols-2 gap-1">
+                    {TAP_SOUND_OPTIONS.map((opt) => {
+                      const active = tapSound === opt.id;
+                      return (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          data-tap-option="true"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setTapSound(opt.id);
+                            setTapSoundPreset(opt.id);
+                            toast.success(
+                              opt.id === 'off' ? 'Tap sound muted.' : `Tap sound: ${opt.label}`,
+                            );
+                          }}
+                          className={cn(
+                            'flex items-center justify-between gap-1 rounded-lg px-2 py-1.5 text-[11px] font-medium transition-all cursor-pointer border',
+                            active
+                              ? 'border-primary/60 bg-primary/15 text-primary font-semibold'
+                              : 'border-white/15 bg-white/5 text-foreground/85 hover:bg-white/15',
+                          )}
+                        >
+                          <span className="truncate">{opt.label}</span>
+                          {active && <Check className="h-3 w-3 shrink-0 text-primary" />}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
               <DropdownMenuSeparator />
               <DropdownMenuItem
                 className="cursor-pointer text-destructive focus:text-destructive"
@@ -581,21 +809,25 @@ export const Header: React.FC<HeaderProps> = ({ variant = 'auto', className }) =
     <header
       data-slot="public-header"
       className={cn(
-        'sticky top-0 z-40 flex w-full items-center justify-between border-b border-border/60 bg-background/80 px-4 py-3 backdrop-blur-md transition-all sm:px-8',
+        'sticky top-0 z-40 flex w-full items-center justify-between border-b border-white/60 dark:border-white/12 bg-white/55 dark:bg-[#081228]/50 px-4 py-3 backdrop-blur-2xl backdrop-saturate-180 shadow-[0_8px_30px_-14px_rgba(15,23,42,0.12),inset_0_-1px_0_rgba(255,255,255,0.4)] dark:shadow-[0_12px_32px_-12px_rgba(0,0,0,0.55),inset_0_-1px_0_rgba(255,255,255,0.08)] transition-all sm:px-8',
         className,
       )}
     >
       <div className="flex items-center gap-8">
-        <Link to="/" className="flex items-center transition-opacity hover:opacity-90">
+        <Link to="/" className="relative flex items-center transition-opacity hover:opacity-90">
+          <span
+            aria-hidden="true"
+            className="parkease-logo-aura pointer-events-none absolute -inset-x-2 -inset-y-1 rounded-full"
+          />
           <img
             src="/brand/logo-light.png"
             alt="ParkEase"
-            className="h-8 w-auto object-contain sm:h-9 dark:hidden"
+            className="relative z-10 h-8 w-auto object-contain sm:h-9 dark:hidden"
           />
           <img
             src="/brand/logo-dark.png"
             alt="ParkEase"
-            className="hidden h-8 w-auto object-contain sm:h-9 dark:block"
+            className="relative z-10 hidden h-8 w-auto object-contain sm:h-9 dark:block"
           />
         </Link>
 
@@ -618,6 +850,8 @@ export const Header: React.FC<HeaderProps> = ({ variant = 'auto', className }) =
           })}
         </nav>
       </div>
+
+      <HeaderCarLane className="hidden xl:flex" />
 
       {/* Right Desktop Actions */}
       <div className="hidden items-center gap-3 lg:flex">
@@ -643,16 +877,24 @@ export const Header: React.FC<HeaderProps> = ({ variant = 'auto', className }) =
             <div className="flex flex-col gap-6">
               <SheetHeader className="text-left">
                 <SheetTitle>
-                  <Link to="/" onClick={() => setMobileOpen(false)} className="flex items-center">
+                  <Link
+                    to="/"
+                    onClick={() => setMobileOpen(false)}
+                    className="relative flex items-center"
+                  >
+                    <span
+                      aria-hidden="true"
+                      className="parkease-logo-aura pointer-events-none absolute -inset-x-2 -inset-y-1 rounded-full"
+                    />
                     <img
                       src="/brand/logo-light.png"
                       alt="ParkEase"
-                      className="h-8 w-auto object-contain dark:hidden"
+                      className="relative z-10 h-8 w-auto object-contain dark:hidden"
                     />
                     <img
                       src="/brand/logo-dark.png"
                       alt="ParkEase"
-                      className="hidden h-8 w-auto object-contain dark:block"
+                      className="relative z-10 hidden h-8 w-auto object-contain dark:block"
                     />
                   </Link>
                 </SheetTitle>

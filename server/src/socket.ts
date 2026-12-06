@@ -192,4 +192,3 @@ export function emitLiveVehicleUpdate(data: {
   ioInstance.to('admin_channel').emit('live_vehicle_update', data);
   ioInstance.emit('live_vehicle_update', data);
 }
-

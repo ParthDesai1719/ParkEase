@@ -63,13 +63,5 @@ export const OwnerDocumentImage: React.FC<OwnerDocumentImageProps> = ({
     );
   }
 
-  return (
-    <img
-      src={blobUrl}
-      alt={alt}
-      className={className}
-      onClick={onClick}
-      loading="lazy"
-    />
-  );
+  return <img src={blobUrl} alt={alt} className={className} onClick={onClick} loading="lazy" />;
 };

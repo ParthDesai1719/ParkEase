@@ -38,12 +38,7 @@ router.patch(
 );
 
 // Upload and set avatar image
-router.post(
-  '/avatar',
-  requireAuth,
-  avatarUpload.single('avatar'),
-  uploadAvatar,
-);
+router.post('/avatar', requireAuth, avatarUpload.single('avatar'), uploadAvatar);
 
 // Change Email with OTP Verification
 router.post(
@@ -80,4 +75,3 @@ router.post(
 );
 
 export default router;
-

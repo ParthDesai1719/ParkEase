@@ -148,9 +148,7 @@ export async function getOwnerBusinessSettings(
     (await (SystemSettingsModel as unknown as mongoose.Model<SystemSettings>)
       .findOne({ singletonKey: 'GLOBAL' })
       .lean()) ||
-    (await (SystemSettingsModel as unknown as mongoose.Model<SystemSettings>)
-      .findOne()
-      .lean());
+    (await (SystemSettingsModel as unknown as mongoose.Model<SystemSettings>).findOne().lean());
 
   return {
     facilities,
@@ -249,9 +247,21 @@ export async function updateOwnerBusinessSettings(
 
   if (input.operatingDays !== undefined) {
     if (!Array.isArray(input.operatingDays) || input.operatingDays.length === 0) {
-      throw new AppError('At least one operating day must be selected.', 400, 'INVALID_OPERATING_DAYS');
+      throw new AppError(
+        'At least one operating day must be selected.',
+        400,
+        'INVALID_OPERATING_DAYS',
+      );
     }
-    const validDays = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+    const validDays = [
+      'Monday',
+      'Tuesday',
+      'Wednesday',
+      'Thursday',
+      'Friday',
+      'Saturday',
+      'Sunday',
+    ];
     for (const d of input.operatingDays) {
       if (!validDays.includes(d)) {
         throw new AppError(`Invalid day: "${d}".`, 400, 'INVALID_DAY');
@@ -264,7 +274,11 @@ export async function updateOwnerBusinessSettings(
   if (input.gracePeriodMinutes !== undefined) {
     const gp = Number(input.gracePeriodMinutes);
     if (isNaN(gp) || gp < 0 || gp > 120) {
-      throw new AppError('Booking grace period must be between 0 and 120 minutes.', 400, 'INVALID_GRACE');
+      throw new AppError(
+        'Booking grace period must be between 0 and 120 minutes.',
+        400,
+        'INVALID_GRACE',
+      );
     }
     updates.gracePeriodMinutes = gp;
   }
@@ -272,7 +286,11 @@ export async function updateOwnerBusinessSettings(
   if (input.exitGracePeriodMinutes !== undefined) {
     const egp = Number(input.exitGracePeriodMinutes);
     if (isNaN(egp) || egp < 0 || egp > 60) {
-      throw new AppError('Exit grace period must be between 0 and 60 minutes.', 400, 'INVALID_EXIT_GRACE');
+      throw new AppError(
+        'Exit grace period must be between 0 and 60 minutes.',
+        400,
+        'INVALID_EXIT_GRACE',
+      );
     }
     updates.exitGracePeriodMinutes = egp;
   }
@@ -280,7 +298,11 @@ export async function updateOwnerBusinessSettings(
   if (input.maxBookingDurationHours !== undefined) {
     const maxDur = Number(input.maxBookingDurationHours);
     if (isNaN(maxDur) || maxDur < 1 || maxDur > 168) {
-      throw new AppError('Maximum booking duration must be between 1 and 168 hours (7 days).', 400, 'INVALID_MAX_DURATION');
+      throw new AppError(
+        'Maximum booking duration must be between 1 and 168 hours (7 days).',
+        400,
+        'INVALID_MAX_DURATION',
+      );
     }
     updates.maxBookingDurationHours = maxDur;
   }
@@ -297,7 +319,11 @@ export async function updateOwnerBusinessSettings(
   if (input.overstayGracePeriodMinutes !== undefined) {
     const ogp = Number(input.overstayGracePeriodMinutes);
     if (isNaN(ogp) || ogp < 0 || ogp > 60) {
-      throw new AppError('Overstay grace period must be between 0 and 60 minutes.', 400, 'INVALID_OVERSTAY_GRACE');
+      throw new AppError(
+        'Overstay grace period must be between 0 and 60 minutes.',
+        400,
+        'INVALID_OVERSTAY_GRACE',
+      );
     }
     updates.overstayGracePeriodMinutes = ogp;
   }
@@ -305,7 +331,11 @@ export async function updateOwnerBusinessSettings(
   if (input.overstayChargeMultiplier !== undefined) {
     const mult = Number(input.overstayChargeMultiplier);
     if (isNaN(mult) || mult < 1 || mult > 5) {
-      throw new AppError('Overstay charge multiplier must be between 1.0x and 5.0x.', 400, 'INVALID_OVERSTAY_MULTIPLIER');
+      throw new AppError(
+        'Overstay charge multiplier must be between 1.0x and 5.0x.',
+        400,
+        'INVALID_OVERSTAY_MULTIPLIER',
+      );
     }
     updates.overstayChargeMultiplier = mult;
   }
@@ -320,11 +350,9 @@ export async function updateOwnerBusinessSettings(
   }
 
   // Apply updates to ParkingLot
-  const updatedLot = await (ParkingLotModel as mongoose.Model<ParkingLot>).findByIdAndUpdate(
-    parkingLotId,
-    { $set: updates },
-    { new: true, runValidators: true },
-  ).lean();
+  const updatedLot = await (ParkingLotModel as mongoose.Model<ParkingLot>)
+    .findByIdAndUpdate(parkingLotId, { $set: updates }, { new: true, runValidators: true })
+    .lean();
 
   if (!updatedLot) {
     throw new AppError('Failed to update facility settings.', 500, 'UPDATE_FAILED');

@@ -2,15 +2,16 @@ import mongoose from 'mongoose';
 import { UserModel, type User } from '../models/User.js';
 import { RoleModel, type Role } from '../models/Role.js';
 import { OwnerApplicationModel, type OwnerApplication } from '../models/OwnerApplication.js';
-import { SecurityStaffAssignmentModel, type SecurityStaffAssignment } from '../models/SecurityStaffAssignment.js';
+import {
+  SecurityStaffAssignmentModel,
+  type SecurityStaffAssignment,
+} from '../models/SecurityStaffAssignment.js';
 import { VehicleModel, type Vehicle } from '../models/Vehicle.js';
 import { BookingModel, type Booking } from '../models/Booking.js';
 import { auditService } from './audit.service.js';
 import { otpService } from './otp.service.js';
 import { AppError } from '../utils/AppError.js';
-import type {
-  UpdatePersonalInfoInput,
-} from '../validators/profile.validator.js';
+import type { UpdatePersonalInfoInput } from '../validators/profile.validator.js';
 
 function maskEmail(email: string): string {
   const parts = email.split('@');
@@ -62,7 +63,10 @@ export class ProfileService {
       const vehicleModel = VehicleModel as unknown as mongoose.Model<Vehicle>;
       const bookingModel = BookingModel as unknown as mongoose.Model<Booking>;
       const [vehicles, totalBookings] = await Promise.all([
-        vehicleModel.find({ customerId: user._id, vehicleStatus: 'Active' }).sort({ createdAt: -1 }).exec(),
+        vehicleModel
+          .find({ customerId: user._id, vehicleStatus: 'Active' })
+          .sort({ createdAt: -1 })
+          .exec(),
         bookingModel.countDocuments({ customerId: user._id }),
       ]);
       roleDetails = {
@@ -72,7 +76,8 @@ export class ProfileService {
       };
     } else if (roleCode === 'OWNER' || roleCode === 'PARKING_OWNER') {
       const ownerAppModel = OwnerApplicationModel as unknown as mongoose.Model<OwnerApplication>;
-      const application = await ownerAppModel.findOne({ applicantId: user._id })
+      const application = await ownerAppModel
+        .findOne({ applicantId: user._id })
         .sort({ createdAt: -1 })
         .exec();
       roleDetails = {
@@ -98,11 +103,13 @@ export class ProfileService {
           : null,
       };
     } else if (roleCode === 'SECURITY_STAFF' || roleCode === 'SECURITY') {
-      const staffModel = SecurityStaffAssignmentModel as unknown as mongoose.Model<SecurityStaffAssignment>;
-      const assignment = await staffModel.findOne({
-        securityStaffId: user._id,
-        assignmentStatus: 'Active',
-      })
+      const staffModel =
+        SecurityStaffAssignmentModel as unknown as mongoose.Model<SecurityStaffAssignment>;
+      const assignment = await staffModel
+        .findOne({
+          securityStaffId: user._id,
+          assignmentStatus: 'Active',
+        })
         .populate('parkingLotId', 'lotName physicalAddress city state postalCode contactPhone')
         .exec();
       roleDetails = {
@@ -234,11 +241,13 @@ export class ProfileService {
     }
 
     // Check if new email is already in use by any other user
-    const existing = await userModel.findOne({
-      _id: { $ne: user._id },
-      email: normalizedNewEmail,
-      accountStatus: { $ne: 'Deleted' },
-    }).exec();
+    const existing = await userModel
+      .findOne({
+        _id: { $ne: user._id },
+        email: normalizedNewEmail,
+        accountStatus: { $ne: 'Deleted' },
+      })
+      .exec();
 
     if (existing) {
       throw new AppError(
@@ -287,11 +296,13 @@ export class ProfileService {
     }
 
     // Uniqueness re-check
-    const existing = await userModel.findOne({
-      _id: { $ne: user._id },
-      email: normalizedNewEmail,
-      accountStatus: { $ne: 'Deleted' },
-    }).exec();
+    const existing = await userModel
+      .findOne({
+        _id: { $ne: user._id },
+        email: normalizedNewEmail,
+        accountStatus: { $ne: 'Deleted' },
+      })
+      .exec();
 
     if (existing) {
       throw new AppError(
@@ -356,11 +367,13 @@ export class ProfileService {
     }
 
     // Check if new mobile number is already taken
-    const existing = await userModel.findOne({
-      _id: { $ne: user._id },
-      mobileNumber: normalizedNewMobile,
-      accountStatus: { $ne: 'Deleted' },
-    }).exec();
+    const existing = await userModel
+      .findOne({
+        _id: { $ne: user._id },
+        mobileNumber: normalizedNewMobile,
+        accountStatus: { $ne: 'Deleted' },
+      })
+      .exec();
 
     if (existing) {
       throw new AppError(
@@ -409,11 +422,13 @@ export class ProfileService {
     }
 
     // Uniqueness re-check
-    const existing = await userModel.findOne({
-      _id: { $ne: user._id },
-      mobileNumber: normalizedNewMobile,
-      accountStatus: { $ne: 'Deleted' },
-    }).exec();
+    const existing = await userModel
+      .findOne({
+        _id: { $ne: user._id },
+        mobileNumber: normalizedNewMobile,
+        accountStatus: { $ne: 'Deleted' },
+      })
+      .exec();
 
     if (existing) {
       throw new AppError(

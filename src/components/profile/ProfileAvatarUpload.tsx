@@ -97,7 +97,9 @@ export const ProfileAvatarUpload: React.FC<ProfileAvatarUploadProps> = ({
     <div className="flex flex-col items-center sm:flex-row sm:items-center gap-5">
       <div className="relative group">
         <Avatar className="h-24 w-24 rounded-full border-2 border-primary/20 shadow-md">
-          {currentImage && <AvatarImage src={currentImage} alt={user.fullName} className="object-cover" />}
+          {currentImage && (
+            <AvatarImage src={currentImage} alt={user.fullName} className="object-cover" />
+          )}
           <AvatarFallback className="bg-primary/10 text-primary font-bold text-xl">
             {initials}
           </AvatarFallback>
@@ -109,7 +111,11 @@ export const ProfileAvatarUpload: React.FC<ProfileAvatarUploadProps> = ({
           aria-label="Upload profile picture"
           className="absolute bottom-0 right-0 p-2 rounded-full bg-primary text-primary-foreground shadow-md hover:bg-primary/90 transition-transform active:scale-95 disabled:opacity-50"
         >
-          {isUploading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Camera className="h-4 w-4" />}
+          {isUploading ? (
+            <Loader2 className="h-4 w-4 animate-spin" />
+          ) : (
+            <Camera className="h-4 w-4" />
+          )}
         </button>
       </div>
 
@@ -152,4 +158,3 @@ export const ProfileAvatarUpload: React.FC<ProfileAvatarUploadProps> = ({
     </div>
   );
 };
-

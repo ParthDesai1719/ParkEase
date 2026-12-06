@@ -31,11 +31,7 @@ import {
 
 export type SupportedVehicleType = 'Bike' | 'Car' | 'SUV' | 'EV';
 
-export type EffectiveSlotStatus =
-  | 'Available'
-  | 'Reserved'
-  | 'Occupied'
-  | 'Under Maintenance';
+export type EffectiveSlotStatus = 'Available' | 'Reserved' | 'Occupied' | 'Under Maintenance';
 
 export interface CustomerBookingSlotInfo {
   _id: string;
@@ -200,6 +196,7 @@ export interface VerifyBookingPaymentInput {
 }
 
 export interface VerifyBookingPaymentResponse {
+  receiptType?: 'BOOKING' | 'OVERSTAY';
   bookingStatus: 'Confirmed' | 'Cancelled';
   bookingReference: string;
   bookingId: string;
@@ -248,25 +245,18 @@ export interface VerifyBookingPaymentResponse {
     additionalCharges: number;
     totalAmount: number;
   };
+  overstayDetails?: {
+    overstayDurationMinutes: number;
+    overstayRateAtBooking: number;
+    overstayCharge: number;
+  };
 }
 
 export type CustomerBookingCategory =
-  | 'Upcoming'
-  | 'Active'
-  | 'Completed'
-  | 'Cancelled'
-  | 'No Show'
-  | 'Overstay'
-  | 'All';
+  'Upcoming' | 'Active' | 'Completed' | 'Cancelled' | 'No Show' | 'Overstay' | 'All';
 
 export type CanonicalBookingStatus =
-  | 'Pending Payment'
-  | 'Confirmed'
-  | 'Active'
-  | 'Completed'
-  | 'Cancelled'
-  | 'No Show'
-  | 'Overstay';
+  'Pending Payment' | 'Confirmed' | 'Active' | 'Completed' | 'Cancelled' | 'No Show' | 'Overstay';
 
 export interface CustomerBookingItem {
   bookingId: string;
@@ -323,6 +313,8 @@ export interface CustomerBookingItem {
   platformBookingFee: number;
   additionalCharges: number;
   totalAmount: number;
+  paidAmount: number;
+  unpaidAmount: number;
   canViewQr: boolean;
   qrCode: string | null;
   canDownloadReceipt: boolean;
@@ -347,14 +339,20 @@ export interface CustomerBookingItem {
     overstayDurationMinutes: number;
     overstayCharge: number;
     additionalChargePaymentStatus: 'PAID' | 'UNPAID' | 'NOT_APPLICABLE';
+    overstayPayment: {
+      paymentReference: string;
+      paymentMethod: string;
+      paymentStatus: 'SUCCESSFUL' | 'REFUNDED' | 'FAILED';
+      paymentDate: string | null;
+      razorpayOrderId: string | null;
+      razorpayPaymentId: string | null;
+      transactionId: string | null;
+      amount: number;
+    } | null;
   };
   reassignment: {
     slotReassignmentStatus:
-    | 'NOT_REQUIRED'
-    | 'PENDING'
-    | 'REASSIGNED'
-    | 'FAILED'
-    | 'CANCELLED_REFUNDED';
+      'NOT_REQUIRED' | 'PENDING' | 'REASSIGNED' | 'FAILED' | 'CANCELLED_REFUNDED';
     slotReassignmentReason: string | null;
     slotReassignedAt: string | null;
     originalSlotNumber: string | null;
@@ -463,6 +461,7 @@ export interface CustomerBookingDetailsResponse {
   };
   timeline: CustomerBookingTimelineItem[];
   receiptData: VerifyBookingPaymentResponse | null;
+  overstayReceiptData: VerifyBookingPaymentResponse | null;
 }
 
 export class CustomerBookingService {
@@ -634,10 +633,7 @@ export class CustomerBookingService {
       const windowEnd = new Date(entryDate);
       windowEnd.setHours(closeH, closeM, 0, 0);
 
-      if (
-        entryDate.getTime() < windowStart.getTime() ||
-        exitDate.getTime() > windowEnd.getTime()
-      ) {
+      if (entryDate.getTime() < windowStart.getTime() || exitDate.getTime() > windowEnd.getTime()) {
         throw new AppError(
           `Requested time falls outside facility operating hours (${rawOpen} – ${rawClose}). Bookings cannot cross closed overnight hours.`,
           400,
@@ -673,10 +669,7 @@ export class CustomerBookingService {
       );
     }
 
-    if (
-      entryDate.getTime() < windowStart.getTime() ||
-      exitDate.getTime() > windowEnd.getTime()
-    ) {
+    if (entryDate.getTime() < windowStart.getTime() || exitDate.getTime() > windowEnd.getTime()) {
       throw new AppError(
         `Requested time falls outside facility operating hours (${rawOpen} – ${rawClose}).`,
         400,
@@ -1177,7 +1170,11 @@ export class CustomerBookingService {
     const minHours = pricing.minParkingDurationHours || 1;
     const defaultDurationMs = Math.max(2, minHours) * 60 * 60 * 1000;
 
-    if (!operating.isOpen24x7 && /^([01]\d|2[0-3]):([0-5]\d)$/.test(operating.openingTime) && /^([01]\d|2[0-3]):([0-5]\d)$/.test(operating.closingTime)) {
+    if (
+      !operating.isOpen24x7 &&
+      /^([01]\d|2[0-3]):([0-5]\d)$/.test(operating.openingTime) &&
+      /^([01]\d|2[0-3]):([0-5]\d)$/.test(operating.closingTime)
+    ) {
       const [oH, oM] = operating.openingTime.split(':').map(Number);
       const [cH, cM] = operating.closingTime.split(':').map(Number);
       const oMins = (oH || 0) * 60 + (oM || 0);
@@ -1232,7 +1229,11 @@ export class CustomerBookingService {
     );
 
     if (!targetLayout) {
-      throw new AppError('Published layout for the selected floor was not found.', 404, 'LAYOUT_NOT_FOUND');
+      throw new AppError(
+        'Published layout for the selected floor was not found.',
+        404,
+        'LAYOUT_NOT_FOUND',
+      );
     }
 
     // Fetch official zones for this floor
@@ -1280,8 +1281,15 @@ export class CustomerBookingService {
     const slotBookingMap = new Map<string, { scheduledExitTime: Date; bookingStatus: string }>();
     for (const b of activeFloorBookings) {
       const sId = b.currentSlotId.toString();
-      if (!slotBookingMap.has(sId) || b.bookingStatus === 'Active' || b.bookingStatus === 'Overstay') {
-        slotBookingMap.set(sId, { scheduledExitTime: b.scheduledExitTime, bookingStatus: b.bookingStatus });
+      if (
+        !slotBookingMap.has(sId) ||
+        b.bookingStatus === 'Active' ||
+        b.bookingStatus === 'Overstay'
+      ) {
+        slotBookingMap.set(sId, {
+          scheduledExitTime: b.scheduledExitTime,
+          bookingStatus: b.bookingStatus,
+        });
       }
     }
 
@@ -1375,10 +1383,7 @@ export class CustomerBookingService {
         }
       }
 
-      const isEligible =
-        effectiveStatus === 'Available' &&
-        isVehicleCompatible &&
-        !isSlotOverflow;
+      const isEligible = effectiveStatus === 'Available' && isVehicleCompatible && !isSlotOverflow;
 
       if (effectiveStatus === 'Available') {
         availableCount++;
@@ -1420,12 +1425,16 @@ export class CustomerBookingService {
     // Enrich layout elements with live slot metadata so the 2D canvas renders accurate statuses
     const enrichedElements = (targetLayout.elements || []).map((el) => {
       const plainEl =
-        typeof (el as unknown as { toObject?: () => Record<string, unknown> }).toObject === 'function'
+        typeof (el as unknown as { toObject?: () => Record<string, unknown> }).toObject ===
+        'function'
           ? (el as unknown as { toObject: () => Record<string, unknown> }).toObject()
           : { ...(el as unknown as Record<string, unknown>) };
 
       if (plainEl.elementType === 'ParkingSlot') {
-        const slotIdKey = typeof plainEl.slotId === 'string' || typeof plainEl.slotId === 'object' ? String(plainEl.slotId) : '';
+        const slotIdKey =
+          typeof plainEl.slotId === 'string' || typeof plainEl.slotId === 'object'
+            ? String(plainEl.slotId)
+            : '';
         const slotNumberKey = typeof plainEl.slotNumber === 'string' ? plainEl.slotNumber : '';
         const matchedSlot =
           (slotIdKey ? slotByIdMap.get(slotIdKey) : undefined) ??
@@ -1551,7 +1560,10 @@ export class CustomerBookingService {
       .lean()
       .exec();
 
-    const activeMap = new Map<string, { bookingId: string; bookingReference: string; bookingStatus: string }>();
+    const activeMap = new Map<
+      string,
+      { bookingId: string; bookingReference: string; bookingStatus: string }
+    >();
     for (const b of activeBookings) {
       activeMap.set(b.vehicleId.toString(), {
         bookingId: b._id.toString(),
@@ -1629,11 +1641,10 @@ export class CustomerBookingService {
       );
     }
 
-    const count = await (VehicleModel as mongoose.Model<Vehicle>)
-      .countDocuments({
-        customerId: new mongoose.Types.ObjectId(userId),
-        vehicleStatus: 'Active',
-      });
+    const count = await (VehicleModel as mongoose.Model<Vehicle>).countDocuments({
+      customerId: new mongoose.Types.ObjectId(userId),
+      vehicleStatus: 'Active',
+    });
 
     const created = await (VehicleModel as mongoose.Model<Vehicle>).create({
       customerId: new mongoose.Types.ObjectId(userId),
@@ -1725,11 +1736,7 @@ export class CustomerBookingService {
       .exec();
 
     if (!floor || floor.floorStatus !== 'Active') {
-      throw new AppError(
-        'The floor for this parking slot is not active.',
-        400,
-        'FLOOR_NOT_ACTIVE',
-      );
+      throw new AppError('The floor for this parking slot is not active.', 400, 'FLOOR_NOT_ACTIVE');
     }
 
     const zone = await (ParkingZoneModel as mongoose.Model<ParkingZone>)
@@ -1792,7 +1799,13 @@ export class CustomerBookingService {
 
     const isOverflowSlot = Boolean(slot.isOverflow);
 
-    if (!this.isSlotCompatibleWithVehicle(slot.supportedVehicleType, params.vehicleType, isOverflowSlot)) {
+    if (
+      !this.isSlotCompatibleWithVehicle(
+        slot.supportedVehicleType,
+        params.vehicleType,
+        isOverflowSlot,
+      )
+    ) {
       throw new AppError(
         `Slot ${slot.slotNumber} is designated for ${slot.supportedVehicleType} vehicles and is not compatible with ${params.vehicleType}.`,
         400,
@@ -1827,8 +1840,7 @@ export class CustomerBookingService {
     const isNearPresentWindow = entryDate.getTime() <= Date.now() + 30 * 60 * 1000;
     if (
       isNearPresentWindow &&
-      (slot.slotStatus === 'Occupied' ||
-        (slot.slotStatus === 'Reserved' && !slot.currentBookingId))
+      (slot.slotStatus === 'Occupied' || (slot.slotStatus === 'Reserved' && !slot.currentBookingId))
     ) {
       throw new AppError(
         `Slot ${slot.slotNumber} is currently ${slot.slotStatus.toLowerCase()} and unavailable for immediate entry.`,
@@ -1864,10 +1876,7 @@ export class CustomerBookingService {
       throw new AppError('Please select a valid vehicle for this booking.', 400, 'INVALID_VEHICLE');
     }
 
-    const user = await (UserModel as mongoose.Model<User>)
-      .findById(input.userId)
-      .lean()
-      .exec();
+    const user = await (UserModel as mongoose.Model<User>).findById(input.userId).lean().exec();
 
     if (!user || user.accountStatus !== 'Active') {
       throw new AppError('Customer account is not active.', 403, 'ACCOUNT_NOT_ACTIVE');
@@ -2090,13 +2099,20 @@ export class CustomerBookingService {
       (ParkingLotModel as mongoose.Model<ParkingLot>).findById(booking.parkingLotId).lean().exec(),
       (ParkingFloorModel as mongoose.Model<ParkingFloor>).findById(booking.floorId).lean().exec(),
       (ParkingZoneModel as mongoose.Model<ParkingZone>).findById(booking.zoneId).lean().exec(),
-      (ParkingSlotModel as mongoose.Model<ParkingSlot>).findById(booking.currentSlotId).lean().exec(),
+      (ParkingSlotModel as mongoose.Model<ParkingSlot>)
+        .findById(booking.currentSlotId)
+        .lean()
+        .exec(),
       (VehicleModel as mongoose.Model<Vehicle>).findById(booking.vehicleId).lean().exec(),
       (UserModel as mongoose.Model<User>).findById(booking.customerId).lean().exec(),
     ]);
 
     if (!lot || !floor || !zone || !slot || !vehicle) {
-      throw new AppError('Associated facility or slot records are missing.', 404, 'RECORDS_MISSING');
+      throw new AppError(
+        'Associated facility or slot records are missing.',
+        404,
+        'RECORDS_MISSING',
+      );
     }
 
     const customerDetails = {
@@ -2272,7 +2288,8 @@ export class CustomerBookingService {
               const maxOverflowCap = freshLot.overflowCapacity ?? 0;
               if (maxOverflowCap <= 0) {
                 conflictDetected = true;
-                conflictReason = 'Overflow parking allocation is currently disabled for this facility.';
+                conflictReason =
+                  'Overflow parking allocation is currently disabled for this facility.';
               } else {
                 const overflowSlotsInLot = await (ParkingSlotModel as mongoose.Model<ParkingSlot>)
                   .find({ parkingLotId: freshLot._id, isOverflow: true })
@@ -2296,7 +2313,8 @@ export class CustomerBookingService {
 
                 if (overlappingOverflowCount >= maxOverflowCap) {
                   conflictDetected = true;
-                  conflictReason = 'Overflow capacity threshold was reached during transaction processing.';
+                  conflictReason =
+                    'Overflow capacity threshold was reached during transaction processing.';
                 }
               }
             }
@@ -2325,7 +2343,8 @@ export class CustomerBookingService {
             initiatedAt: now,
             completedAt: now,
             initiatedBy: null,
-            remarks: 'Automatic full refund due to concurrent slot conflict during payment confirmation.',
+            remarks:
+              'Automatic full refund due to concurrent slot conflict during payment confirmation.',
           });
           await payment.save({ session });
 
@@ -2672,7 +2691,10 @@ export class CustomerBookingService {
       (ParkingLotModel as mongoose.Model<ParkingLot>).findById(booking.parkingLotId).lean().exec(),
       (ParkingFloorModel as mongoose.Model<ParkingFloor>).findById(booking.floorId).lean().exec(),
       (ParkingZoneModel as mongoose.Model<ParkingZone>).findById(booking.zoneId).lean().exec(),
-      (ParkingSlotModel as mongoose.Model<ParkingSlot>).findById(booking.currentSlotId).lean().exec(),
+      (ParkingSlotModel as mongoose.Model<ParkingSlot>)
+        .findById(booking.currentSlotId)
+        .lean()
+        .exec(),
       (VehicleModel as mongoose.Model<Vehicle>).findById(booking.vehicleId).lean().exec(),
       (UserModel as mongoose.Model<User>).findById(booking.customerId).lean().exec(),
       (PaymentModel as mongoose.Model<Payment>)
@@ -2683,7 +2705,11 @@ export class CustomerBookingService {
     ]);
 
     if (!lot || !floor || !zone || !slot || !vehicle || !customer || !payment) {
-      throw new AppError('Required booking or payment records are missing.', 404, 'RECORDS_MISSING');
+      throw new AppError(
+        'Required booking or payment records are missing.',
+        404,
+        'RECORDS_MISSING',
+      );
     }
 
     const fullAddress = [lot.address, lot.city, lot.state, lot.postalCode]
@@ -2914,10 +2940,7 @@ export class CustomerBookingService {
    * Transitions an Active booking to Overstay when the vehicle remains past scheduledExitTime + gracePeriodMinutes,
    * calculates applicable overstay charges, keeps the physical slot Occupied, and reconciles counters.
    */
-  public async markBookingOverstay(params: {
-    bookingId: string;
-    detectedAt?: Date | undefined;
-  }) {
+  public async markBookingOverstay(params: { bookingId: string; detectedAt?: Date | undefined }) {
     if (!mongoose.Types.ObjectId.isValid(params.bookingId)) {
       throw new AppError('Invalid booking ID.', 400, 'INVALID_BOOKING_ID');
     }
@@ -2957,7 +2980,12 @@ export class CustomerBookingService {
         let overstayStart = new Date(booking.scheduledExitTime);
         if (Array.isArray(booking.extensions)) {
           for (const ext of booking.extensions) {
-            if (ext && ext.newScheduledExitTime && ext.status !== 'FAILED' && ext.status !== 'CANCELLED') {
+            if (
+              ext &&
+              ext.newScheduledExitTime &&
+              ext.status !== 'FAILED' &&
+              ext.status !== 'CANCELLED'
+            ) {
               const d = new Date(ext.newScheduledExitTime);
               if (!isNaN(d.getTime()) && d.getTime() > overstayStart.getTime()) {
                 overstayStart = d;
@@ -2981,7 +3009,8 @@ export class CustomerBookingService {
         booking.overstayDurationMinutes = overstayMinutes;
         booking.overstayCharge = overstayCharge;
         booking.additionalCharges = overstayCharge;
-        booking.totalAmount = booking.baseAmount + (booking.platformBookingFee || 0) + overstayCharge;
+        booking.totalAmount =
+          booking.baseAmount + (booking.platformBookingFee || 0) + overstayCharge;
         await booking.save({ session });
 
         slot.slotStatus = 'Occupied';
@@ -3184,12 +3213,7 @@ export class CustomerBookingService {
     bookingId: string;
     userId?: string | undefined;
     cancelledBy?:
-    | 'Customer'
-    | 'Security Staff'
-    | 'Parking Owner'
-    | 'Administrator'
-    | 'System'
-    | undefined;
+      'Customer' | 'Security Staff' | 'Parking Owner' | 'Administrator' | 'System' | undefined;
     reason?: string | undefined;
   }) {
     if (!mongoose.Types.ObjectId.isValid(params.bookingId)) {
@@ -3218,10 +3242,7 @@ export class CustomerBookingService {
           throw new AppError('Booking not found for this customer.', 404, 'BOOKING_NOT_FOUND');
         }
 
-        if (
-          booking.bookingStatus !== 'Confirmed' &&
-          booking.bookingStatus !== 'Pending Payment'
-        ) {
+        if (booking.bookingStatus !== 'Confirmed' && booking.bookingStatus !== 'Pending Payment') {
           throw new AppError(
             `Cannot cancel a booking with status '${booking.bookingStatus}'.`,
             409,
@@ -3348,10 +3369,16 @@ export class CustomerBookingService {
             ? (UserModel as mongoose.Model<User>).findById(updatedBooking.customerId).lean().exec()
             : null,
           updatedBooking.parkingLotId
-            ? (ParkingLotModel as mongoose.Model<ParkingLot>).findById(updatedBooking.parkingLotId).lean().exec()
+            ? (ParkingLotModel as mongoose.Model<ParkingLot>)
+                .findById(updatedBooking.parkingLotId)
+                .lean()
+                .exec()
             : null,
           updatedBooking.currentSlotId
-            ? (ParkingSlotModel as mongoose.Model<ParkingSlot>).findById(updatedBooking.currentSlotId).lean().exec()
+            ? (ParkingSlotModel as mongoose.Model<ParkingSlot>)
+                .findById(updatedBooking.currentSlotId)
+                .lean()
+                .exec()
             : null,
           (PaymentModel as mongoose.Model<Payment>)
             .findOne({
@@ -3368,20 +3395,26 @@ export class CustomerBookingService {
 
         // 1. Dispatch Cancellation Receipt Email
         if (customerDoc?.email) {
-          void emailService.sendBookingCancelledEmail({
-            to: customerDoc.email,
-            customerName: customerDoc.fullName || 'Valued Customer',
-            bookingReference: updatedBooking.bookingReference,
-            parkingName: lotDoc?.parkingName || 'ParkEase Parking Facility',
-            slotNumber: slotDoc?.slotNumber || 'Allocated Bay',
-            cancellationReason: updatedBooking.cancellationReason || params.reason || 'Booking cancelled.',
-            cancelledBy: updatedBooking.cancellationBy || params.cancelledBy || 'Customer',
-            refundAmount,
-            paymentMethod,
-            refundStatus,
-          }).catch((emailErr) => {
-            console.warn('[CustomerBookingService] Cancellation receipt email warning:', emailErr);
-          });
+          void emailService
+            .sendBookingCancelledEmail({
+              to: customerDoc.email,
+              customerName: customerDoc.fullName || 'Valued Customer',
+              bookingReference: updatedBooking.bookingReference,
+              parkingName: lotDoc?.parkingName || 'ParkEase Parking Facility',
+              slotNumber: slotDoc?.slotNumber || 'Allocated Bay',
+              cancellationReason:
+                updatedBooking.cancellationReason || params.reason || 'Booking cancelled.',
+              cancelledBy: updatedBooking.cancellationBy || params.cancelledBy || 'Customer',
+              refundAmount,
+              paymentMethod,
+              refundStatus,
+            })
+            .catch((emailErr) => {
+              console.warn(
+                '[CustomerBookingService] Cancellation receipt email warning:',
+                emailErr,
+              );
+            });
         }
 
         // 2. In-app Notification for Customer
@@ -3412,7 +3445,10 @@ export class CustomerBookingService {
           timestamp: new Date().toISOString(),
         });
       } catch (postCancelErr) {
-        console.warn('[CustomerBookingService] Post-cancellation notification warning:', postCancelErr);
+        console.warn(
+          '[CustomerBookingService] Post-cancellation notification warning:',
+          postCancelErr,
+        );
       }
     }
 
@@ -3606,7 +3642,9 @@ export class CustomerBookingService {
     try {
       const overdueActiveBookings = await (BookingModel as mongoose.Model<Booking>)
         .find(overdueActiveFilter)
-        .select('_id bookingStatus scheduledExitTime extensions overstayDurationMinutes overstayCharge overstayRateAtBooking parkingRateAtBooking baseAmount platformBookingFee overstayStartedAt')
+        .select(
+          '_id bookingStatus scheduledExitTime extensions overstayDurationMinutes overstayCharge overstayRateAtBooking parkingRateAtBooking baseAmount platformBookingFee overstayStartedAt',
+        )
         .sort({ scheduledExitTime: -1 })
         .limit(100)
         .lean()
@@ -3620,7 +3658,12 @@ export class CustomerBookingService {
           let effectiveExitTime = new Date(b.scheduledExitTime);
           if (Array.isArray(b.extensions)) {
             for (const ext of b.extensions) {
-              if (ext && ext.newScheduledExitTime && ext.status !== 'FAILED' && ext.status !== 'CANCELLED') {
+              if (
+                ext &&
+                ext.newScheduledExitTime &&
+                ext.status !== 'FAILED' &&
+                ext.status !== 'CANCELLED'
+              ) {
                 const d = new Date(ext.newScheduledExitTime);
                 if (!isNaN(d.getTime()) && d.getTime() > effectiveExitTime.getTime()) {
                   effectiveExitTime = d;
@@ -3664,7 +3707,8 @@ export class CustomerBookingService {
                     overstayDurationMinutes: expectedMins,
                     overstayCharge: expectedCharge,
                     additionalCharges: expectedCharge,
-                    totalAmount: (b.baseAmount || 0) + ((b as any).platformBookingFee || 0) + expectedCharge,
+                    totalAmount:
+                      (b.baseAmount || 0) + ((b as any).platformBookingFee || 0) + expectedCharge,
                   },
                 },
               },
@@ -3676,7 +3720,9 @@ export class CustomerBookingService {
       }
 
       if (bulkRefreshOps.length > 0) {
-        await (BookingModel as mongoose.Model<Booking>).bulkWrite(bulkRefreshOps, { ordered: false });
+        await (BookingModel as mongoose.Model<Booking>).bulkWrite(bulkRefreshOps, {
+          ordered: false,
+        });
       }
     } catch {
       // Non-blocking background reconciliation
@@ -3785,7 +3831,12 @@ export class CustomerBookingService {
       let exitTimeMs = new Date(booking.scheduledExitTime).getTime();
       if (Array.isArray(booking.extensions)) {
         for (const ext of booking.extensions) {
-          if (ext && ext.newScheduledExitTime && ext.status !== 'FAILED' && ext.status !== 'CANCELLED') {
+          if (
+            ext &&
+            ext.newScheduledExitTime &&
+            ext.status !== 'FAILED' &&
+            ext.status !== 'CANCELLED'
+          ) {
             const d = new Date(ext.newScheduledExitTime).getTime();
             if (!Number.isNaN(d) && d > exitTimeMs) {
               exitTimeMs = d;
@@ -3813,7 +3864,9 @@ export class CustomerBookingService {
         remainingMinutes = Math.max(0, Math.ceil((entryTimeMs - nowMs) / (60 * 1000)));
       }
 
-      const status = (isLiveOverstay ? 'Overstay' : booking.bookingStatus) as CanonicalBookingStatus;
+      const status = (
+        isLiveOverstay ? 'Overstay' : booking.bookingStatus
+      ) as CanonicalBookingStatus;
       const canViewQr =
         (status === 'Confirmed' || status === 'Active' || status === 'Overstay') &&
         Boolean(booking.qrCode);
@@ -3834,7 +3887,9 @@ export class CustomerBookingService {
       const refundAmt = booking.refundAmount || primaryPayment?.refundAmount || 0;
       const paidAmt = primaryPayment?.amount || booking.totalAmount || 0;
       const refundPct =
-        refundAmt > 0 && paidAmt > 0 ? Math.min(100, Math.round((refundAmt / paidAmt) * 100)) : null;
+        refundAmt > 0 && paidAmt > 0
+          ? Math.min(100, Math.round((refundAmt / paidAmt) * 100))
+          : null;
 
       const liveOverstayMinutes = isLiveOverstay
         ? Math.max(1, Math.ceil((nowMs - exitTimeMs) / (60 * 1000)))
@@ -3851,6 +3906,12 @@ export class CustomerBookingService {
       if (booking.overstayDetected || status === 'Overstay' || overstayChargeVal > 0) {
         additionalChargePaymentStatus = overstayPayment ? 'PAID' : 'UNPAID';
       }
+
+      const paidAmount = bookingPayments
+        .filter((p) => p.paymentStatus === 'SUCCESSFUL')
+        .reduce((sum, p) => sum + (p.amount || 0), 0);
+      const unpaidAmount =
+        additionalChargePaymentStatus === 'UNPAID' ? Math.max(0, overstayChargeVal) : 0;
 
       const fullAddress = lot
         ? [lot.address, lot.city, lot.state, lot.postalCode].filter(Boolean).join(', ')
@@ -3884,10 +3945,10 @@ export class CustomerBookingService {
         originalSlot:
           isReassigned && originalSlotDoc
             ? {
-              _id: originalSlotDoc._id.toString(),
-              slotNumber: originalSlotDoc.slotNumber,
-              slotLabel: originalSlotDoc.slotLabel || originalSlotDoc.slotNumber,
-            }
+                _id: originalSlotDoc._id.toString(),
+                slotNumber: originalSlotDoc.slotNumber,
+                slotLabel: originalSlotDoc.slotLabel || originalSlotDoc.slotNumber,
+              }
             : null,
         vehicle: {
           _id: booking.vehicleId.toString(),
@@ -3918,37 +3979,37 @@ export class CustomerBookingService {
         platformBookingFee: (booking as any).platformBookingFee ?? 0,
         additionalCharges: booking.additionalCharges,
         totalAmount: booking.totalAmount,
+        paidAmount,
+        unpaidAmount,
         canViewQr,
-        qrCode: canViewQr ? booking.qrCode ?? null : null,
+        qrCode: canViewQr ? (booking.qrCode ?? null) : null,
         canDownloadReceipt,
         payment: primaryPayment
           ? {
-            paymentReference: primaryPayment.paymentReference,
-            paymentMethod: primaryPayment.paymentMethod,
-            paymentStatus: primaryPayment.paymentStatus as
-              | 'PENDING'
-              | 'SUCCESSFUL'
-              | 'FAILED'
-              | 'REFUNDED'
-              | 'CASH_REVERSAL_PENDING',
-            paymentDate: primaryPayment.paymentDate
-              ? new Date(primaryPayment.paymentDate).toISOString()
-              : null,
-            razorpayOrderId: primaryPayment.gatewayOrderId ?? null,
-            razorpayPaymentId: primaryPayment.gatewayPaymentId ?? null,
-            transactionId: primaryPayment.transactionId ?? null,
-            amount: primaryPayment.amount,
-            refundAmount: refundAmt,
-            refundStatus: latestRefund?.refundStatus ?? null,
-            refundReason: latestRefund?.refundReason ?? booking.cancellationReason ?? null,
-            refundPercentage: refundPct,
-            refundCompletedAt: latestRefund?.completedAt
-              ? new Date(latestRefund.completedAt).toISOString()
-              : null,
-          }
+              paymentReference: primaryPayment.paymentReference,
+              paymentMethod: primaryPayment.paymentMethod,
+              paymentStatus: primaryPayment.paymentStatus as
+                'PENDING' | 'SUCCESSFUL' | 'FAILED' | 'REFUNDED' | 'CASH_REVERSAL_PENDING',
+              paymentDate: primaryPayment.paymentDate
+                ? new Date(primaryPayment.paymentDate).toISOString()
+                : null,
+              razorpayOrderId: primaryPayment.gatewayOrderId ?? null,
+              razorpayPaymentId: primaryPayment.gatewayPaymentId ?? null,
+              transactionId: primaryPayment.transactionId ?? null,
+              amount: primaryPayment.amount,
+              refundAmount: refundAmt,
+              refundStatus: latestRefund?.refundStatus ?? null,
+              refundReason: latestRefund?.refundReason ?? booking.cancellationReason ?? null,
+              refundPercentage: refundPct,
+              refundCompletedAt: latestRefund?.completedAt
+                ? new Date(latestRefund.completedAt).toISOString()
+                : null,
+            }
           : null,
         overstay: {
-          overstayDetected: Boolean(booking.overstayDetected || status === 'Overstay' || isLiveOverstay),
+          overstayDetected: Boolean(
+            booking.overstayDetected || status === 'Overstay' || isLiveOverstay,
+          ),
           overstayStartedAt: booking.overstayStartedAt
             ? new Date(booking.overstayStartedAt).toISOString()
             : isLiveOverstay
@@ -3957,14 +4018,24 @@ export class CustomerBookingService {
           overstayDurationMinutes: liveOverstayMinutes,
           overstayCharge: overstayChargeVal,
           additionalChargePaymentStatus,
+          overstayPayment: overstayPayment
+            ? {
+                paymentReference: overstayPayment.paymentReference,
+                paymentMethod: overstayPayment.paymentMethod,
+                paymentStatus: 'SUCCESSFUL',
+                paymentDate: overstayPayment.paymentDate
+                  ? new Date(overstayPayment.paymentDate).toISOString()
+                  : null,
+                razorpayOrderId: overstayPayment.gatewayOrderId ?? null,
+                razorpayPaymentId: overstayPayment.gatewayPaymentId ?? null,
+                transactionId: overstayPayment.transactionId ?? null,
+                amount: overstayPayment.amount,
+              }
+            : null,
         },
         reassignment: {
           slotReassignmentStatus: (booking.slotReassignmentStatus ?? 'NOT_REQUIRED') as
-            | 'NOT_REQUIRED'
-            | 'PENDING'
-            | 'REASSIGNED'
-            | 'FAILED'
-            | 'CANCELLED_REFUNDED',
+            'NOT_REQUIRED' | 'PENDING' | 'REASSIGNED' | 'FAILED' | 'CANCELLED_REFUNDED',
           slotReassignmentReason: booking.slotReassignmentReason ?? null,
           slotReassignedAt: booking.slotReassignedAt
             ? new Date(booking.slotReassignedAt).toISOString()
@@ -3975,15 +4046,14 @@ export class CustomerBookingService {
         cancellation:
           status === 'Cancelled' || status === 'No Show' || booking.cancellationReason
             ? {
-              cancellationReason: booking.cancellationReason ?? null,
-              cancellationBy: booking.cancellationBy ?? null,
-              cancelledAt: booking.updatedAt ? new Date(booking.updatedAt).toISOString() : null,
-              refundAmount: refundAmt,
-              refundPercentage: refundPct,
-              refundStatus:
-                latestRefund?.refundStatus ??
-                (refundAmt > 0 ? 'Refund Completed' : null),
-            }
+                cancellationReason: booking.cancellationReason ?? null,
+                cancellationBy: booking.cancellationBy ?? null,
+                cancelledAt: booking.updatedAt ? new Date(booking.updatedAt).toISOString() : null,
+                refundAmount: refundAmt,
+                refundPercentage: refundPct,
+                refundStatus:
+                  latestRefund?.refundStatus ?? (refundAmt > 0 ? 'Refund Completed' : null),
+              }
             : null,
         noShowDetected: Boolean(booking.noShowDetected || status === 'No Show'),
         createdAt: booking.createdAt
@@ -4068,17 +4138,17 @@ export class CustomerBookingService {
     const customerLots =
       distinctLotIdsSet.size > 0
         ? await (ParkingLotModel as mongoose.Model<ParkingLot>)
-          .find(
-            {
-              _id: {
-                $in: Array.from(distinctLotIdsSet).map((id) => new mongoose.Types.ObjectId(id)),
+            .find(
+              {
+                _id: {
+                  $in: Array.from(distinctLotIdsSet).map((id) => new mongoose.Types.ObjectId(id)),
+                },
               },
-            },
-            '_id parkingName',
-          )
-          .sort({ parkingName: 1 })
-          .lean()
-          .exec()
+              '_id parkingName',
+            )
+            .sort({ parkingName: 1 })
+            .lean()
+            .exec()
         : [];
 
     const facilities = customerLots.map((l) => ({
@@ -4258,14 +4328,17 @@ export class CustomerBookingService {
       eventTitle: t.eventTitle,
       eventDescription: t.eventDescription ?? null,
       eventSource: t.eventSource,
-      eventTime: t.eventTime
-        ? new Date(t.eventTime).toISOString()
-        : new Date().toISOString(),
+      eventTime: t.eventTime ? new Date(t.eventTime).toISOString() : new Date().toISOString(),
     }));
 
     let receiptData: VerifyBookingPaymentResponse | null = null;
     if (enriched.canDownloadReceipt && enriched.payment) {
+      const initialPaidTotal =
+        enriched.payment.amount > 0
+          ? enriched.payment.amount
+          : enriched.baseAmount + (enriched.platformBookingFee ?? 0);
       receiptData = {
+        receiptType: 'BOOKING',
         bookingStatus:
           enriched.bookingStatus === 'Cancelled' || enriched.bookingStatus === 'No Show'
             ? 'Cancelled'
@@ -4281,7 +4354,7 @@ export class CustomerBookingService {
               ? 'SUCCESSFUL'
               : 'FAILED',
         transactionId: enriched.payment.transactionId,
-        message: `Official receipt for booking ${enriched.bookingReference}`,
+        message: `Official initial booking receipt for ${enriched.bookingReference}`,
         customerDetails,
         paymentDetails: {
           paymentReference: enriched.payment.paymentReference,
@@ -4320,8 +4393,67 @@ export class CustomerBookingService {
           platformBookingFee: (enriched as any).platformBookingFee ?? 0,
           taxes: 0,
           discountAmount: 0,
-          additionalCharges: enriched.additionalCharges,
-          totalAmount: enriched.totalAmount,
+          additionalCharges: 0,
+          totalAmount: initialPaidTotal,
+        },
+      };
+    }
+
+    let overstayReceiptData: VerifyBookingPaymentResponse | null = null;
+    if (
+      enriched.overstay.additionalChargePaymentStatus === 'PAID' &&
+      enriched.overstay.overstayPayment
+    ) {
+      const ovPay = enriched.overstay.overstayPayment;
+      overstayReceiptData = {
+        receiptType: 'OVERSTAY',
+        bookingStatus: 'Confirmed',
+        bookingReference: enriched.bookingReference,
+        bookingId: enriched.bookingId,
+        qrCode: enriched.qrCode,
+        paymentReference: ovPay.paymentReference,
+        paymentStatus: ovPay.paymentStatus,
+        transactionId: ovPay.transactionId,
+        message: `Official overstay settlement receipt for ${enriched.bookingReference}`,
+        customerDetails,
+        paymentDetails: {
+          paymentReference: ovPay.paymentReference,
+          paymentMethod: ovPay.paymentMethod,
+          paymentStatus: ovPay.paymentStatus,
+          paymentDate: ovPay.paymentDate ?? enriched.updatedAt,
+          razorpayOrderId: ovPay.razorpayOrderId ?? 'N/A',
+          razorpayPaymentId: ovPay.razorpayPaymentId ?? 'N/A',
+          paymentVerificationReference: ovPay.transactionId ?? ovPay.paymentReference,
+        },
+        bookingDetails: {
+          facilityName: enriched.parkingName,
+          address: enriched.parkingAddress,
+          floorName: enriched.floor.floorName,
+          zoneName: enriched.zone.zoneName,
+          zoneCode: enriched.zone.zoneCode,
+          slotNumber: enriched.currentSlot.slotNumber,
+          slotLabel: enriched.currentSlot.slotLabel,
+          vehicleNumber: enriched.vehicle.vehicleNumber,
+          vehicleType: enriched.vehicle.vehicleType,
+          vehicleBrand: enriched.vehicle.vehicleBrand,
+          vehicleModel: enriched.vehicle.vehicleModel,
+          bookingType: enriched.bookingType,
+          scheduledEntryTime: enriched.scheduledEntryTime,
+          scheduledExitTime: enriched.scheduledExitTime,
+          gracePeriodMinutes: enriched.gracePeriodMinutes,
+          bookingDurationMinutes: enriched.bookingDurationMinutes,
+          parkingRateAtBooking: enriched.overstayRateAtBooking || enriched.parkingRateAtBooking,
+          baseAmount: 0,
+          platformBookingFee: 0,
+          taxes: 0,
+          discountAmount: 0,
+          additionalCharges: ovPay.amount,
+          totalAmount: ovPay.amount,
+        },
+        overstayDetails: {
+          overstayDurationMinutes: enriched.overstay.overstayDurationMinutes,
+          overstayRateAtBooking: enriched.overstayRateAtBooking || enriched.parkingRateAtBooking,
+          overstayCharge: ovPay.amount,
         },
       };
     }
@@ -4331,6 +4463,7 @@ export class CustomerBookingService {
       customerDetails,
       timeline,
       receiptData,
+      overstayReceiptData,
     };
   }
 
@@ -4410,7 +4543,36 @@ export class CustomerBookingService {
       Booking & { _id: mongoose.Types.ObjectId; createdAt?: Date; updatedAt?: Date }
     >;
 
-    // 1. Compute real summary metrics
+    const bookingIds = typedBookings.map((b) => b._id);
+    const settledPayments =
+      bookingIds.length > 0
+        ? await (PaymentModel as mongoose.Model<Payment>)
+            .find({
+              bookingId: { $in: bookingIds },
+              paymentStatus: { $in: ['SUCCESSFUL', 'REFUNDED'] },
+            })
+            .select('bookingId paymentTypeCode paymentStatus amount')
+            .lean()
+            .exec()
+        : [];
+
+    const paidByBookingMap = new Map<string, number>();
+    let digitalReceiptsCount = 0;
+    for (const p of settledPayments) {
+      if (
+        p.paymentTypeCode === 'BOOKING' ||
+        p.paymentTypeCode === 'OVERSTAY' ||
+        p.paymentTypeCode === 'EXTENSION'
+      ) {
+        digitalReceiptsCount += 1;
+      }
+      if (p.paymentStatus === 'SUCCESSFUL' && p.bookingId) {
+        const bKey = p.bookingId.toString();
+        paidByBookingMap.set(bKey, (paidByBookingMap.get(bKey) ?? 0) + (p.amount || 0));
+      }
+    }
+
+    // 1. Compute real summary metrics (strictly from paid transactions, excluding unpaid overstay dues)
     let activeBookingsCount = 0;
     let upcomingBookingsCount = 0;
     let completedBookingsCount = 0;
@@ -4420,38 +4582,26 @@ export class CustomerBookingService {
     let totalSpentAmount = 0;
 
     for (const b of typedBookings) {
+      const actualPaidForBooking = paidByBookingMap.get(b._id.toString()) ?? 0;
       if (b.bookingStatus === 'Active') {
         activeBookingsCount += 1;
-        totalSpentAmount += b.totalAmount || 0;
+        totalSpentAmount += actualPaidForBooking;
       } else if (b.bookingStatus === 'Overstay') {
         activeBookingsCount += 1;
         overstayBookingsCount += 1;
-        totalSpentAmount += b.totalAmount || 0;
+        totalSpentAmount += actualPaidForBooking;
       } else if (b.bookingStatus === 'Confirmed') {
         upcomingBookingsCount += 1;
-        totalSpentAmount += b.totalAmount || 0;
+        totalSpentAmount += actualPaidForBooking;
       } else if (b.bookingStatus === 'Completed') {
         completedBookingsCount += 1;
-        totalSpentAmount += b.totalAmount || 0;
+        totalSpentAmount += actualPaidForBooking;
       } else if (b.bookingStatus === 'Cancelled') {
         cancelledBookingsCount += 1;
       } else if (b.bookingStatus === 'No Show') {
         noShowBookingsCount += 1;
       }
     }
-
-    const bookingIds = typedBookings.map((b) => b._id);
-
-    const digitalReceiptsCount =
-      bookingIds.length > 0
-        ? await (PaymentModel as mongoose.Model<Payment>)
-          .countDocuments({
-            bookingId: { $in: bookingIds },
-            paymentTypeCode: 'BOOKING',
-            paymentStatus: { $in: ['SUCCESSFUL', 'REFUNDED'] },
-          })
-          .exec()
-        : 0;
 
     // 2. Identify Active Booking (Active or Overstay) & Next Upcoming Confirmed Booking
     const activeCandidates = typedBookings
@@ -4496,7 +4646,8 @@ export class CustomerBookingService {
 
     const enrichedFeatured = await this.enrichBookingsForCustomer(toEnrich);
     const activeBooking = activeCandidates[0]
-      ? (enrichedFeatured.find((eb) => eb.bookingId === activeCandidates[0]!._id.toString()) ?? null)
+      ? (enrichedFeatured.find((eb) => eb.bookingId === activeCandidates[0]!._id.toString()) ??
+        null)
       : null;
     const upcomingBooking = upcomingCandidate
       ? (enrichedFeatured.find((eb) => eb.bookingId === upcomingCandidate._id.toString()) ?? null)
@@ -4544,9 +4695,7 @@ export class CustomerBookingService {
           eventTitle: t.eventTitle,
           eventDescription: t.eventDescription ?? null,
           eventSource: t.eventSource,
-          eventTime: t.eventTime
-            ? new Date(t.eventTime).toISOString()
-            : new Date().toISOString(),
+          eventTime: t.eventTime ? new Date(t.eventTime).toISOString() : new Date().toISOString(),
         };
       });
     }
@@ -4606,16 +4755,17 @@ export class CustomerBookingService {
 
       const pt = chartMap.get(key)!;
       pt.totalBookings += 1;
+      const actualPaidForBooking = paidByBookingMap.get(b._id.toString()) ?? 0;
       if (b.bookingStatus === 'Completed') {
         pt.completedBookings += 1;
-        pt.amountSpent += b.totalAmount || 0;
+        pt.amountSpent += actualPaidForBooking;
       } else if (
         b.bookingStatus === 'Confirmed' ||
         b.bookingStatus === 'Active' ||
         b.bookingStatus === 'Overstay'
       ) {
         pt.activeOrUpcomingBookings += 1;
-        pt.amountSpent += b.totalAmount || 0;
+        pt.amountSpent += actualPaidForBooking;
       } else if (b.bookingStatus === 'Cancelled' || b.bookingStatus === 'No Show') {
         pt.cancelledOrNoShowBookings += 1;
       }
@@ -4636,9 +4786,7 @@ export class CustomerBookingService {
       priority: n.priority,
       isRead: Boolean(n.isRead),
       actionUrl: n.actionUrl ?? null,
-      createdAt: n.createdAt
-        ? new Date(n.createdAt).toISOString()
-        : new Date().toISOString(),
+      createdAt: n.createdAt ? new Date(n.createdAt).toISOString() : new Date().toISOString(),
     }));
 
     return {

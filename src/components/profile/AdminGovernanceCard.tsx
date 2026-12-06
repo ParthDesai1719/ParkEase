@@ -15,7 +15,9 @@ export const AdminGovernanceCard: React.FC<AdminGovernanceCardProps> = ({ user }
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
             <ShieldCheck className="h-4 w-4 text-primary" />
-            <CardTitle className="text-base font-bold">Administrator Credentials & Governance</CardTitle>
+            <CardTitle className="text-base font-bold">
+              Administrator Credentials & Governance
+            </CardTitle>
           </div>
           <Badge
             variant="outline"
@@ -62,7 +64,9 @@ export const AdminGovernanceCard: React.FC<AdminGovernanceCardProps> = ({ user }
         <div className="rounded-xl border border-primary/20 bg-primary/5 p-3 text-[11px] text-muted-foreground flex items-start gap-2">
           <ShieldAlert className="h-4 w-4 text-primary shrink-0 mt-0.5" />
           <span>
-            Per Section 21243 of the ParkEase authoritative specification, administrator roles and permissions cannot be altered through normal profile settings. Platform governance rules are maintained in dedicated administration modules.
+            Per Section 21243 of the ParkEase authoritative specification, administrator roles and
+            permissions cannot be altered through normal profile settings. Platform governance rules
+            are maintained in dedicated administration modules.
           </span>
         </div>
       </CardContent>

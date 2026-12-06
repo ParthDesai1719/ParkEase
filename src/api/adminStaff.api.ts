@@ -193,7 +193,9 @@ export const adminStaffApi = {
    * Fetch paginated Security Staff list with search and filters
    */
   async getStaffList(params?: AdminStaffQueryParams): Promise<AdminStaffResponseData> {
-    const res = await apiClient.get<ApiResponse<AdminStaffResponseData>>('/admin/staff', { params });
+    const res = await apiClient.get<ApiResponse<AdminStaffResponseData>>('/admin/staff', {
+      params,
+    });
     return res.data.data;
   },
 
@@ -244,7 +246,10 @@ export const adminStaffApi = {
    */
   async suspendStaff(id: string, reason: string): Promise<{ success: boolean; message: string }> {
     const res = await apiClient.post<ApiResponse<null>>(`/admin/staff/${id}/suspend`, { reason });
-    return { success: res.data.success, message: res.data.message || 'Staff suspended successfully' };
+    return {
+      success: res.data.success,
+      message: res.data.message || 'Staff suspended successfully',
+    };
   },
 
   /**
@@ -252,14 +257,20 @@ export const adminStaffApi = {
    */
   async activateStaff(id: string): Promise<{ success: boolean; message: string }> {
     const res = await apiClient.post<ApiResponse<null>>(`/admin/staff/${id}/activate`);
-    return { success: res.data.success, message: res.data.message || 'Staff reactivated successfully' };
+    return {
+      success: res.data.success,
+      message: res.data.message || 'Staff reactivated successfully',
+    };
   },
 
   /**
    * Transfer Security Staff assignment to a new facility
    */
   async transferStaff(id: string, payload: TransferStaffPayload): Promise<AdminStaffDetailData> {
-    const res = await apiClient.post<ApiResponse<AdminStaffDetailData>>(`/admin/staff/${id}/transfer`, payload);
+    const res = await apiClient.post<ApiResponse<AdminStaffDetailData>>(
+      `/admin/staff/${id}/transfer`,
+      payload,
+    );
     return res.data.data;
   },
 

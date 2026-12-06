@@ -125,23 +125,26 @@ export const OwnerLayoutReviewPage: React.FC = () => {
   }, [loadFacilityData]);
 
   // Load Floor Layout whenever activeFloorId changes
-  const loadActiveFloorLayout = useCallback(async (isSilent = false) => {
-    if (!parkingLotId || !activeFloorId) return;
-    try {
-      if (!isSilent) setIsLoadingLayout(true);
-      const res = await getOwnerFloorLayout(parkingLotId, activeFloorId);
-      if (res.success && res.data) {
-        setFloorLayout(res.data);
-      } else if (!isSilent) {
-        setFloorLayout(null);
+  const loadActiveFloorLayout = useCallback(
+    async (isSilent = false) => {
+      if (!parkingLotId || !activeFloorId) return;
+      try {
+        if (!isSilent) setIsLoadingLayout(true);
+        const res = await getOwnerFloorLayout(parkingLotId, activeFloorId);
+        if (res.success && res.data) {
+          setFloorLayout(res.data);
+        } else if (!isSilent) {
+          setFloorLayout(null);
+        }
+      } catch (err: unknown) {
+        console.warn('Could not load published floor layout:', err);
+        if (!isSilent) setFloorLayout(null);
+      } finally {
+        if (!isSilent) setIsLoadingLayout(false);
       }
-    } catch (err: unknown) {
-      console.warn('Could not load published floor layout:', err);
-      if (!isSilent) setFloorLayout(null);
-    } finally {
-      if (!isSilent) setIsLoadingLayout(false);
-    }
-  }, [parkingLotId, activeFloorId]);
+    },
+    [parkingLotId, activeFloorId],
+  );
 
   useEffect(() => {
     if (activeFloorId) {
@@ -182,7 +185,8 @@ export const OwnerLayoutReviewPage: React.FC = () => {
 
   // Selected Slot in Hierarchy
   const selectedSlot = useMemo(() => {
-    if (!selectedElement || selectedElement.elementType !== 'ParkingSlot' || !hierarchy) return null;
+    if (!selectedElement || selectedElement.elementType !== 'ParkingSlot' || !hierarchy)
+      return null;
     for (const fl of hierarchy.floors) {
       for (const zn of fl.zones) {
         for (const sl of zn.slots) {
@@ -227,7 +231,9 @@ export const OwnerLayoutReviewPage: React.FC = () => {
   const handleToggleOverflow = async () => {
     const slotId = selectedSlot?._id || selectedElement?.slotId;
     if (!slotId) return;
-    const currentIsOverflow = Boolean(selectedSlot?.isOverflow || (selectedElement as any)?.isOverflow);
+    const currentIsOverflow = Boolean(
+      selectedSlot?.isOverflow || (selectedElement as any)?.isOverflow,
+    );
     const targetIsOverflow = !currentIsOverflow;
 
     try {
@@ -274,8 +280,10 @@ export const OwnerLayoutReviewPage: React.FC = () => {
   };
 
   // Zoom / Pan handlers
-  const handleZoomIn = () => setZoom((prev) => Math.min(3.0, Math.round((prev + 0.15) * 100) / 100));
-  const handleZoomOut = () => setZoom((prev) => Math.max(0.3, Math.round((prev - 0.15) * 100) / 100));
+  const handleZoomIn = () =>
+    setZoom((prev) => Math.min(3.0, Math.round((prev + 0.15) * 100) / 100));
+  const handleZoomOut = () =>
+    setZoom((prev) => Math.max(0.3, Math.round((prev - 0.15) * 100) / 100));
   const handleResetZoom = () => {
     setZoom(1.0);
     setPanX(60);
@@ -287,7 +295,11 @@ export const OwnerLayoutReviewPage: React.FC = () => {
     const { clientWidth, clientHeight } = containerRef.current;
     const availableW = clientWidth - 40;
     const availableH = clientHeight - 40;
-    const fitZoom = Math.min(availableW / canvasConfig.width, availableH / canvasConfig.height, 1.2);
+    const fitZoom = Math.min(
+      availableW / canvasConfig.width,
+      availableH / canvasConfig.height,
+      1.2,
+    );
     const rounded = Math.max(0.2, Math.round(fitZoom * 100) / 100);
     setZoom(rounded);
     const centerPanX = Math.round((availableW - canvasConfig.width * rounded) / 2) + 20;
@@ -350,7 +362,9 @@ export const OwnerLayoutReviewPage: React.FC = () => {
       if (res.success && res.data) {
         setParkingLot(res.data);
         setIsActivateDialogOpen(false);
-        toast.success('🎉 Facility successfully activated! It is now LIVE for operations and bookings.');
+        toast.success(
+          '🎉 Facility successfully activated! It is now LIVE for operations and bookings.',
+        );
       }
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Failed to activate facility';
@@ -360,8 +374,9 @@ export const OwnerLayoutReviewPage: React.FC = () => {
     }
   };
 
-  const reviewStatus = parkingLot?.layoutReviewStatus || 'Pending Owner Review';
+  const reviewStatus = parkingLot?.layoutReviewStatus || 'Draft';
   const isLotActive = parkingLot?.parkingStatus === 'Active';
+  const isDraft = reviewStatus === 'Draft';
   const isConfirmed = reviewStatus === 'Owner Confirmed';
   const isChangesRequested = reviewStatus === 'Owner Changes Requested';
 
@@ -382,7 +397,8 @@ export const OwnerLayoutReviewPage: React.FC = () => {
         <AlertTriangle className="mx-auto h-12 w-12 text-destructive" />
         <h2 className="text-xl font-bold text-foreground">Facility Not Found</h2>
         <p className="text-sm text-muted-foreground">
-          The requested parking facility could not be found or you do not have permission to view it.
+          The requested parking facility could not be found or you do not have permission to view
+          it.
         </p>
         <Button asChild variant="outline">
           <Link to="/owner/dashboard">
@@ -395,9 +411,9 @@ export const OwnerLayoutReviewPage: React.FC = () => {
   }
 
   return (
-    <div className="flex flex-col h-[calc(100vh-4rem)] overflow-hidden bg-background">
+    <div className="flex flex-col h-[calc(100vh-4rem)] overflow-hidden bg-transparent">
       {/* 1. TOP HEADER ACTION BAR */}
-      <div className="flex flex-wrap items-center justify-between border-b border-border/80 bg-card px-4 py-2.5 gap-3 shrink-0">
+      <div className="liquid-glass-surface mx-3 mt-3 rounded-2xl flex flex-wrap items-center justify-between px-4 py-2.5 gap-3 shrink-0">
         <div className="flex items-center gap-3 min-w-0">
           <Button
             variant="ghost"
@@ -411,7 +427,9 @@ export const OwnerLayoutReviewPage: React.FC = () => {
 
           <div className="flex flex-col min-w-0">
             <div className="flex items-center gap-2">
-              <h1 className="text-sm font-bold text-foreground truncate">{parkingLot.parkingName}</h1>
+              <h1 className="text-sm font-bold text-foreground truncate">
+                {parkingLot.parkingName}
+              </h1>
               {/* Status Badge */}
               {isLotActive ? (
                 <Badge className="bg-emerald-600/15 text-emerald-600 dark:text-emerald-400 border-emerald-600/30 text-[10px] gap-1 py-0.5">
@@ -427,6 +445,11 @@ export const OwnerLayoutReviewPage: React.FC = () => {
                 <Badge className="bg-amber-600/15 text-amber-600 dark:text-amber-400 border-amber-600/30 text-[10px] gap-1 py-0.5">
                   <AlertTriangle className="h-3 w-3" />
                   Changes Requested
+                </Badge>
+              ) : isDraft ? (
+                <Badge className="bg-slate-500/15 text-slate-600 dark:text-slate-300 border-slate-400/35 text-[10px] gap-1 py-0.5">
+                  <AlertTriangle className="h-3 w-3" />
+                  Awaiting Admin 2D Layout
                 </Badge>
               ) : (
                 <Badge className="bg-sky-600/15 text-sky-600 dark:text-sky-400 border-sky-600/30 text-[10px] gap-1 py-0.5">
@@ -447,21 +470,23 @@ export const OwnerLayoutReviewPage: React.FC = () => {
 
         {/* Action Buttons */}
         <div className="flex items-center gap-2 shrink-0">
-          <Button
-            variant="outline"
-            size="sm"
-            className="h-8 text-xs gap-1.5 border-border/80"
-            onClick={() => {
-              setChangeFloorId(activeFloorId || 'ALL');
-              setIsChangesDialogOpen(true);
-            }}
-            disabled={isLotActive}
-          >
-            <MessageSquare className="h-3.5 w-3.5 text-amber-500" />
-            Request Changes
-          </Button>
+          {!isDraft && (
+            <Button
+              variant="outline"
+              size="sm"
+              className="h-8 text-xs gap-1.5 border-border/80"
+              onClick={() => {
+                setChangeFloorId(activeFloorId || 'ALL');
+                setIsChangesDialogOpen(true);
+              }}
+              disabled={isLotActive}
+            >
+              <MessageSquare className="h-3.5 w-3.5 text-amber-500" />
+              Request Changes
+            </Button>
+          )}
 
-          {!isConfirmed && !isLotActive && (
+          {!isDraft && !isConfirmed && !isLotActive && (
             <Button
               size="sm"
               className="h-8 text-xs gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm"
@@ -500,44 +525,86 @@ export const OwnerLayoutReviewPage: React.FC = () => {
 
       {/* 2. REVISION / STATUS BANNER */}
       {isChangesRequested && parkingLot.layoutReviewNotes && (
-        <div className="bg-amber-500/10 border-b border-amber-500/30 px-4 py-2 flex items-center justify-between text-xs text-amber-800 dark:text-amber-300">
-          <div className="flex items-center gap-2">
-            <AlertTriangle className="h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
-            <span>
-              <strong>Your Requested Changes{parkingLot.layoutReviewFloorName ? ` (${parkingLot.layoutReviewFloorName})` : ''}:</strong>{' '}
-              {parkingLot.layoutReviewNotes}
-            </span>
+        <div className="mx-3 mt-2 rounded-2xl border border-amber-400/40 dark:border-amber-400/30 bg-amber-500/12 dark:bg-amber-500/[0.11] backdrop-blur-xl px-4 py-2.5 shrink-0 shadow-[inset_0_1px_0_rgba(255,255,255,0.45)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.16)] flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-amber-800 dark:text-amber-200">
+          <div className="flex items-start gap-2.5 min-w-0">
+            <div className="h-6 w-6 rounded-lg bg-amber-500/20 border border-amber-400/35 flex items-center justify-center shrink-0 mt-0.5 sm:mt-0">
+              <AlertTriangle className="h-3.5 w-3.5 text-amber-600 dark:text-amber-300" />
+            </div>
+            <div className="space-y-0.5 min-w-0">
+              <p className="leading-snug">
+                <strong>
+                  Your Requested Changes
+                  {parkingLot.layoutReviewFloorName ? ` (${parkingLot.layoutReviewFloorName})` : ''}
+                  :
+                </strong>{' '}
+                {parkingLot.layoutReviewNotes}
+              </p>
+              <p className="text-[11px] text-amber-700/85 dark:text-amber-200/75">
+                How this works: Submit facility → Admin publishes 2D layout → You review or request
+                changes → Admin updates &amp; re-publishes → You confirm &amp; go live.
+              </p>
+            </div>
           </div>
-          <span className="text-[11px] opacity-80 shrink-0">Admin team is reviewing feedback</span>
+          <Badge
+            variant="outline"
+            className="text-[10px] font-semibold border-amber-400/40 bg-amber-500/15 text-amber-700 dark:text-amber-200 backdrop-blur-md shrink-0 self-start sm:self-center"
+          >
+            Admin Reviewing Feedback
+          </Badge>
         </div>
       )}
 
-      {!isLotActive && !isConfirmed && !isChangesRequested && (
-        <div className="bg-sky-500/10 border-b border-sky-500/25 px-4 py-1.5 flex items-center justify-between text-xs text-sky-800 dark:text-sky-300">
-          <div className="flex items-center gap-2">
-            <Info className="h-3.5 w-3.5 shrink-0 text-sky-600 dark:text-sky-400" />
-            <span>
-              Please inspect the 2D layout across all floors. Check slot allocations, driving lanes, and entry/exit
-              points. Click <strong>Confirm &amp; Approve Layout</strong> to finalize the plan.
-            </span>
+      {isDraft && !isLotActive && (
+        <div className="mx-3 mt-2 rounded-2xl border border-amber-400/40 dark:border-amber-400/30 bg-amber-500/12 dark:bg-amber-500/[0.11] backdrop-blur-xl px-4 py-2.5 shrink-0 shadow-[inset_0_1px_0_rgba(255,255,255,0.45)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.16)] flex items-start gap-2.5 text-xs text-amber-800 dark:text-amber-200">
+          <div className="h-6 w-6 rounded-lg bg-amber-500/20 border border-amber-400/35 flex items-center justify-center shrink-0 mt-0.5">
+            <AlertTriangle className="h-3.5 w-3.5 text-amber-600 dark:text-amber-300" />
+          </div>
+          <div className="space-y-0.5">
+            <p className="leading-snug">
+              <strong>2D Layout Not Published Yet:</strong> Admin must create and publish the 2D
+              parking layout before you can review, confirm, or activate this facility.
+            </p>
+            <p className="text-[11px] text-amber-700/85 dark:text-amber-200/75">
+              How this works: Submit facility → Admin publishes 2D layout → You review or request
+              changes → Admin updates &amp; re-publishes → You confirm &amp; go live.
+            </p>
+          </div>
+        </div>
+      )}
+
+      {!isLotActive && !isDraft && !isConfirmed && !isChangesRequested && (
+        <div className="mx-3 mt-2 rounded-2xl border border-sky-400/35 dark:border-sky-400/25 bg-sky-500/10 dark:bg-sky-500/[0.1] backdrop-blur-xl px-4 py-2.5 shrink-0 shadow-[inset_0_1px_0_rgba(255,255,255,0.45)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.16)] flex items-start gap-2.5 text-xs text-sky-800 dark:text-sky-200">
+          <div className="h-6 w-6 rounded-lg bg-sky-500/20 border border-sky-400/35 flex items-center justify-center shrink-0 mt-0.5">
+            <Info className="h-3.5 w-3.5 text-sky-600 dark:text-sky-300" />
+          </div>
+          <div className="space-y-0.5">
+            <p className="leading-snug">
+              Please inspect the 2D layout across all floors (slots, driving lanes, and entry/exit
+              points). Click <strong>Confirm &amp; Approve Layout</strong> to finalize, or{' '}
+              <strong>Request Changes</strong> if edits are needed.
+            </p>
+            <p className="text-[11px] text-sky-700/85 dark:text-sky-200/75">
+              How this works: Submit facility → Admin publishes 2D layout → You review or request
+              changes → Admin updates &amp; re-publishes → You confirm &amp; go live.
+            </p>
           </div>
         </div>
       )}
 
       {isConfirmed && !isLotActive && (
-        <div className="bg-emerald-500/10 border-b border-emerald-500/30 px-4 py-1.5 flex items-center justify-between text-xs text-emerald-800 dark:text-emerald-300">
-          <div className="flex items-center gap-2">
-            <Sparkles className="h-3.5 w-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" />
-            <span>
-              Layout approved! You can now click <strong>Activate Facility &amp; Go Live</strong> to launch operations
-              and begin taking customer reservations.
-            </span>
+        <div className="mx-3 mt-2 rounded-2xl border border-emerald-400/40 dark:border-emerald-400/30 bg-emerald-500/12 dark:bg-emerald-500/[0.11] backdrop-blur-xl px-4 py-2.5 shrink-0 shadow-[inset_0_1px_0_rgba(255,255,255,0.45)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.16)] flex items-center gap-2.5 text-xs text-emerald-800 dark:text-emerald-200">
+          <div className="h-6 w-6 rounded-lg bg-emerald-500/20 border border-emerald-400/35 flex items-center justify-center shrink-0">
+            <Sparkles className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-300" />
           </div>
+          <span>
+            Layout approved! You can now click <strong>Activate Facility &amp; Go Live</strong> to
+            launch operations and begin taking customer reservations.
+          </span>
         </div>
       )}
 
       {/* 3. SUBHEADER: FLOOR SELECTOR & VIEWPORT CONTROLS */}
-      <div className="flex flex-wrap items-center justify-between border-b border-border/60 bg-muted/30 px-4 py-2 gap-3 shrink-0">
+      <div className="liquid-glass-surface mx-3 mt-2 rounded-2xl flex flex-wrap items-center justify-between px-4 py-2 gap-3 shrink-0">
         {/* Floor Pills */}
         <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
           <span className="text-xs font-semibold text-muted-foreground mr-1 flex items-center gap-1">
@@ -551,7 +618,9 @@ export const OwnerLayoutReviewPage: React.FC = () => {
                 variant={isActive ? 'default' : 'outline'}
                 size="sm"
                 className={`h-7 px-3 text-xs gap-1.5 rounded-full ${
-                  isActive ? 'bg-primary text-primary-foreground font-semibold shadow-sm' : 'border-border/70 text-foreground'
+                  isActive
+                    ? 'bg-primary text-primary-foreground font-semibold shadow-sm'
+                    : 'border-border/70 text-foreground'
                 }`}
                 onClick={() => {
                   setActiveFloorId(fl._id);
@@ -561,7 +630,9 @@ export const OwnerLayoutReviewPage: React.FC = () => {
                 <span>{fl.floorName}</span>
                 <span
                   className={`text-[10px] px-1 rounded-full ${
-                    isActive ? 'bg-primary-foreground/20 text-primary-foreground' : 'bg-muted text-muted-foreground'
+                    isActive
+                      ? 'bg-primary-foreground/20 text-primary-foreground'
+                      : 'bg-muted text-muted-foreground'
                   }`}
                 >
                   {fl.totalSlots} slots
@@ -605,7 +676,7 @@ export const OwnerLayoutReviewPage: React.FC = () => {
           <div className="h-4 w-px bg-border/60 mx-1" />
 
           {/* Zoom Buttons */}
-          <div className="flex items-center bg-card border border-border/80 rounded-md p-0.5">
+          <div className="flex items-center bg-white/10 backdrop-blur-md border border-white/15 rounded-full p-0.5">
             <Button
               variant="ghost"
               size="sm"
@@ -652,7 +723,10 @@ export const OwnerLayoutReviewPage: React.FC = () => {
       </div>
 
       {/* 4. MAIN CANVAS VIEWPORT AREA */}
-      <div ref={containerRef} className="relative flex-1 bg-slate-950 overflow-hidden">
+      <div
+        ref={containerRef}
+        className="liquid-glass-surface relative flex-1 mx-3 my-2 rounded-3xl overflow-hidden"
+      >
         {isLoadingLayout ? (
           <div className="absolute inset-0 flex items-center justify-center bg-background/50 backdrop-blur-xs z-20">
             <div className="flex flex-col items-center gap-2 text-muted-foreground">
@@ -663,10 +737,12 @@ export const OwnerLayoutReviewPage: React.FC = () => {
         ) : !floorLayout?.hasPublishedLayout ? (
           <div className="absolute inset-0 flex flex-col items-center justify-center p-6 text-center space-y-3 z-10">
             <Building2 className="h-12 w-12 text-muted-foreground/60" />
-            <h3 className="text-base font-semibold text-foreground">No Published 2D Layout on this Floor Yet</h3>
+            <h3 className="text-base font-semibold text-foreground">
+              No Published 2D Layout on this Floor Yet
+            </h3>
             <p className="text-xs text-muted-foreground max-w-md">
-              The platform engineering team is drafting and slotting this floor. Once published, the interactive layout
-              will automatically appear here for your review.
+              The platform engineering team is drafting and slotting this floor. Once published, the
+              interactive layout will automatically appear here for your review.
             </p>
           </div>
         ) : (
@@ -728,10 +804,14 @@ export const OwnerLayoutReviewPage: React.FC = () => {
                   <Badge
                     className={cn(
                       'text-[10px] font-bold px-2 py-0.5',
-                      (selectedSlot?.slotStatus || 'Available') === 'Available' && 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/40',
-                      selectedSlot?.slotStatus === 'Under Maintenance' && 'bg-amber-500/20 text-amber-400 border border-amber-500/40',
-                      selectedSlot?.slotStatus === 'Occupied' && 'bg-red-500/20 text-red-400 border border-red-500/40',
-                      selectedSlot?.slotStatus === 'Reserved' && 'bg-blue-500/20 text-blue-400 border border-blue-500/40',
+                      (selectedSlot?.slotStatus || 'Available') === 'Available' &&
+                        'bg-emerald-500/20 text-emerald-400 border border-emerald-500/40',
+                      selectedSlot?.slotStatus === 'Under Maintenance' &&
+                        'bg-amber-500/20 text-amber-400 border border-amber-500/40',
+                      selectedSlot?.slotStatus === 'Occupied' &&
+                        'bg-red-500/20 text-red-400 border border-red-500/40',
+                      selectedSlot?.slotStatus === 'Reserved' &&
+                        'bg-blue-500/20 text-blue-400 border border-blue-500/40',
                     )}
                   >
                     {selectedSlot?.slotStatus || 'Available'}
@@ -743,7 +823,10 @@ export const OwnerLayoutReviewPage: React.FC = () => {
                       Overflow Bay
                     </Badge>
                   ) : (
-                    <Badge variant="outline" className="border-border text-muted-foreground text-[10px] px-2 py-0.5">
+                    <Badge
+                      variant="outline"
+                      className="border-border text-muted-foreground text-[10px] px-2 py-0.5"
+                    >
                       Regular Bay
                     </Badge>
                   )}
@@ -760,7 +843,9 @@ export const OwnerLayoutReviewPage: React.FC = () => {
                   <div className="flex items-center justify-between text-muted-foreground">
                     <span>Vehicle Type:</span>
                     <span className="font-medium text-foreground">
-                      {selectedSlot?.supportedVehicleType || (selectedElement as any)?.supportedVehicleType || 'Car'}
+                      {selectedSlot?.supportedVehicleType ||
+                        (selectedElement as any)?.supportedVehicleType ||
+                        'Car'}
                     </span>
                   </div>
                   <div className="flex items-center justify-between text-muted-foreground">
@@ -810,7 +895,8 @@ export const OwnerLayoutReviewPage: React.FC = () => {
                     </Button>
                   ) : (
                     <div className="p-2 rounded-md bg-amber-500/10 border border-amber-500/20 text-[10px] text-amber-400">
-                      Slot is actively {selectedSlot?.slotStatus?.toLowerCase()} and cannot be modified.
+                      Slot is actively {selectedSlot?.slotStatus?.toLowerCase()} and cannot be
+                      modified.
                     </div>
                   )}
 
@@ -839,7 +925,8 @@ export const OwnerLayoutReviewPage: React.FC = () => {
                   <span className="text-muted-foreground">Type:</span> {selectedElement.elementType}
                 </p>
                 <p className="text-[11px] text-muted-foreground">
-                  Dimensions: {selectedElement.width} × {selectedElement.height} px • Angle: {selectedElement.rotation}°
+                  Dimensions: {selectedElement.width} × {selectedElement.height} px • Angle:{' '}
+                  {selectedElement.rotation}°
                 </p>
               </div>
             )}
@@ -856,8 +943,8 @@ export const OwnerLayoutReviewPage: React.FC = () => {
               Request Layout Adjustments
             </DialogTitle>
             <DialogDescription>
-              Specify any changes or revisions you need. Platform administrators will be notified and will revise the
-              official 2D visual plan accordingly.
+              Specify any changes or revisions you need. Platform administrators will be notified
+              and will revise the official 2D visual plan accordingly.
             </DialogDescription>
           </DialogHeader>
 
@@ -925,8 +1012,8 @@ export const OwnerLayoutReviewPage: React.FC = () => {
               Confirm &amp; Approve 2D Layout Plan
             </DialogTitle>
             <DialogDescription>
-              By confirming, you verify that the published visual floor plans, slot alignments, and navigation driving
-              lanes match your physical parking facility.
+              By confirming, you verify that the published visual floor plans, slot alignments, and
+              navigation driving lanes match your physical parking facility.
             </DialogDescription>
           </DialogHeader>
 
@@ -934,8 +1021,12 @@ export const OwnerLayoutReviewPage: React.FC = () => {
             <div className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-3 text-xs text-emerald-800 dark:text-emerald-300 space-y-1">
               <p className="font-semibold">What happens upon confirmation?</p>
               <ul className="list-disc list-inside space-y-0.5 opacity-90">
-                <li>Layout state moves to <strong>Owner Confirmed</strong>.</li>
-                <li>Facility becomes eligible for immediate <strong>Go Live Activation</strong>.</li>
+                <li>
+                  Layout state moves to <strong>Owner Confirmed</strong>.
+                </li>
+                <li>
+                  Facility becomes eligible for immediate <strong>Go Live Activation</strong>.
+                </li>
                 <li>Admins are notified of your approval.</li>
               </ul>
             </div>
@@ -988,13 +1079,16 @@ export const OwnerLayoutReviewPage: React.FC = () => {
             <div className="rounded-lg border border-orange-500/30 bg-orange-500/10 p-3 text-orange-900 dark:text-orange-200 space-y-1">
               <p className="font-semibold">Going live will:</p>
               <ul className="list-disc list-inside space-y-0.5 opacity-90">
-                <li>Set facility status to <strong>Active &amp; Verified</strong>.</li>
+                <li>
+                  Set facility status to <strong>Active &amp; Verified</strong>.
+                </li>
                 <li>Enable customer slot bookings and live occupancy tracking.</li>
                 <li>Transfer full operational control to your Owner Dashboard.</li>
               </ul>
             </div>
             <p className="text-muted-foreground">
-              Security staff and gate attendants can immediately scan digital entry/exit QR codes once active.
+              Security staff and gate attendants can immediately scan digital entry/exit QR codes
+              once active.
             </p>
           </div>
 

@@ -123,10 +123,7 @@ export async function addOwnerIncidentResponse(
   incidentId: string,
   payload: { message: string; attachments?: string[] },
 ): Promise<{ success: boolean; data: OwnerIncidentItem }> {
-  const response = await apiClient.post<any>(
-    `/owner/incidents/${incidentId}/responses`,
-    payload,
-  );
+  const response = await apiClient.post<any>(`/owner/incidents/${incidentId}/responses`, payload);
   const data = response.data?.data !== undefined ? response.data.data : response.data;
   return { success: true, data };
 }
@@ -138,10 +135,7 @@ export async function updateOwnerIncidentStatus(
     resolutionNotes?: string;
   },
 ): Promise<{ success: boolean; data: OwnerIncidentItem }> {
-  const response = await apiClient.patch<any>(
-    `/owner/incidents/${incidentId}/status`,
-    payload,
-  );
+  const response = await apiClient.patch<any>(`/owner/incidents/${incidentId}/status`, payload);
   const data = response.data?.data !== undefined ? response.data.data : response.data;
   return { success: true, data };
 }

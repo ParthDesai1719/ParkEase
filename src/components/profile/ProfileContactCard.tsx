@@ -12,10 +12,7 @@ interface ProfileContactCardProps {
   onUserUpdated?: (updatedUser: User) => void;
 }
 
-export const ProfileContactCard: React.FC<ProfileContactCardProps> = ({
-  user,
-  onUserUpdated,
-}) => {
+export const ProfileContactCard: React.FC<ProfileContactCardProps> = ({ user, onUserUpdated }) => {
   const [emailModalOpen, setEmailModalOpen] = useState(false);
   const [mobileModalOpen, setMobileModalOpen] = useState(false);
 
@@ -109,7 +106,8 @@ export const ProfileContactCard: React.FC<ProfileContactCardProps> = ({
             <div>
               <p className="font-semibold text-foreground">Passwordless Security Active</p>
               <p className="mt-0.5">
-                ParkEase uses enterprise passwordless authentication. Contact updates require OTP validation to prevent account takeovers.
+                ParkEase uses enterprise passwordless authentication. Contact updates require OTP
+                validation to prevent account takeovers.
               </p>
             </div>
           </div>
@@ -132,4 +130,3 @@ export const ProfileContactCard: React.FC<ProfileContactCardProps> = ({
     </>
   );
 };
-

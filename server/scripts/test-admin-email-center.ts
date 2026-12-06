@@ -1,10 +1,5 @@
 import mongoose from 'mongoose';
-import {
-  AuditLogModel,
-  EmailLogModel,
-  RoleModel,
-  UserModel,
-} from '../src/models/index.js';
+import { AuditLogModel, EmailLogModel, RoleModel, UserModel } from '../src/models/index.js';
 import { adminEmailCenterService } from '../src/services/adminEmailCenter.service.js';
 import { generateParkEaseEmailHtml } from '../src/services/email.service.js';
 
@@ -22,7 +17,9 @@ async function runTests() {
 
   // 0. Setup test entities
   const customerRole = await (RoleModel as any).findOne({ roleCode: 'CUSTOMER' });
-  const ownerRole = await (RoleModel as any).findOne({ roleCode: { $in: ['OWNER', 'PARKING_OWNER'] } });
+  const ownerRole = await (RoleModel as any).findOne({
+    roleCode: { $in: ['OWNER', 'PARKING_OWNER'] },
+  });
   const adminRole = await (RoleModel as any).findOne({ roleCode: 'ADMIN' });
 
   if (!customerRole || !ownerRole || !adminRole) {
@@ -123,7 +120,10 @@ async function runTests() {
       `customer.comm.${timestamp}`,
     );
     console.log(`Matched specific customer: ${specificCust.recipients.length}`);
-    if (specificCust.recipients.length !== 1 || specificCust.recipients[0]?.email !== testCustomer1.email) {
+    if (
+      specificCust.recipients.length !== 1 ||
+      specificCust.recipients[0]?.email !== testCustomer1.email
+    ) {
       throw new Error('Failed to accurately find specific customer by email.');
     }
 
@@ -132,7 +132,10 @@ async function runTests() {
       `Owner Comm ${timestamp}`,
     );
     console.log(`Matched specific owner: ${specificOwner.recipients.length}`);
-    if (specificOwner.recipients.length !== 1 || specificOwner.recipients[0]?.email !== testOwner.email) {
+    if (
+      specificOwner.recipients.length !== 1 ||
+      specificOwner.recipients[0]?.email !== testOwner.email
+    ) {
       throw new Error('Failed to accurately find specific owner by name.');
     }
     console.log('✓ Test 2 Passed: Recipient discovery, role filtering, and text search verified.');
@@ -167,7 +170,8 @@ async function runTests() {
       recipientCategory: 'SPECIFIC_CUSTOMER',
       recipientIds: [testCustomer1._id.toString()],
       subject: `Exclusive ParkEase Welcome Offer ${timestamp}`,
-      content: '<p>Hello <strong>Valued Customer</strong>, enjoy ₹50 off on your next reservation!</p>',
+      content:
+        '<p>Hello <strong>Valued Customer</strong>, enjoy ₹50 off on your next reservation!</p>',
       massEmailConfirmed: true,
     });
 
@@ -192,10 +196,14 @@ async function runTests() {
       throw new Error(`Expected source 'Admin', got '${logRecord.source}'`);
     }
     if (logRecord.recipientCategory !== 'SPECIFIC_CUSTOMER') {
-      throw new Error(`Expected recipientCategory 'SPECIFIC_CUSTOMER', got '${logRecord.recipientCategory}'`);
+      throw new Error(
+        `Expected recipientCategory 'SPECIFIC_CUSTOMER', got '${logRecord.recipientCategory}'`,
+      );
     }
     console.log('Logged email reference:', logRecord.emailReference);
-    console.log('✓ Test 4 Passed: Email successfully dispatched and recorded with delivery status.');
+    console.log(
+      '✓ Test 4 Passed: Email successfully dispatched and recorded with delivery status.',
+    );
 
     // -------------------------------------------------------------
     // Test 5: Mass Email Send & Audit Trail
@@ -244,7 +252,9 @@ async function runTests() {
     if (item.sender?.email !== testAdmin.email) {
       throw new Error('History entry does not populate sending administrator.');
     }
-    console.log('✓ Test 6 Passed: Email history retrieved with populated relations and search filter.');
+    console.log(
+      '✓ Test 6 Passed: Email history retrieved with populated relations and search filter.',
+    );
 
     // -------------------------------------------------------------
     // Test 7: Email Center Overview KPIs
@@ -292,7 +302,10 @@ async function runTests() {
       bodyHtml: '<p>Testing brand consistency.</p>',
     });
 
-    if (!sampleHtml.includes('ParkEase — Smart Parking Made Simple') || !sampleHtml.includes('/brand/document-logo.png')) {
+    if (
+      !sampleHtml.includes('ParkEase — Smart Parking Made Simple') ||
+      !sampleHtml.includes('/brand/document-logo.png')
+    ) {
       throw new Error('Email layout does not contain official ParkEase branding logo.');
     }
     if (!sampleHtml.includes('/brand/document-footer.png')) {

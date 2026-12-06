@@ -1,19 +1,10 @@
 import React, { useState, useEffect } from 'react';
-import {
-  Star,
-  MessageSquare,
-  CornerDownRight,
-  ShieldCheck,
-  CheckCircle,
-} from 'lucide-react';
+import { Star, MessageSquare, CornerDownRight, ShieldCheck, CheckCircle } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
-import {
-  getFacilityReviews,
-  type FacilityReviewsResponse,
-} from '@/api/customerParking.api';
+import { getFacilityReviews, type FacilityReviewsResponse } from '@/api/customerParking.api';
 
 interface CustomerReviewsSectionProps {
   parkingId: string;
@@ -93,7 +84,8 @@ export const CustomerReviewsSection: React.FC<CustomerReviewsSectionProps> = ({
               Customer Reviews & Ratings
             </CardTitle>
             <p className="text-xs text-muted-foreground mt-0.5">
-              Verified feedback submitted by real motorists after completing their parking reservation.
+              Verified feedback submitted by real motorists after completing their parking
+              reservation.
             </p>
           </div>
 
@@ -176,11 +168,10 @@ export const CustomerReviewsSection: React.FC<CustomerReviewsSectionProps> = ({
             <div className="h-12 w-12 rounded-full bg-muted flex items-center justify-center text-muted-foreground mb-3">
               <MessageSquare className="h-6 w-6" />
             </div>
-            <h4 className="text-sm font-bold text-foreground">
-              No customer reviews yet
-            </h4>
+            <h4 className="text-sm font-bold text-foreground">No customer reviews yet</h4>
             <p className="text-xs text-muted-foreground mt-1 max-w-sm">
-              Be the first customer to reserve a spot at this verified facility and share your experience!
+              Be the first customer to reserve a spot at this verified facility and share your
+              experience!
             </p>
           </div>
         ) : (

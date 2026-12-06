@@ -41,7 +41,10 @@ export const AdminProfilePage: React.FC = () => {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-border/80 pb-6">
         <div>
           <div className="flex items-center gap-2 mb-2">
-            <Badge variant="outline" className="border-primary/30 bg-primary/5 text-primary text-xs font-semibold">
+            <Badge
+              variant="outline"
+              className="border-primary/30 bg-primary/5 text-primary text-xs font-semibold"
+            >
               <ShieldAlert className="mr-1 h-3 w-3" />
               Platform Administrator
             </Badge>
@@ -57,7 +60,8 @@ export const AdminProfilePage: React.FC = () => {
             Administrator Profile &amp; Account Settings
           </h1>
           <p className="text-xs text-muted-foreground sm:text-sm mt-0.5">
-            Manage your personal profile information, verified contact channels, and system security credentials.
+            Manage your personal profile information, verified contact channels, and system security
+            credentials.
           </p>
         </div>
 
@@ -98,4 +102,3 @@ export const AdminProfilePage: React.FC = () => {
 };
 
 export default AdminProfilePage;
-

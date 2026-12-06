@@ -50,10 +50,7 @@ import {
 import { Textarea } from '@/components/ui/textarea';
 import { useLiveSync } from '@/hooks/useLiveSync';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import {
-  createPdfManifestTable,
-  openParkEasePdfPrintWindow,
-} from '@/lib/pdfThemeHelper';
+import { createPdfManifestTable, openParkEasePdfPrintWindow } from '@/lib/pdfThemeHelper';
 import { getSocket } from '@/lib/socket';
 
 export const AdminOperationsPage: React.FC = () => {
@@ -144,34 +141,37 @@ export const AdminOperationsPage: React.FC = () => {
   }, []);
 
   // Fetch Booking Directory
-  const fetchBookings = useCallback(async (isSilent = false) => {
-    if (!isSilent) {
-      setBookingsLoading(true);
-      setBookingsError(null);
-    }
-    try {
-      const res = await adminOperationsApi.getBookings({
-        page: bookingPage,
-        limit: bookingLimit,
-        search: bookingSearch || undefined,
-        status: bookingStatus !== 'ALL' ? bookingStatus : undefined,
-        bookingType: bookingType !== 'ALL' ? bookingType : undefined,
-        paymentStatus: bookingPaymentStatus !== 'ALL' ? bookingPaymentStatus : undefined,
-      });
-      setBookings(res.bookings);
-      setBookingsTotal(res.total);
-      setBookingsTotalPages(res.totalPages);
-    } catch (err: unknown) {
+  const fetchBookings = useCallback(
+    async (isSilent = false) => {
       if (!isSilent) {
-        const msg = err instanceof Error ? err.message : 'Failed to retrieve bookings list.';
-        setBookingsError(msg);
+        setBookingsLoading(true);
+        setBookingsError(null);
       }
-    } finally {
-      if (!isSilent) {
-        setBookingsLoading(false);
+      try {
+        const res = await adminOperationsApi.getBookings({
+          page: bookingPage,
+          limit: bookingLimit,
+          search: bookingSearch || undefined,
+          status: bookingStatus !== 'ALL' ? bookingStatus : undefined,
+          bookingType: bookingType !== 'ALL' ? bookingType : undefined,
+          paymentStatus: bookingPaymentStatus !== 'ALL' ? bookingPaymentStatus : undefined,
+        });
+        setBookings(res.bookings);
+        setBookingsTotal(res.total);
+        setBookingsTotalPages(res.totalPages);
+      } catch (err: unknown) {
+        if (!isSilent) {
+          const msg = err instanceof Error ? err.message : 'Failed to retrieve bookings list.';
+          setBookingsError(msg);
+        }
+      } finally {
+        if (!isSilent) {
+          setBookingsLoading(false);
+        }
       }
-    }
-  }, [bookingPage, bookingLimit, bookingSearch, bookingStatus, bookingType, bookingPaymentStatus]);
+    },
+    [bookingPage, bookingLimit, bookingSearch, bookingStatus, bookingType, bookingPaymentStatus],
+  );
 
   // =========================================================================
   // TAB 2: LIVE VEHICLE LOCATOR STATE
@@ -229,33 +229,36 @@ export const AdminOperationsPage: React.FC = () => {
   }, []);
 
   // Fetch Live Vehicles Table
-  const fetchLiveVehicles = useCallback(async (isSilent = false) => {
-    if (!isSilent) {
-      setVehiclesLoading(true);
-      setVehiclesError(null);
-    }
-    try {
-      const res = await adminOperationsApi.getLiveVehicles({
-        page: vehiclePage,
-        limit: vehicleLimit,
-        search: vehicleSearch || undefined,
-        status: vehicleStatus !== 'ALL' ? (vehicleStatus as any) : undefined,
-        duration: vehicleDuration !== 'ALL' ? (vehicleDuration as any) : undefined,
-      });
-      setVehicles(res.vehicles);
-      setVehiclesTotal(res.total);
-      setVehiclesTotalPages(res.totalPages);
-    } catch (err: unknown) {
+  const fetchLiveVehicles = useCallback(
+    async (isSilent = false) => {
       if (!isSilent) {
-        const msg = err instanceof Error ? err.message : 'Failed to retrieve live vehicles.';
-        setVehiclesError(msg);
+        setVehiclesLoading(true);
+        setVehiclesError(null);
       }
-    } finally {
-      if (!isSilent) {
-        setVehiclesLoading(false);
+      try {
+        const res = await adminOperationsApi.getLiveVehicles({
+          page: vehiclePage,
+          limit: vehicleLimit,
+          search: vehicleSearch || undefined,
+          status: vehicleStatus !== 'ALL' ? (vehicleStatus as any) : undefined,
+          duration: vehicleDuration !== 'ALL' ? (vehicleDuration as any) : undefined,
+        });
+        setVehicles(res.vehicles);
+        setVehiclesTotal(res.total);
+        setVehiclesTotalPages(res.totalPages);
+      } catch (err: unknown) {
+        if (!isSilent) {
+          const msg = err instanceof Error ? err.message : 'Failed to retrieve live vehicles.';
+          setVehiclesError(msg);
+        }
+      } finally {
+        if (!isSilent) {
+          setVehiclesLoading(false);
+        }
       }
-    }
-  }, [vehiclePage, vehicleLimit, vehicleSearch, vehicleStatus, vehicleDuration]);
+    },
+    [vehiclePage, vehicleLimit, vehicleSearch, vehicleStatus, vehicleDuration],
+  );
 
   useLiveSync(() => {
     if (activeTab === 'bookings') {
@@ -377,7 +380,9 @@ export const AdminOperationsPage: React.FC = () => {
   };
 
   // 3. View Cancellation Details Modal
-  const [cancellationDetails, setCancellationDetails] = useState<AdminCancellationDetails | null>(null);
+  const [cancellationDetails, setCancellationDetails] = useState<AdminCancellationDetails | null>(
+    null,
+  );
 
   const handleOpenCancellationDetails = async (id: string) => {
     try {
@@ -425,9 +430,16 @@ export const AdminOperationsPage: React.FC = () => {
 
       return [
         { content: b.bookingReference, isMono: true },
-        { content: `<strong>${b.customerId?.fullName || 'Walk-in Customer'}</strong><br/><span style="color:#64748b;font-size:10px;">${b.customerId?.mobileNumber || '—'}</span>` },
-        { content: `<strong>${b.vehicleNumber}</strong><br/><span style="color:#64748b;font-size:10px;">${b.vehicleType}</span>`, isMono: true },
-        { content: `<strong>${b.parkingLotId?.parkingName || '—'}</strong><br/><span style="color:#64748b;font-size:10px;">Bay ${b.currentSlotId?.slotNumber || '—'}</span>` },
+        {
+          content: `<strong>${b.customerId?.fullName || 'Walk-in Customer'}</strong><br/><span style="color:#64748b;font-size:10px;">${b.customerId?.mobileNumber || '—'}</span>`,
+        },
+        {
+          content: `<strong>${b.vehicleNumber}</strong><br/><span style="color:#64748b;font-size:10px;">${b.vehicleType}</span>`,
+          isMono: true,
+        },
+        {
+          content: `<strong>${b.parkingLotId?.parkingName || '—'}</strong><br/><span style="color:#64748b;font-size:10px;">Bay ${b.currentSlotId?.slotNumber || '—'}</span>`,
+        },
         { content: new Date(b.scheduledEntryTime).toLocaleString(), isMono: true },
         { content: `₹${b.totalAmount.toFixed(2)}`, align: 'right' as const, isMono: true },
         { content: statusPill, align: 'center' as const },
@@ -452,13 +464,30 @@ export const AdminOperationsPage: React.FC = () => {
       documentId: `BOOKINGS-MANIFEST-${new Date().toISOString().slice(0, 10)}`,
       statusPill: {
         text: `Active Scope: ${bookingStatus} (${bookings.length})`,
-        variant: bookingStatus === 'Active' ? 'green' : bookingStatus === 'Cancelled' ? 'red' : 'blue',
+        variant:
+          bookingStatus === 'Active' ? 'green' : bookingStatus === 'Cancelled' ? 'red' : 'blue',
       },
       metaCards: [
-        { label: 'Total Bookings', value: String(bookingOverview.totalBookings), subtext: 'Platform-wide' },
-        { label: 'Active (Inside)', value: String(bookingOverview.activeBookings), subtext: 'Currently inside' },
-        { label: 'Upcoming', value: String(bookingOverview.confirmedBookings), subtext: 'Confirmed' },
-        { label: 'Platform Revenue', value: `₹${bookingOverview.totalRevenue.toFixed(0)}`, subtext: 'Gross collections' },
+        {
+          label: 'Total Bookings',
+          value: String(bookingOverview.totalBookings),
+          subtext: 'Platform-wide',
+        },
+        {
+          label: 'Active (Inside)',
+          value: String(bookingOverview.activeBookings),
+          subtext: 'Currently inside',
+        },
+        {
+          label: 'Upcoming',
+          value: String(bookingOverview.confirmedBookings),
+          subtext: 'Confirmed',
+        },
+        {
+          label: 'Platform Revenue',
+          value: `₹${bookingOverview.totalRevenue.toFixed(0)}`,
+          subtext: 'Gross collections',
+        },
       ],
       bodyHtml: `
         <div style="margin-bottom:12px;font-size:12px;color:#475569;display:flex;justify-content:space-between;">
@@ -491,9 +520,13 @@ export const AdminOperationsPage: React.FC = () => {
 
       return [
         { content: v.vehicleNumber, isMono: true },
-        { content: `<strong>${v.customer?.fullName || 'Walk-in'}</strong><br/><span style="color:#64748b;font-size:10px;">${v.customer?.mobileNumber || '—'}</span>` },
+        {
+          content: `<strong>${v.customer?.fullName || 'Walk-in'}</strong><br/><span style="color:#64748b;font-size:10px;">${v.customer?.mobileNumber || '—'}</span>`,
+        },
         { content: v.vehicleType },
-        { content: `<strong>${v.parkingLot?.parkingName || '—'}</strong><br/><span style="color:#64748b;font-size:10px;">${v.slot?.slotNumber || 'Bay'} (${v.floor?.floorName || 'F1'})</span>` },
+        {
+          content: `<strong>${v.parkingLot?.parkingName || '—'}</strong><br/><span style="color:#64748b;font-size:10px;">${v.slot?.slotNumber || 'Bay'} (${v.floor?.floorName || 'F1'})</span>`,
+        },
         { content: new Date(v.entryTime).toLocaleTimeString(), isMono: true },
         { content: durationText, isMono: true, align: 'center' as const },
         { content: v.securityStaff?.fullName || 'Gate Officer', align: 'center' as const },
@@ -523,10 +556,26 @@ export const AdminOperationsPage: React.FC = () => {
         variant: 'green',
       },
       metaCards: [
-        { label: 'Vehicles Inside', value: String(vehicleOverview.vehiclesCurrentlyInside), subtext: 'In parking bays' },
-        { label: 'Entered Today', value: String(vehicleOverview.vehiclesEnteredToday), subtext: 'Gate check-ins' },
-        { label: 'Exited Today', value: String(vehicleOverview.vehiclesExitedToday), subtext: 'Departures' },
-        { label: 'Overstayed', value: String(vehicleOverview.overstayedVehicles), subtext: 'Passed grace period' },
+        {
+          label: 'Vehicles Inside',
+          value: String(vehicleOverview.vehiclesCurrentlyInside),
+          subtext: 'In parking bays',
+        },
+        {
+          label: 'Entered Today',
+          value: String(vehicleOverview.vehiclesEnteredToday),
+          subtext: 'Gate check-ins',
+        },
+        {
+          label: 'Exited Today',
+          value: String(vehicleOverview.vehiclesExitedToday),
+          subtext: 'Departures',
+        },
+        {
+          label: 'Overstayed',
+          value: String(vehicleOverview.overstayedVehicles),
+          subtext: 'Passed grace period',
+        },
       ],
       bodyHtml: `
         <div style="margin-bottom:12px;font-size:12px;color:#475569;display:flex;justify-content:space-between;">
@@ -547,13 +596,19 @@ export const AdminOperationsPage: React.FC = () => {
     switch (status) {
       case 'Confirmed':
         return (
-          <Badge variant="outline" className="bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/20 font-semibold">
+          <Badge
+            variant="outline"
+            className="bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/20 font-semibold"
+          >
             Confirmed
           </Badge>
         );
       case 'Active':
         return (
-          <Badge variant="outline" className="bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20 font-semibold gap-1">
+          <Badge
+            variant="outline"
+            className="bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20 font-semibold gap-1"
+          >
             <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
             Active
           </Badge>
@@ -572,13 +627,19 @@ export const AdminOperationsPage: React.FC = () => {
         );
       case 'No Show':
         return (
-          <Badge variant="outline" className="bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/20 font-semibold">
+          <Badge
+            variant="outline"
+            className="bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/20 font-semibold"
+          >
             No Show
           </Badge>
         );
       case 'Overstay':
         return (
-          <Badge variant="outline" className="bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20 font-semibold gap-1">
+          <Badge
+            variant="outline"
+            className="bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20 font-semibold gap-1"
+          >
             <AlertTriangle className="h-3 w-3" />
             Overstay
           </Badge>
@@ -593,30 +654,46 @@ export const AdminOperationsPage: React.FC = () => {
     switch (status) {
       case 'SUCCESSFUL':
         return (
-          <Badge variant="outline" className="bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20 font-medium text-[11px]">
+          <Badge
+            variant="outline"
+            className="bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20 font-medium text-[11px]"
+          >
             Paid
           </Badge>
         );
       case 'REFUNDED':
         return (
-          <Badge variant="outline" className="bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/20 font-medium text-[11px]">
+          <Badge
+            variant="outline"
+            className="bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/20 font-medium text-[11px]"
+          >
             Refunded
           </Badge>
         );
       case 'CASH_REVERSAL_PENDING':
         return (
-          <Badge variant="outline" className="bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20 font-medium text-[11px]">
+          <Badge
+            variant="outline"
+            className="bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20 font-medium text-[11px]"
+          >
             Cash Reversal Due
           </Badge>
         );
       case 'PENDING':
         return (
-          <Badge variant="outline" className="bg-zinc-500/10 text-zinc-600 dark:text-zinc-400 border-zinc-500/20 font-medium text-[11px]">
+          <Badge
+            variant="outline"
+            className="bg-zinc-500/10 text-zinc-600 dark:text-zinc-400 border-zinc-500/20 font-medium text-[11px]"
+          >
             Pending
           </Badge>
         );
       default:
-        return <Badge variant="secondary" className="text-[11px]">{status}</Badge>;
+        return (
+          <Badge variant="secondary" className="text-[11px]">
+            {status}
+          </Badge>
+        );
     }
   };
 
@@ -644,60 +721,64 @@ export const AdminOperationsPage: React.FC = () => {
                 Operations Management
               </h1>
               <p className="text-sm text-muted-foreground">
-                Platform-wide facility operations oversight: real-time booking lifecycle, reservations, refunds, and live vehicle tracking.
+                Platform-wide facility operations oversight: real-time booking lifecycle,
+                reservations, refunds, and live vehicle tracking.
               </p>
             </div>
 
-          <div className="flex items-center gap-2">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={activeTab === 'bookings' ? handlePrintBookingsManifest : handlePrintLiveVehiclesManifest}
-              disabled={activeTab === 'bookings' ? bookings.length === 0 : vehicles.length === 0}
-              className="gap-1.5 text-xs h-9"
-              title="Export official branded PDF manifest"
-            >
-              <Printer className="h-4 w-4" />
-              Print / PDF
-            </Button>
+            <div className="flex items-center gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={
+                  activeTab === 'bookings'
+                    ? handlePrintBookingsManifest
+                    : handlePrintLiveVehiclesManifest
+                }
+                disabled={activeTab === 'bookings' ? bookings.length === 0 : vehicles.length === 0}
+                className="gap-1.5 text-xs h-9"
+                title="Export official branded PDF manifest"
+              >
+                <Printer className="h-4 w-4" />
+                Print / PDF
+              </Button>
+            </div>
+          </div>
 
+          {/* Unified Operations Tabs */}
+          <div className="flex items-center gap-2 border-b border-border/80 pb-2">
+            <button
+              onClick={() => handleTabChange('bookings')}
+              className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
+                activeTab === 'bookings'
+                  ? 'bg-primary text-primary-foreground shadow-sm'
+                  : 'text-muted-foreground hover:text-foreground hover:bg-muted/50'
+              }`}
+            >
+              <Calendar className="h-3.5 w-3.5" />
+              Booking Management
+              <Badge variant="secondary" className="ml-1 text-[10px] px-1.5 py-0 h-4">
+                {bookingOverview.totalBookings}
+              </Badge>
+            </button>
+
+            <button
+              onClick={() => handleTabChange('vehicles')}
+              className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
+                activeTab === 'vehicles'
+                  ? 'bg-primary text-primary-foreground shadow-sm'
+                  : 'text-muted-foreground hover:text-foreground hover:bg-muted/50'
+              }`}
+            >
+              <Car className="h-3.5 w-3.5" />
+              Live Vehicle Locator
+              <Badge variant="secondary" className="ml-1 text-[10px] px-1.5 py-0 h-4">
+                {vehicleOverview.vehiclesCurrentlyInside} Inside
+              </Badge>
+            </button>
           </div>
         </div>
-
-        {/* Unified Operations Tabs */}
-        <div className="flex items-center gap-2 border-b border-border/80 pb-2">
-          <button
-            onClick={() => handleTabChange('bookings')}
-            className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
-              activeTab === 'bookings'
-                ? 'bg-primary text-primary-foreground shadow-sm'
-                : 'text-muted-foreground hover:text-foreground hover:bg-muted/50'
-            }`}
-          >
-            <Calendar className="h-3.5 w-3.5" />
-            Booking Management
-            <Badge variant="secondary" className="ml-1 text-[10px] px-1.5 py-0 h-4">
-              {bookingOverview.totalBookings}
-            </Badge>
-          </button>
-
-          <button
-            onClick={() => handleTabChange('vehicles')}
-            className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
-              activeTab === 'vehicles'
-                ? 'bg-primary text-primary-foreground shadow-sm'
-                : 'text-muted-foreground hover:text-foreground hover:bg-muted/50'
-            }`}
-          >
-            <Car className="h-3.5 w-3.5" />
-            Live Vehicle Locator
-            <Badge variant="secondary" className="ml-1 text-[10px] px-1.5 py-0 h-4">
-              {vehicleOverview.vehiclesCurrentlyInside} Inside
-            </Badge>
-          </button>
-        </div>
       </div>
-    </div>
 
       {/* =================================================================== */}
       {/* 2. TAB 1: BOOKING MANAGEMENT CONTENT */}
@@ -709,14 +790,18 @@ export const AdminOperationsPage: React.FC = () => {
             <Card className="border border-border/60 shadow-xs">
               <CardContent className="p-3">
                 <p className="text-[11px] font-medium text-muted-foreground">Total Bookings</p>
-                <p className="text-xl font-bold tracking-tight text-foreground mt-0.5">{bookingOverview.totalBookings}</p>
+                <p className="text-xl font-bold tracking-tight text-foreground mt-0.5">
+                  {bookingOverview.totalBookings}
+                </p>
               </CardContent>
             </Card>
 
             <Card className="border border-border/60 shadow-xs">
               <CardContent className="p-3">
                 <p className="text-[11px] font-medium text-blue-600 dark:text-blue-400">Upcoming</p>
-                <p className="text-xl font-bold tracking-tight text-foreground mt-0.5">{bookingOverview.confirmedBookings}</p>
+                <p className="text-xl font-bold tracking-tight text-foreground mt-0.5">
+                  {bookingOverview.confirmedBookings}
+                </p>
               </CardContent>
             </Card>
 
@@ -726,42 +811,58 @@ export const AdminOperationsPage: React.FC = () => {
                   <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
                   Active Inside
                 </p>
-                <p className="text-xl font-bold tracking-tight text-foreground mt-0.5">{bookingOverview.activeBookings}</p>
+                <p className="text-xl font-bold tracking-tight text-foreground mt-0.5">
+                  {bookingOverview.activeBookings}
+                </p>
               </CardContent>
             </Card>
 
             <Card className="border border-border/60 shadow-xs">
               <CardContent className="p-3">
                 <p className="text-[11px] font-medium text-muted-foreground">Completed</p>
-                <p className="text-xl font-bold tracking-tight text-foreground mt-0.5">{bookingOverview.completedBookings}</p>
+                <p className="text-xl font-bold tracking-tight text-foreground mt-0.5">
+                  {bookingOverview.completedBookings}
+                </p>
               </CardContent>
             </Card>
 
             <Card className="border border-border/60 shadow-xs">
               <CardContent className="p-3">
-                <p className="text-[11px] font-medium text-rose-600 dark:text-rose-400">Cancelled</p>
-                <p className="text-xl font-bold tracking-tight text-foreground mt-0.5">{bookingOverview.cancelledBookings}</p>
+                <p className="text-[11px] font-medium text-rose-600 dark:text-rose-400">
+                  Cancelled
+                </p>
+                <p className="text-xl font-bold tracking-tight text-foreground mt-0.5">
+                  {bookingOverview.cancelledBookings}
+                </p>
               </CardContent>
             </Card>
 
             <Card className="border border-border/60 shadow-xs">
               <CardContent className="p-3">
-                <p className="text-[11px] font-medium text-amber-600 dark:text-amber-400">Overstay</p>
-                <p className="text-xl font-bold tracking-tight text-foreground mt-0.5">{bookingOverview.overstayBookings}</p>
+                <p className="text-[11px] font-medium text-amber-600 dark:text-amber-400">
+                  Overstay
+                </p>
+                <p className="text-xl font-bold tracking-tight text-foreground mt-0.5">
+                  {bookingOverview.overstayBookings}
+                </p>
               </CardContent>
             </Card>
 
             <Card className="border border-border/60 shadow-xs">
               <CardContent className="p-3">
                 <p className="text-[11px] font-medium text-muted-foreground">Gross Revenue</p>
-                <p className="text-lg font-bold tracking-tight text-foreground mt-0.5">₹{bookingOverview.totalRevenue.toLocaleString()}</p>
+                <p className="text-lg font-bold tracking-tight text-foreground mt-0.5">
+                  ₹{bookingOverview.totalRevenue.toLocaleString()}
+                </p>
               </CardContent>
             </Card>
 
             <Card className="border border-border/60 shadow-xs">
               <CardContent className="p-3">
                 <p className="text-[11px] font-medium text-blue-600 dark:text-blue-400">Refunded</p>
-                <p className="text-lg font-bold tracking-tight text-foreground mt-0.5">₹{bookingOverview.totalRefunded.toLocaleString()}</p>
+                <p className="text-lg font-bold tracking-tight text-foreground mt-0.5">
+                  ₹{bookingOverview.totalRefunded.toLocaleString()}
+                </p>
               </CardContent>
             </Card>
           </div>
@@ -859,7 +960,10 @@ export const AdminOperationsPage: React.FC = () => {
                   </Select>
 
                   {/* Reset Filters */}
-                  {(bookingSearch || bookingStatus !== 'ALL' || bookingType !== 'ALL' || bookingPaymentStatus !== 'ALL') && (
+                  {(bookingSearch ||
+                    bookingStatus !== 'ALL' ||
+                    bookingType !== 'ALL' ||
+                    bookingPaymentStatus !== 'ALL') && (
                     <Button
                       variant="ghost"
                       size="sm"
@@ -943,8 +1047,12 @@ export const AdminOperationsPage: React.FC = () => {
 
                           {/* Customer */}
                           <td className="px-4 py-3">
-                            <div className="font-semibold text-foreground">{b.customerId?.fullName || 'Walk-in Guest'}</div>
-                            <div className="text-[11px] text-muted-foreground">{b.customerId?.mobileNumber || '—'}</div>
+                            <div className="font-semibold text-foreground">
+                              {b.customerId?.fullName || 'Walk-in Guest'}
+                            </div>
+                            <div className="text-[11px] text-muted-foreground">
+                              {b.customerId?.mobileNumber || '—'}
+                            </div>
                           </td>
 
                           {/* Vehicle */}
@@ -952,24 +1060,39 @@ export const AdminOperationsPage: React.FC = () => {
                             <span className="font-mono font-bold bg-muted/60 px-2 py-0.5 rounded text-[11px] text-foreground">
                               {b.vehicleNumber}
                             </span>
-                            <div className="text-[10px] text-muted-foreground mt-0.5">{b.vehicleType}</div>
+                            <div className="text-[10px] text-muted-foreground mt-0.5">
+                              {b.vehicleType}
+                            </div>
                           </td>
 
                           {/* Facility & Bay */}
                           <td className="px-4 py-3">
-                            <div className="font-medium text-foreground">{b.parkingLotId?.parkingName || '—'}</div>
+                            <div className="font-medium text-foreground">
+                              {b.parkingLotId?.parkingName || '—'}
+                            </div>
                             <div className="text-[11px] text-muted-foreground">
-                              Bay {b.currentSlotId?.slotNumber || '—'} ({b.floorId?.floorName || 'F1'} &bull; {b.zoneId?.zoneCode || 'Z'})
+                              Bay {b.currentSlotId?.slotNumber || '—'} (
+                              {b.floorId?.floorName || 'F1'} &bull; {b.zoneId?.zoneCode || 'Z'})
                             </div>
                           </td>
 
                           {/* Timestamps */}
                           <td className="px-4 py-3">
                             <div className="text-[11px] text-foreground">
-                              In: {new Date(b.scheduledEntryTime).toLocaleDateString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
+                              In:{' '}
+                              {new Date(b.scheduledEntryTime).toLocaleDateString([], {
+                                month: 'short',
+                                day: 'numeric',
+                                hour: '2-digit',
+                                minute: '2-digit',
+                              })}
                             </div>
                             <div className="text-[10px] text-muted-foreground">
-                              Out: {new Date(b.scheduledExitTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                              Out:{' '}
+                              {new Date(b.scheduledExitTime).toLocaleTimeString([], {
+                                hour: '2-digit',
+                                minute: '2-digit',
+                              })}
                             </div>
                           </td>
 
@@ -1130,18 +1253,25 @@ export const AdminOperationsPage: React.FC = () => {
             <Card className="border border-border/60 shadow-xs">
               <CardContent className="p-3">
                 <p className="text-[11px] font-medium text-muted-foreground">Longest Parked</p>
-                <p className="text-sm font-mono font-bold text-foreground mt-1 truncate" title={vehicleOverview.longestParkedVehicle?.vehicleNumber}>
+                <p
+                  className="text-sm font-mono font-bold text-foreground mt-1 truncate"
+                  title={vehicleOverview.longestParkedVehicle?.vehicleNumber}
+                >
                   {vehicleOverview.longestParkedVehicle?.vehicleNumber || '—'}
                 </p>
                 <p className="text-[10px] text-muted-foreground">
-                  {vehicleOverview.longestParkedVehicle ? `${Math.floor(vehicleOverview.longestParkedVehicle.durationMinutes / 60)}h ${vehicleOverview.longestParkedVehicle.durationMinutes % 60}m` : '—'}
+                  {vehicleOverview.longestParkedVehicle
+                    ? `${Math.floor(vehicleOverview.longestParkedVehicle.durationMinutes / 60)}h ${vehicleOverview.longestParkedVehicle.durationMinutes % 60}m`
+                    : '—'}
                 </p>
               </CardContent>
             </Card>
 
             <Card className="border border-border/60 shadow-xs">
               <CardContent className="p-3">
-                <p className="text-[11px] font-medium text-emerald-600 dark:text-emerald-400">Available Bays</p>
+                <p className="text-[11px] font-medium text-emerald-600 dark:text-emerald-400">
+                  Available Bays
+                </p>
                 <p className="text-xl font-bold tracking-tight text-foreground mt-0.5">
                   {vehicleOverview.availableSlots}
                 </p>
@@ -1317,26 +1447,38 @@ export const AdminOperationsPage: React.FC = () => {
 
                             {/* Customer */}
                             <td className="px-4 py-3">
-                              <div className="font-semibold text-foreground">{v.customer?.fullName || 'Walk-in Guest'}</div>
-                              <div className="text-[11px] text-muted-foreground">{v.customer?.mobileNumber || '—'}</div>
+                              <div className="font-semibold text-foreground">
+                                {v.customer?.fullName || 'Walk-in Guest'}
+                              </div>
+                              <div className="text-[11px] text-muted-foreground">
+                                {v.customer?.mobileNumber || '—'}
+                              </div>
                             </td>
 
                             {/* Vehicle Type */}
                             <td className="px-4 py-3">
-                              <span className="text-muted-foreground font-medium">{v.vehicleType}</span>
+                              <span className="text-muted-foreground font-medium">
+                                {v.vehicleType}
+                              </span>
                             </td>
 
                             {/* Facility & Bay */}
                             <td className="px-4 py-3">
-                              <div className="font-semibold text-foreground">{v.parkingLot?.parkingName || '—'}</div>
+                              <div className="font-semibold text-foreground">
+                                {v.parkingLot?.parkingName || '—'}
+                              </div>
                               <div className="text-[11px] text-muted-foreground">
-                                Bay {v.slot?.slotNumber || '—'} &bull; {v.floor?.floorName || 'F1'} &bull; Zone {v.zone?.zoneCode || 'A'}
+                                Bay {v.slot?.slotNumber || '—'} &bull; {v.floor?.floorName || 'F1'}{' '}
+                                &bull; Zone {v.zone?.zoneCode || 'A'}
                               </div>
                             </td>
 
                             {/* Entry Time */}
                             <td className="px-4 py-3 font-mono text-[11px]">
-                              {new Date(v.entryTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                              {new Date(v.entryTime).toLocaleTimeString([], {
+                                hour: '2-digit',
+                                minute: '2-digit',
+                              })}
                             </td>
 
                             {/* Live Duration (Auto-Ticker) */}
@@ -1352,7 +1494,9 @@ export const AdminOperationsPage: React.FC = () => {
 
                             {/* Gate Officer */}
                             <td className="px-4 py-3">
-                              <div className="font-medium text-foreground">{v.securityStaff?.fullName || 'Gate Guard'}</div>
+                              <div className="font-medium text-foreground">
+                                {v.securityStaff?.fullName || 'Gate Guard'}
+                              </div>
                               <div className="text-[10px] text-muted-foreground font-mono">
                                 {v.securityStaff?.employeeId || 'Verified'}
                               </div>
@@ -1361,12 +1505,18 @@ export const AdminOperationsPage: React.FC = () => {
                             {/* Tracking Status */}
                             <td className="px-4 py-3 text-center">
                               {v.trackingStatus === 'Overstayed' ? (
-                                <Badge variant="outline" className="bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/20 font-semibold gap-1">
+                                <Badge
+                                  variant="outline"
+                                  className="bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/20 font-semibold gap-1"
+                                >
                                   <AlertTriangle className="h-3 w-3" />
                                   Overstayed ({v.overstayMinutes}m)
                                 </Badge>
                               ) : (
-                                <Badge variant="outline" className="bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20 font-semibold gap-1">
+                                <Badge
+                                  variant="outline"
+                                  className="bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20 font-semibold gap-1"
+                                >
                                   <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
                                   Inside Parking
                                 </Badge>
@@ -1397,7 +1547,8 @@ export const AdminOperationsPage: React.FC = () => {
               <div className="flex items-center justify-between px-4 py-3 border-t border-border/60 text-xs">
                 <div className="text-muted-foreground">
                   Showing {vehicles.length > 0 ? (vehiclePage - 1) * vehicleLimit + 1 : 0} to{' '}
-                  {Math.min(vehiclePage * vehicleLimit, vehiclesTotal)} of {vehiclesTotal} vehicles inside
+                  {Math.min(vehiclePage * vehicleLimit, vehiclesTotal)} of {vehiclesTotal} vehicles
+                  inside
                 </div>
 
                 <div className="flex items-center gap-2">
@@ -1442,7 +1593,10 @@ export const AdminOperationsPage: React.FC = () => {
       {/* =================================================================== */}
 
       {/* A. Single Booking Detail Dialog */}
-      <Dialog open={Boolean(selectedBookingId)} onOpenChange={(open) => !open && setSelectedBookingId(null)}>
+      <Dialog
+        open={Boolean(selectedBookingId)}
+        onOpenChange={(open) => !open && setSelectedBookingId(null)}
+      >
         <DialogContent className="sm:max-w-3xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
@@ -1450,7 +1604,8 @@ export const AdminOperationsPage: React.FC = () => {
               Booking Dossier — {bookingDetail?.booking.bookingReference}
             </DialogTitle>
             <DialogDescription>
-              Complete physical bay context, customer identity, payment records, and chronological audit trail.
+              Complete physical bay context, customer identity, payment records, and chronological
+              audit trail.
             </DialogDescription>
           </DialogHeader>
 
@@ -1466,23 +1621,33 @@ export const AdminOperationsPage: React.FC = () => {
               {/* Summary Bar */}
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 bg-muted/40 p-3 rounded-lg border border-border/60">
                 <div>
-                  <div className="text-[10px] text-muted-foreground uppercase font-bold">Booking Status</div>
-                  <div className="mt-1">{renderBookingStatusBadge(bookingDetail.booking.bookingStatus)}</div>
+                  <div className="text-[10px] text-muted-foreground uppercase font-bold">
+                    Booking Status
+                  </div>
+                  <div className="mt-1">
+                    {renderBookingStatusBadge(bookingDetail.booking.bookingStatus)}
+                  </div>
                 </div>
                 <div>
-                  <div className="text-[10px] text-muted-foreground uppercase font-bold">Vehicle Plate</div>
+                  <div className="text-[10px] text-muted-foreground uppercase font-bold">
+                    Vehicle Plate
+                  </div>
                   <div className="font-mono font-bold text-foreground text-sm mt-0.5">
                     {bookingDetail.booking.vehicleNumber}
                   </div>
                 </div>
                 <div>
-                  <div className="text-[10px] text-muted-foreground uppercase font-bold">Total Charge</div>
+                  <div className="text-[10px] text-muted-foreground uppercase font-bold">
+                    Total Charge
+                  </div>
                   <div className="font-mono font-bold text-foreground text-sm mt-0.5">
                     ₹{bookingDetail.booking.totalAmount.toFixed(2)}
                   </div>
                 </div>
                 <div>
-                  <div className="text-[10px] text-muted-foreground uppercase font-bold">Allocated Bay</div>
+                  <div className="text-[10px] text-muted-foreground uppercase font-bold">
+                    Allocated Bay
+                  </div>
                   <div className="font-semibold text-foreground mt-0.5">
                     Bay {bookingDetail.booking.currentSlotId?.slotNumber || '—'}
                   </div>
@@ -1494,7 +1659,9 @@ export const AdminOperationsPage: React.FC = () => {
                 <TabsList className="grid grid-cols-3 h-8 text-xs">
                   <TabsTrigger value="context">Overview &amp; Bay</TabsTrigger>
                   <TabsTrigger value="payments">Financials &amp; Refunds</TabsTrigger>
-                  <TabsTrigger value="timeline">Audit Timeline ({bookingDetail.timeline.length})</TabsTrigger>
+                  <TabsTrigger value="timeline">
+                    Audit Timeline ({bookingDetail.timeline.length})
+                  </TabsTrigger>
                 </TabsList>
 
                 {/* Tab 1: Bay & Parties */}
@@ -1505,10 +1672,23 @@ export const AdminOperationsPage: React.FC = () => {
                         <div className="font-bold text-[11px] uppercase tracking-wider text-muted-foreground border-b pb-1">
                           Driver / Customer
                         </div>
-                        <div><strong>Name:</strong> {bookingDetail.booking.customerId?.fullName || 'Walk-in'}</div>
-                        <div><strong>Email:</strong> {bookingDetail.booking.customerId?.email || '—'}</div>
-                        <div><strong>Mobile:</strong> {bookingDetail.booking.customerId?.mobileNumber || '—'}</div>
-                        <div><strong>Vehicle Model:</strong> {bookingDetail.booking.vehicleId?.vehicleBrand} {bookingDetail.booking.vehicleId?.vehicleModel} ({bookingDetail.booking.vehicleType})</div>
+                        <div>
+                          <strong>Name:</strong>{' '}
+                          {bookingDetail.booking.customerId?.fullName || 'Walk-in'}
+                        </div>
+                        <div>
+                          <strong>Email:</strong> {bookingDetail.booking.customerId?.email || '—'}
+                        </div>
+                        <div>
+                          <strong>Mobile:</strong>{' '}
+                          {bookingDetail.booking.customerId?.mobileNumber || '—'}
+                        </div>
+                        <div>
+                          <strong>Vehicle Model:</strong>{' '}
+                          {bookingDetail.booking.vehicleId?.vehicleBrand}{' '}
+                          {bookingDetail.booking.vehicleId?.vehicleModel} (
+                          {bookingDetail.booking.vehicleType})
+                        </div>
                       </CardContent>
                     </Card>
 
@@ -1517,10 +1697,23 @@ export const AdminOperationsPage: React.FC = () => {
                         <div className="font-bold text-[11px] uppercase tracking-wider text-muted-foreground border-b pb-1">
                           Facility &amp; Owner
                         </div>
-                        <div><strong>Facility:</strong> {bookingDetail.booking.parkingLotId?.parkingName}</div>
-                        <div><strong>Address:</strong> {bookingDetail.booking.parkingLotId?.address}, {bookingDetail.booking.parkingLotId?.city}</div>
-                        <div><strong>Owner:</strong> {bookingDetail.owner?.fullName} ({bookingDetail.owner?.businessName || 'Partner'})</div>
-                        <div><strong>Bay Location:</strong> Floor {bookingDetail.booking.floorId?.floorName} &bull; Zone {bookingDetail.booking.zoneId?.zoneCode}</div>
+                        <div>
+                          <strong>Facility:</strong>{' '}
+                          {bookingDetail.booking.parkingLotId?.parkingName}
+                        </div>
+                        <div>
+                          <strong>Address:</strong> {bookingDetail.booking.parkingLotId?.address},{' '}
+                          {bookingDetail.booking.parkingLotId?.city}
+                        </div>
+                        <div>
+                          <strong>Owner:</strong> {bookingDetail.owner?.fullName} (
+                          {bookingDetail.owner?.businessName || 'Partner'})
+                        </div>
+                        <div>
+                          <strong>Bay Location:</strong> Floor{' '}
+                          {bookingDetail.booking.floorId?.floorName} &bull; Zone{' '}
+                          {bookingDetail.booking.zoneId?.zoneCode}
+                        </div>
                       </CardContent>
                     </Card>
                   </div>
@@ -1532,13 +1725,22 @@ export const AdminOperationsPage: React.FC = () => {
                       </div>
                       <div className="grid grid-cols-2 gap-2">
                         <div>
-                          <strong>Scheduled Window:</strong><br />
-                          {new Date(bookingDetail.booking.scheduledEntryTime).toLocaleString()} &rarr; {new Date(bookingDetail.booking.scheduledExitTime).toLocaleString()}
+                          <strong>Scheduled Window:</strong>
+                          <br />
+                          {new Date(bookingDetail.booking.scheduledEntryTime).toLocaleString()}{' '}
+                          &rarr;{' '}
+                          {new Date(bookingDetail.booking.scheduledExitTime).toLocaleString()}
                         </div>
                         <div>
-                          <strong>Actual Entry / Exit:</strong><br />
-                          {bookingDetail.booking.actualEntryTime ? new Date(bookingDetail.booking.actualEntryTime).toLocaleString() : 'Not Checked In'} &rarr;{' '}
-                          {bookingDetail.booking.actualExitTime ? new Date(bookingDetail.booking.actualExitTime).toLocaleString() : 'Not Checked Out'}
+                          <strong>Actual Entry / Exit:</strong>
+                          <br />
+                          {bookingDetail.booking.actualEntryTime
+                            ? new Date(bookingDetail.booking.actualEntryTime).toLocaleString()
+                            : 'Not Checked In'}{' '}
+                          &rarr;{' '}
+                          {bookingDetail.booking.actualExitTime
+                            ? new Date(bookingDetail.booking.actualExitTime).toLocaleString()
+                            : 'Not Checked Out'}
                         </div>
                       </div>
                     </CardContent>
@@ -1556,19 +1758,34 @@ export const AdminOperationsPage: React.FC = () => {
                             {renderPaymentStatusBadge(p.paymentStatus)}
                           </div>
                           <div className="grid grid-cols-2 gap-2 mt-1">
-                            <div>Method: <strong>{p.paymentMethod}</strong></div>
-                            <div>Amount: <strong className="font-mono">₹{p.amount.toFixed(2)}</strong></div>
-                            <div>Transaction ID: <span className="font-mono text-[10px]">{p.transactionId || '—'}</span></div>
+                            <div>
+                              Method: <strong>{p.paymentMethod}</strong>
+                            </div>
+                            <div>
+                              Amount: <strong className="font-mono">₹{p.amount.toFixed(2)}</strong>
+                            </div>
+                            <div>
+                              Transaction ID:{' '}
+                              <span className="font-mono text-[10px]">
+                                {p.transactionId || '—'}
+                              </span>
+                            </div>
                             <div>Date: {new Date(p.createdAt).toLocaleString()}</div>
                           </div>
 
                           {p.refunds && p.refunds.length > 0 && (
                             <div className="mt-2 pt-2 border-t border-border/60 bg-blue-50/50 dark:bg-blue-950/20 p-2 rounded">
-                              <div className="font-bold text-blue-700 dark:text-blue-400">Processed Refunds:</div>
+                              <div className="font-bold text-blue-700 dark:text-blue-400">
+                                Processed Refunds:
+                              </div>
                               {p.refunds.map((r, i) => (
                                 <div key={i} className="text-[11px] mt-1">
-                                  Ref: <span className="font-mono font-semibold">{r.refundReference}</span> &bull;{' '}
-                                  Amount: <strong>₹{r.refundAmount}</strong> ({r.refundStatus})<br />
+                                  Ref:{' '}
+                                  <span className="font-mono font-semibold">
+                                    {r.refundReference}
+                                  </span>{' '}
+                                  &bull; Amount: <strong>₹{r.refundAmount}</strong> (
+                                  {r.refundStatus})<br />
                                   Reason: <em>{r.refundReason}</em>
                                 </div>
                               ))}
@@ -1584,17 +1801,28 @@ export const AdminOperationsPage: React.FC = () => {
                 <TabsContent value="timeline" className="space-y-2 pt-2">
                   <div className="space-y-2 max-h-[300px] overflow-y-auto pr-1">
                     {bookingDetail.timeline.map((t) => (
-                      <div key={t._id} className="flex gap-2.5 items-start bg-muted/30 p-2 rounded border border-border/40">
+                      <div
+                        key={t._id}
+                        className="flex gap-2.5 items-start bg-muted/30 p-2 rounded border border-border/40"
+                      >
                         <div className="p-1 bg-primary/10 rounded text-primary mt-0.5">
                           <Activity className="h-3.5 w-3.5" />
                         </div>
                         <div className="flex-1">
                           <div className="flex items-center justify-between">
                             <span className="font-semibold text-foreground">{t.eventTitle}</span>
-                            <span className="text-[10px] text-muted-foreground">{new Date(t.eventTime).toLocaleString()}</span>
+                            <span className="text-[10px] text-muted-foreground">
+                              {new Date(t.eventTime).toLocaleString()}
+                            </span>
                           </div>
-                          {t.eventDescription && <div className="text-[11px] text-muted-foreground mt-0.5">{t.eventDescription}</div>}
-                          <div className="text-[10px] text-primary/80 mt-1 font-mono">Source: {t.eventSource}</div>
+                          {t.eventDescription && (
+                            <div className="text-[11px] text-muted-foreground mt-0.5">
+                              {t.eventDescription}
+                            </div>
+                          )}
+                          <div className="text-[10px] text-primary/80 mt-1 font-mono">
+                            Source: {t.eventSource}
+                          </div>
                         </div>
                       </div>
                     ))}
@@ -1618,8 +1846,15 @@ export const AdminOperationsPage: React.FC = () => {
               >
                 Cancel Booking
               </Button>
-            ) : <div />}
-            <Button variant="outline" size="sm" onClick={() => setSelectedBookingId(null)} className="text-xs">
+            ) : (
+              <div />
+            )}
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setSelectedBookingId(null)}
+              className="text-xs"
+            >
               Close
             </Button>
           </DialogFooter>
@@ -1635,7 +1870,8 @@ export const AdminOperationsPage: React.FC = () => {
               Administrative Booking Cancellation
             </DialogTitle>
             <DialogDescription>
-              Cancel reservation {cancelTarget?.bookingReference} and process centralized platform refund.
+              Cancel reservation {cancelTarget?.bookingReference} and process centralized platform
+              refund.
             </DialogDescription>
           </DialogHeader>
 
@@ -1646,14 +1882,25 @@ export const AdminOperationsPage: React.FC = () => {
                 Operational Impact Notice
               </div>
               <p>
-                Cancelling this booking will immediately release Bay <strong>{cancelTarget?.currentSlotId?.slotNumber || 'Allocated Bay'}</strong> back to Available status, log an immutable audit trail, dispatch an in-app notification &amp; branded email to the customer, and trigger refund processing.
+                Cancelling this booking will immediately release Bay{' '}
+                <strong>{cancelTarget?.currentSlotId?.slotNumber || 'Allocated Bay'}</strong> back
+                to Available status, log an immutable audit trail, dispatch an in-app notification
+                &amp; branded email to the customer, and trigger refund processing.
               </p>
             </div>
 
             <div className="bg-muted/40 p-2.5 rounded border border-border/60">
-              <div>Refund Amount: <strong className="font-mono text-sm text-foreground">₹{cancelTarget?.totalAmount.toFixed(2)}</strong></div>
+              <div>
+                Refund Amount:{' '}
+                <strong className="font-mono text-sm text-foreground">
+                  ₹{cancelTarget?.totalAmount.toFixed(2)}
+                </strong>
+              </div>
               <div className="text-[11px] text-muted-foreground mt-0.5">
-                Method: {cancelTarget?.payment?.paymentMethod || 'RAZORPAY'} &bull; Status: {cancelTarget?.payment?.paymentMethod === 'RAZORPAY' ? 'Online Gateway Reversal' : 'Cash Reversal at Gate'}
+                Method: {cancelTarget?.payment?.paymentMethod || 'RAZORPAY'} &bull; Status:{' '}
+                {cancelTarget?.payment?.paymentMethod === 'RAZORPAY'
+                  ? 'Online Gateway Reversal'
+                  : 'Cash Reversal at Gate'}
               </div>
             </div>
 
@@ -1694,7 +1941,11 @@ export const AdminOperationsPage: React.FC = () => {
               disabled={cancelSubmitting}
               className="text-xs gap-1.5"
             >
-              {cancelSubmitting ? <RefreshCw className="h-3.5 w-3.5 animate-spin" /> : <Ban className="h-3.5 w-3.5" />}
+              {cancelSubmitting ? (
+                <RefreshCw className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <Ban className="h-3.5 w-3.5" />
+              )}
               Confirm Cancellation
             </Button>
           </DialogFooter>
@@ -1702,7 +1953,10 @@ export const AdminOperationsPage: React.FC = () => {
       </Dialog>
 
       {/* C. Dedicated Cancellation Details Modal */}
-      <Dialog open={Boolean(cancellationDetails)} onOpenChange={(open) => !open && setCancellationDetails(null)}>
+      <Dialog
+        open={Boolean(cancellationDetails)}
+        onOpenChange={(open) => !open && setCancellationDetails(null)}
+      >
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
@@ -1717,24 +1971,43 @@ export const AdminOperationsPage: React.FC = () => {
           {cancellationDetails && (
             <div className="space-y-3 text-xs">
               <div className="bg-muted/40 p-3 rounded-lg border border-border/60 space-y-1.5">
-                <div><strong>Cancelled By:</strong> {cancellationDetails.cancellationBy}</div>
-                <div><strong>Date &amp; Time:</strong> {new Date(cancellationDetails.cancelledAt).toLocaleString()}</div>
-                <div><strong>Reason:</strong> <span className="text-rose-600 font-medium">{cancellationDetails.cancellationReason}</span></div>
+                <div>
+                  <strong>Cancelled By:</strong> {cancellationDetails.cancellationBy}
+                </div>
+                <div>
+                  <strong>Date &amp; Time:</strong>{' '}
+                  {new Date(cancellationDetails.cancelledAt).toLocaleString()}
+                </div>
+                <div>
+                  <strong>Reason:</strong>{' '}
+                  <span className="text-rose-600 font-medium">
+                    {cancellationDetails.cancellationReason}
+                  </span>
+                </div>
               </div>
 
               <div className="bg-emerald-500/10 border border-emerald-500/20 p-3 rounded-lg text-emerald-800 dark:text-emerald-300 space-y-1">
                 <div className="font-bold">Refund Settlement:</div>
-                <div className="text-sm font-mono font-bold">₹{cancellationDetails.refundAmount.toFixed(2)}</div>
-                <div>Payment Method: <strong>{cancellationDetails.paymentMethod}</strong></div>
-                <div>Status: <strong>{cancellationDetails.paymentStatus}</strong></div>
+                <div className="text-sm font-mono font-bold">
+                  ₹{cancellationDetails.refundAmount.toFixed(2)}
+                </div>
+                <div>
+                  Payment Method: <strong>{cancellationDetails.paymentMethod}</strong>
+                </div>
+                <div>
+                  Status: <strong>{cancellationDetails.paymentStatus}</strong>
+                </div>
               </div>
 
               {cancellationDetails.refunds && cancellationDetails.refunds.length > 0 && (
                 <div className="border border-border/60 rounded p-2.5 space-y-1 bg-muted/20">
-                  <div className="font-semibold text-muted-foreground uppercase text-[10px]">Gateway References:</div>
+                  <div className="font-semibold text-muted-foreground uppercase text-[10px]">
+                    Gateway References:
+                  </div>
                   {cancellationDetails.refunds.map((r, i) => (
                     <div key={i} className="text-[11px]">
-                      Ref: <span className="font-mono">{r.refundReference}</span> &bull; {r.refundStatus}
+                      Ref: <span className="font-mono">{r.refundReference}</span> &bull;{' '}
+                      {r.refundStatus}
                     </div>
                   ))}
                 </div>
@@ -1743,7 +2016,12 @@ export const AdminOperationsPage: React.FC = () => {
           )}
 
           <DialogFooter>
-            <Button variant="outline" size="sm" onClick={() => setCancellationDetails(null)} className="text-xs">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setCancellationDetails(null)}
+              className="text-xs"
+            >
               Close
             </Button>
           </DialogFooter>
@@ -1751,7 +2029,10 @@ export const AdminOperationsPage: React.FC = () => {
       </Dialog>
 
       {/* D. Live Vehicle Detail Dossier Modal */}
-      <Dialog open={Boolean(selectedVehicleBookingId)} onOpenChange={(open) => !open && setSelectedVehicleBookingId(null)}>
+      <Dialog
+        open={Boolean(selectedVehicleBookingId)}
+        onOpenChange={(open) => !open && setSelectedVehicleBookingId(null)}
+      >
         <DialogContent className="sm:max-w-2xl max-h-[85vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
@@ -1775,7 +2056,9 @@ export const AdminOperationsPage: React.FC = () => {
               {/* Top Live Presence Banner */}
               <div className="p-3 rounded-lg border border-border/60 bg-muted/40 flex items-center justify-between">
                 <div>
-                  <div className="text-[10px] text-muted-foreground uppercase font-bold">Physical Presence</div>
+                  <div className="text-[10px] text-muted-foreground uppercase font-bold">
+                    Physical Presence
+                  </div>
                   <div className="font-mono font-bold text-lg text-foreground mt-0.5">
                     {vehicleDetail.booking.vehicleNumber}
                   </div>
@@ -1796,7 +2079,8 @@ export const AdminOperationsPage: React.FC = () => {
                     {vehicleDetail.timing.isOverstay ? 'Overstayed' : 'Inside Facility'}
                   </Badge>
                   <div className="font-mono text-xs text-muted-foreground mt-1">
-                    Live Duration: {Math.floor(vehicleDetail.timing.liveDurationMinutes / 60)}h {vehicleDetail.timing.liveDurationMinutes % 60}m
+                    Live Duration: {Math.floor(vehicleDetail.timing.liveDurationMinutes / 60)}h{' '}
+                    {vehicleDetail.timing.liveDurationMinutes % 60}m
                   </div>
                 </div>
               </div>
@@ -1808,10 +2092,21 @@ export const AdminOperationsPage: React.FC = () => {
                     <div className="font-bold text-[11px] uppercase tracking-wider text-muted-foreground border-b pb-1">
                       Bay Location
                     </div>
-                    <div><strong>Facility:</strong> {vehicleDetail.parkingLot?.parkingName}</div>
-                    <div><strong>Address:</strong> {vehicleDetail.parkingLot?.address}, {vehicleDetail.parkingLot?.city}</div>
-                    <div><strong>Bay:</strong> Bay {vehicleDetail.bayLocation.slot?.slotNumber}</div>
-                    <div><strong>Floor &amp; Zone:</strong> {vehicleDetail.bayLocation.floor?.floorName} &bull; Zone {vehicleDetail.bayLocation.zone?.zoneCode}</div>
+                    <div>
+                      <strong>Facility:</strong> {vehicleDetail.parkingLot?.parkingName}
+                    </div>
+                    <div>
+                      <strong>Address:</strong> {vehicleDetail.parkingLot?.address},{' '}
+                      {vehicleDetail.parkingLot?.city}
+                    </div>
+                    <div>
+                      <strong>Bay:</strong> Bay {vehicleDetail.bayLocation.slot?.slotNumber}
+                    </div>
+                    <div>
+                      <strong>Floor &amp; Zone:</strong>{' '}
+                      {vehicleDetail.bayLocation.floor?.floorName} &bull; Zone{' '}
+                      {vehicleDetail.bayLocation.zone?.zoneCode}
+                    </div>
                   </CardContent>
                 </Card>
 
@@ -1820,10 +2115,21 @@ export const AdminOperationsPage: React.FC = () => {
                     <div className="font-bold text-[11px] uppercase tracking-wider text-muted-foreground border-b pb-1">
                       Customer &amp; Gate Guard
                     </div>
-                    <div><strong>Customer:</strong> {vehicleDetail.customer?.fullName || 'Walk-in Guest'}</div>
-                    <div><strong>Phone:</strong> {vehicleDetail.customer?.mobileNumber || '—'}</div>
-                    <div><strong>Entry Guard:</strong> {vehicleDetail.securityOfficer?.fullName || 'Duty Officer'}</div>
-                    <div><strong>Guard ID:</strong> {vehicleDetail.securityOfficer?.employeeId || 'Verified'}</div>
+                    <div>
+                      <strong>Customer:</strong>{' '}
+                      {vehicleDetail.customer?.fullName || 'Walk-in Guest'}
+                    </div>
+                    <div>
+                      <strong>Phone:</strong> {vehicleDetail.customer?.mobileNumber || '—'}
+                    </div>
+                    <div>
+                      <strong>Entry Guard:</strong>{' '}
+                      {vehicleDetail.securityOfficer?.fullName || 'Duty Officer'}
+                    </div>
+                    <div>
+                      <strong>Guard ID:</strong>{' '}
+                      {vehicleDetail.securityOfficer?.employeeId || 'Verified'}
+                    </div>
                   </CardContent>
                 </Card>
               </div>
@@ -1835,9 +2141,13 @@ export const AdminOperationsPage: React.FC = () => {
                     Gate Movement Ledger ({vehicleDetail.movementLogs.length})
                   </div>
                   {vehicleDetail.movementLogs.map((m: any, i: number) => (
-                    <div key={i} className="flex items-center justify-between p-2 bg-muted/20 rounded border border-border/40 text-[11px]">
+                    <div
+                      key={i}
+                      className="flex items-center justify-between p-2 bg-muted/20 rounded border border-border/40 text-[11px]"
+                    >
                       <div>
-                        <strong>{m.entryMethod || 'QR Code'} Entry</strong> by {m.verifiedBy?.fullName || 'Security Guard'}
+                        <strong>{m.entryMethod || 'QR Code'} Entry</strong> by{' '}
+                        {m.verifiedBy?.fullName || 'Security Guard'}
                       </div>
                       <div className="font-mono text-muted-foreground">
                         {new Date(m.entryTime).toLocaleString()}
@@ -1850,7 +2160,12 @@ export const AdminOperationsPage: React.FC = () => {
           ) : null}
 
           <DialogFooter>
-            <Button variant="outline" size="sm" onClick={() => setSelectedVehicleBookingId(null)} className="text-xs">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setSelectedVehicleBookingId(null)}
+              className="text-xs"
+            >
               Close
             </Button>
           </DialogFooter>

@@ -103,7 +103,15 @@ export interface QrVerificationResult {
   entryIneligibilityReason: string | null;
   eligibleForExit: boolean;
   exitIneligibilityReason: string | null;
-  availableActions: Array<'ALLOW_ENTRY' | 'REJECT' | 'CANCEL' | 'VERIFY_EXIT' | 'COLLECT_OVERSTAY_CASH' | 'COLLECT_EXTENSION_CASH' | 'COLLECT_EXIT_CASH'>;
+  availableActions: Array<
+    | 'ALLOW_ENTRY'
+    | 'REJECT'
+    | 'CANCEL'
+    | 'VERIFY_EXIT'
+    | 'COLLECT_OVERSTAY_CASH'
+    | 'COLLECT_EXTENSION_CASH'
+    | 'COLLECT_EXIT_CASH'
+  >;
   pendingCashExtension?: {
     paymentId: string;
     paymentReference: string;
@@ -484,7 +492,10 @@ export const securityApi = {
     bookingId: string;
     notes?: string;
   }): Promise<{ success: boolean; message: string; incidentId?: string }> => {
-    const res = await apiClient.post<{ success: boolean; data: { success: boolean; message: string; incidentId?: string } }>(
+    const res = await apiClient.post<{
+      success: boolean;
+      data: { success: boolean; message: string; incidentId?: string };
+    }>(
       `/security/bookings/${encodeURIComponent(payload.bookingId)}/extension-cash/record-unpaid`,
       payload,
     );
@@ -572,7 +583,8 @@ export const securityApi = {
       parkingLotId: params.parkingLotId,
       vehicleType: params.vehicleType,
     });
-    if (params.durationHours !== undefined) query.set('durationHours', String(params.durationHours));
+    if (params.durationHours !== undefined)
+      query.set('durationHours', String(params.durationHours));
     if (params.entryTime) query.set('entryTime', params.entryTime);
     if (params.exitTime) query.set('exitTime', params.exitTime);
 
@@ -650,7 +662,8 @@ export const securityApi = {
     });
     if (params.status && params.status !== 'ALL') query.set('status', params.status);
     if (params.severity && params.severity !== 'ALL') query.set('severity', params.severity);
-    if (params.incidentType && params.incidentType !== 'ALL') query.set('incidentType', params.incidentType);
+    if (params.incidentType && params.incidentType !== 'ALL')
+      query.set('incidentType', params.incidentType);
     if (params.search && params.search.trim()) query.set('search', params.search.trim());
 
     const res = await apiClient.get<{ success: boolean; data: SecurityIncidentListResult }>(
@@ -669,9 +682,7 @@ export const securityApi = {
     return res.data.data;
   },
 
-  createIncident: async (
-    payload: CreateIncidentPayload,
-  ): Promise<SecurityIncident> => {
+  createIncident: async (payload: CreateIncidentPayload): Promise<SecurityIncident> => {
     const res = await apiClient.post<{ success: boolean; data: SecurityIncident }>(
       '/security/incidents',
       payload,
@@ -720,14 +731,13 @@ export const securityApi = {
     for (const img of images) {
       formData.append('images', img);
     }
-    const res = await apiClient.post<{ success: boolean; data: { urls: string[]; filenames: string[] } }>(
-      '/security/incidents/upload-images',
-      formData,
-      {
-        headers: { 'Content-Type': 'multipart/form-data' },
-        params: { parkingLotId },
-      },
-    );
+    const res = await apiClient.post<{
+      success: boolean;
+      data: { urls: string[]; filenames: string[] };
+    }>('/security/incidents/upload-images', formData, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+      params: { parkingLotId },
+    });
     return res.data.data;
   },
 
@@ -737,7 +747,8 @@ export const securityApi = {
     });
     if (params.startDate) query.set('startDate', params.startDate);
     if (params.endDate) query.set('endDate', params.endDate);
-    if (params.movementType && params.movementType !== 'ALL') query.set('movementType', params.movementType);
+    if (params.movementType && params.movementType !== 'ALL')
+      query.set('movementType', params.movementType);
     if (params.vehicleNumber) query.set('vehicleNumber', params.vehicleNumber);
     if (params.customerName) query.set('customerName', params.customerName);
     if (params.staffId && params.staffId !== 'ALL') query.set('staffId', params.staffId);
@@ -767,7 +778,8 @@ export const securityApi = {
     });
     if (params.startDate) query.set('startDate', params.startDate);
     if (params.endDate) query.set('endDate', params.endDate);
-    if (params.movementType && params.movementType !== 'ALL') query.set('movementType', params.movementType);
+    if (params.movementType && params.movementType !== 'ALL')
+      query.set('movementType', params.movementType);
     if (params.vehicleNumber) query.set('vehicleNumber', params.vehicleNumber);
     if (params.customerName) query.set('customerName', params.customerName);
     if (params.staffId && params.staffId !== 'ALL') query.set('staffId', params.staffId);
@@ -931,7 +943,8 @@ export interface SecurityIncident {
   incidentSource: string;
   incidentType: string;
   severity: 'Low' | 'Medium' | 'High' | 'Critical';
-  incidentStatus: 'Open' | 'Under Investigation' | 'Resolved' | 'Closed' | 'Pending' | 'Resolving' | string;
+  incidentStatus:
+    'Open' | 'Under Investigation' | 'Resolved' | 'Closed' | 'Pending' | 'Resolving' | string;
   title: string;
   description: string;
   attachments: string[];
@@ -1105,4 +1118,3 @@ export interface MovementLogsQueryParams {
   page?: number;
   limit?: number;
 }
-

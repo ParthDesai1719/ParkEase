@@ -24,11 +24,7 @@ interface CanvasElementProps {
   onPointerDown: (e: React.PointerEvent, el: LayoutElementData) => void;
   onRotate?: (elementId: string, customAngleOrDelta?: number, isDelta?: boolean) => void;
   onRemove?: (elementId: string) => void;
-  onResizeStart?: (
-    e: React.PointerEvent,
-    elementId: string,
-    handle?: ResizeHandlePosition,
-  ) => void;
+  onResizeStart?: (e: React.PointerEvent, elementId: string, handle?: ResizeHandlePosition) => void;
   onConnectLane?: (el: LayoutElementData, connectionType: LaneConnectionType) => void;
   isConnectionHighlighted?: boolean;
   isZoneHighlighted?: boolean;
@@ -47,7 +43,7 @@ export function getRotatedCursor(
   baseDirection: 'e' | 'w' | 's' | 'n' | 'se' | 'sw' | 'ne' | 'nw',
   rotation = 0,
 ): string {
-  const normRot = ((Math.round(rotation / 45) * 45) % 360 + 360) % 360;
+  const normRot = (((Math.round(rotation / 45) * 45) % 360) + 360) % 360;
   const dirAngles: Record<string, number> = {
     e: 0,
     se: 45,
@@ -123,12 +119,7 @@ export const CanvasElement: React.FC<CanvasElementProps> = ({
       const wRight = wLeft + wW;
       const wBottom = wTop + wH;
 
-      const intersects = !(
-        gRight < wLeft ||
-        gLeft > wRight ||
-        gBottom < wTop ||
-        gTop > wBottom
-      );
+      const intersects = !(gRight < wLeft || gLeft > wRight || gBottom < wTop || gTop > wBottom);
 
       if (intersects) {
         const overlapWorldLeft = Math.max(wLeft, gLeft);
@@ -160,17 +151,13 @@ export const CanvasElement: React.FC<CanvasElementProps> = ({
       id={`canvas-elem-${elementId}`}
       transform={transform}
       className={`select-none ${
-        isEdit
-          ? activeTool === 'measure'
-            ? 'cursor-crosshair'
-            : 'cursor-move'
-          : 'cursor-pointer'
+        isEdit ? (activeTool === 'measure' ? 'cursor-crosshair' : 'cursor-move') : 'cursor-pointer'
       } group transition-all ${
         isConnectionHighlighted
           ? 'filter drop-shadow(0 0 12px rgba(6, 182, 212, 0.85))'
           : isSelected
-          ? 'filter drop-shadow(0 0 6px rgba(59, 130, 246, 0.6))'
-          : ''
+            ? 'filter drop-shadow(0 0 6px rgba(59, 130, 246, 0.6))'
+            : ''
       }`}
       onPointerDown={(e) => {
         if (isEdit) {
@@ -209,245 +196,267 @@ export const CanvasElement: React.FC<CanvasElementProps> = ({
       )}
 
       {/* 1. PARKING SLOT */}
-      {elementType === 'ParkingSlot' && (() => {
-        const isBooking = mode === 'booking';
-        const effectiveStatus = element.effectiveStatus || 'Available';
-        const isCompatible = element.isVehicleCompatible !== false;
+      {elementType === 'ParkingSlot' &&
+        (() => {
+          const isBooking = mode === 'booking';
+          const effectiveStatus = element.effectiveStatus || 'Available';
+          const isCompatible = element.isVehicleCompatible !== false;
 
-        // Determine booking status visual colors (Available=Green, Reserved=Yellow, Occupied=Red, Maintenance=Grey, Selected=Blue)
-        let bookingFill = 'rgba(16, 185, 129, 0.22)';
-        let bookingStroke = '#10b981';
-        let statusLabel = 'AVAILABLE';
-        let statusBadgeClass = 'text-emerald-300 bg-emerald-950/90 border border-emerald-500/40';
-        let carIconClass = 'text-emerald-400';
+          // Determine booking status visual colors (Available=Green, Reserved=Yellow, Occupied=Red, Maintenance=Grey, Selected=Blue)
+          let bookingFill = 'rgba(16, 185, 129, 0.22)';
+          let bookingStroke = '#10b981';
+          let statusLabel = 'AVAILABLE';
+          let statusBadgeClass = 'text-emerald-300 bg-emerald-950/90 border border-emerald-500/40';
+          let carIconClass = 'text-emerald-400';
 
-        if (isBooking) {
-          if (isSelected) {
-            bookingFill = 'rgba(59, 130, 246, 0.38)';
-            bookingStroke = '#3b82f6';
-            statusLabel = 'SELECTED';
-            statusBadgeClass = 'text-blue-200 bg-blue-950/95 border border-blue-400';
-            carIconClass = 'text-blue-300';
-          } else if (effectiveStatus === 'Under Maintenance') {
-            bookingFill = 'rgba(100, 116, 139, 0.25)';
-            bookingStroke = '#64748b';
-            statusLabel = 'MAINTENANCE';
-            statusBadgeClass = 'text-slate-300 bg-slate-900/90 border border-slate-600/50';
-            carIconClass = 'text-slate-400';
-          } else if (effectiveStatus === 'Barrier Open' || element.color === '#38bdf8') {
-            bookingFill = 'rgba(56, 189, 248, 0.35)';
-            bookingStroke = '#38bdf8';
-            statusLabel = 'BARRIER OPEN';
-            statusBadgeClass = 'text-sky-200 bg-sky-950/95 border border-sky-400 font-bold';
-            carIconClass = 'text-sky-300';
-          } else if (effectiveStatus === 'Overstay') {
-            bookingFill = 'rgba(220, 38, 38, 0.35)';
-            bookingStroke = '#dc2626';
-            statusLabel = 'OVERSTAY';
-            statusBadgeClass = 'text-red-200 bg-red-950/95 border border-red-500 font-black animate-pulse';
-            carIconClass = 'text-red-300';
-          } else if (effectiveStatus === 'Occupied') {
-            bookingFill = 'rgba(239, 68, 68, 0.26)';
-            bookingStroke = '#ef4444';
-            statusLabel = 'OCCUPIED';
-            statusBadgeClass = 'text-red-300 bg-red-950/90 border border-red-500/40';
-            carIconClass = 'text-red-400';
-          } else if (effectiveStatus === 'Reserved') {
-            bookingFill = 'rgba(234, 179, 8, 0.26)';
-            bookingStroke = '#eab308';
-            statusLabel = 'RESERVED';
-            statusBadgeClass = 'text-amber-300 bg-amber-950/90 border border-amber-500/40';
-            carIconClass = 'text-amber-400';
-          } else if (effectiveStatus === 'Available') {
-            if ((element as any).isOverflow) {
-              bookingFill = 'rgba(100, 116, 139, 0.22)';
+          if (isBooking) {
+            if (isSelected) {
+              bookingFill = 'rgba(59, 130, 246, 0.38)';
+              bookingStroke = '#3b82f6';
+              statusLabel = 'SELECTED';
+              statusBadgeClass = 'text-blue-200 bg-blue-950/95 border border-blue-400';
+              carIconClass = 'text-blue-300';
+            } else if (effectiveStatus === 'Under Maintenance') {
+              bookingFill = 'rgba(100, 116, 139, 0.25)';
               bookingStroke = '#64748b';
-              statusLabel = 'OVERFLOW (FROZEN)';
-              statusBadgeClass = 'text-slate-300 bg-slate-800/90 border border-slate-600/60 font-mono';
+              statusLabel = 'MAINTENANCE';
+              statusBadgeClass = 'text-slate-300 bg-slate-900/90 border border-slate-600/50';
               carIconClass = 'text-slate-400';
-            } else {
-              bookingFill = 'rgba(16, 185, 129, 0.22)';
-              bookingStroke = '#10b981';
-              statusLabel = 'AVAILABLE';
-              statusBadgeClass = 'text-emerald-300 bg-emerald-950/90 border border-emerald-500/40';
-              carIconClass = 'text-emerald-400';
+            } else if (effectiveStatus === 'Barrier Open' || element.color === '#38bdf8') {
+              bookingFill = 'rgba(56, 189, 248, 0.35)';
+              bookingStroke = '#38bdf8';
+              statusLabel = 'BARRIER OPEN';
+              statusBadgeClass = 'text-sky-200 bg-sky-950/95 border border-sky-400 font-bold';
+              carIconClass = 'text-sky-300';
+            } else if (effectiveStatus === 'Overstay') {
+              bookingFill = 'rgba(220, 38, 38, 0.35)';
+              bookingStroke = '#dc2626';
+              statusLabel = 'OVERSTAY';
+              statusBadgeClass =
+                'text-red-200 bg-red-950/95 border border-red-500 font-black animate-pulse';
+              carIconClass = 'text-red-300';
+            } else if (effectiveStatus === 'Occupied') {
+              bookingFill = 'rgba(239, 68, 68, 0.26)';
+              bookingStroke = '#ef4444';
+              statusLabel = 'OCCUPIED';
+              statusBadgeClass = 'text-red-300 bg-red-950/90 border border-red-500/40';
+              carIconClass = 'text-red-400';
+            } else if (effectiveStatus === 'Reserved') {
+              bookingFill = 'rgba(234, 179, 8, 0.26)';
+              bookingStroke = '#eab308';
+              statusLabel = 'RESERVED';
+              statusBadgeClass = 'text-amber-300 bg-amber-950/90 border border-amber-500/40';
+              carIconClass = 'text-amber-400';
+            } else if (effectiveStatus === 'Available') {
+              if ((element as any).isOverflow) {
+                bookingFill = 'rgba(100, 116, 139, 0.22)';
+                bookingStroke = '#64748b';
+                statusLabel = 'OVERFLOW (FROZEN)';
+                statusBadgeClass =
+                  'text-slate-300 bg-slate-800/90 border border-slate-600/60 font-mono';
+                carIconClass = 'text-slate-400';
+              } else {
+                bookingFill = 'rgba(16, 185, 129, 0.22)';
+                bookingStroke = '#10b981';
+                statusLabel = 'AVAILABLE';
+                statusBadgeClass =
+                  'text-emerald-300 bg-emerald-950/90 border border-emerald-500/40';
+                carIconClass = 'text-emerald-400';
+              }
+            } else if (!isCompatible) {
+              bookingFill = 'rgba(71, 85, 105, 0.18)';
+              bookingStroke = '#475569';
+              statusLabel = element.supportedVehicleType
+                ? `${element.supportedVehicleType.toUpperCase()} ONLY`
+                : 'INCOMPATIBLE';
+              statusBadgeClass = 'text-slate-400 bg-slate-900/80 border border-slate-700';
+              carIconClass = 'text-slate-500';
             }
-          } else if (!isCompatible) {
-            bookingFill = 'rgba(71, 85, 105, 0.18)';
-            bookingStroke = '#475569';
-            statusLabel = element.supportedVehicleType ? `${element.supportedVehicleType.toUpperCase()} ONLY` : 'INCOMPATIBLE';
-            statusBadgeClass = 'text-slate-400 bg-slate-900/80 border border-slate-700';
-            carIconClass = 'text-slate-500';
           }
-        }
 
-        let countdownBadge: string | null = null;
-        if (isBooking && element.expectedAvailableAt && (effectiveStatus === 'Occupied' || effectiveStatus === 'Reserved')) {
-          const availTime = new Date(element.expectedAvailableAt).getTime();
-          const diffSec = Math.floor((availTime - Date.now()) / 1000);
-          if (diffSec > 0) {
-            const m = Math.floor(diffSec / 60);
-            const s = diffSec % 60;
-            countdownBadge = `${m}:${s < 10 ? '0' : ''}${s}`;
-          } else {
-            countdownBadge = 'Soon';
+          let countdownBadge: string | null = null;
+          if (
+            isBooking &&
+            element.expectedAvailableAt &&
+            (effectiveStatus === 'Occupied' || effectiveStatus === 'Reserved')
+          ) {
+            const availTime = new Date(element.expectedAvailableAt).getTime();
+            const diffSec = Math.floor((availTime - Date.now()) / 1000);
+            if (diffSec > 0) {
+              const m = Math.floor(diffSec / 60);
+              const s = diffSec % 60;
+              countdownBadge = `${m}:${s < 10 ? '0' : ''}${s}`;
+            } else {
+              countdownBadge = 'Soon';
+            }
           }
-        }
 
-        return (
-          <g className={isBooking && !isCompatible && !isSelected ? 'opacity-60' : ''}>
-            {/* Slot Bay Background */}
-            <rect
-              width={width}
-              height={height}
-              rx={4}
-              fill={
-                isBooking
-                  ? (element as any).isOverflow && (effectiveStatus === 'Available' || !effectiveStatus)
-                    ? 'rgba(100, 116, 139, 0.22)'
-                    : bookingFill
-                  : (element as any).isOverflow
-                  ? isSelected
-                    ? 'rgba(100, 116, 139, 0.40)'
-                    : 'rgba(100, 116, 139, 0.22)'
-                  : isZoneHighlighted && zoneTheme
-                  ? zoneTheme.fill
-                  : isEdit
-                  ? isSelected
-                    ? '#1e293b'
-                    : '#0f172a'
-                  : '#064e3b15'
-              }
-              stroke={
-                isBooking
-                  ? (element as any).isOverflow && (effectiveStatus === 'Available' || !effectiveStatus)
-                    ? '#64748b'
-                    : bookingStroke
-                  : isSelected
-                  ? '#3b82f6'
-                  : (element as any).isOverflow
-                  ? '#64748b'
-                  : isZoneHighlighted && zoneTheme
-                  ? zoneTheme.border
-                  : isEdit
-                  ? '#475569'
-                  : '#10b981'
-              }
-              strokeWidth={isSelected ? 3 : isBooking ? 2 : isZoneHighlighted ? 2 : 1.5}
-              strokeDasharray={
-                (element as any).isOverflow
-                  ? '5 3'
-                  : isBooking
-                  ? effectiveStatus === 'Under Maintenance' || !isCompatible
-                    ? '4 3'
-                    : undefined
-                  : isZoneHighlighted
-                  ? '6 3'
-                  : undefined
-              }
-            />
+          return (
+            <g className={isBooking && !isCompatible && !isSelected ? 'opacity-60' : ''}>
+              {/* Slot Bay Background */}
+              <rect
+                width={width}
+                height={height}
+                rx={4}
+                fill={
+                  isBooking
+                    ? (element as any).isOverflow &&
+                      (effectiveStatus === 'Available' || !effectiveStatus)
+                      ? 'rgba(100, 116, 139, 0.22)'
+                      : bookingFill
+                    : (element as any).isOverflow
+                      ? isSelected
+                        ? 'rgba(100, 116, 139, 0.40)'
+                        : 'rgba(100, 116, 139, 0.22)'
+                      : isZoneHighlighted && zoneTheme
+                        ? zoneTheme.fill
+                        : isEdit
+                          ? isSelected
+                            ? '#1e293b'
+                            : '#0f172a'
+                          : '#064e3b15'
+                }
+                stroke={
+                  isBooking
+                    ? (element as any).isOverflow &&
+                      (effectiveStatus === 'Available' || !effectiveStatus)
+                      ? '#64748b'
+                      : bookingStroke
+                    : isSelected
+                      ? '#3b82f6'
+                      : (element as any).isOverflow
+                        ? '#64748b'
+                        : isZoneHighlighted && zoneTheme
+                          ? zoneTheme.border
+                          : isEdit
+                            ? '#475569'
+                            : '#10b981'
+                }
+                strokeWidth={isSelected ? 3 : isBooking ? 2 : isZoneHighlighted ? 2 : 1.5}
+                strokeDasharray={
+                  (element as any).isOverflow
+                    ? '5 3'
+                    : isBooking
+                      ? effectiveStatus === 'Under Maintenance' || !isCompatible
+                        ? '4 3'
+                        : undefined
+                      : isZoneHighlighted
+                        ? '6 3'
+                        : undefined
+                }
+              />
 
-            {/* Open Bay Entry Indicator (bottom open edge) */}
-            <line
-              x1={4}
-              y1={height - 1}
-              x2={width - 4}
-              y2={height - 1}
-              stroke={
-                (element as any).isOverflow
-                  ? '#94a3b8'
-                  : isBooking
-                  ? bookingStroke
-                  : isZoneHighlighted && zoneTheme
-                  ? zoneTheme.color
-                  : '#94a3b8'
-              }
-              strokeWidth={2}
-              strokeDasharray="4 3"
-            />
+              {/* Open Bay Entry Indicator (bottom open edge) */}
+              <line
+                x1={4}
+                y1={height - 1}
+                x2={width - 4}
+                y2={height - 1}
+                stroke={
+                  (element as any).isOverflow
+                    ? '#94a3b8'
+                    : isBooking
+                      ? bookingStroke
+                      : isZoneHighlighted && zoneTheme
+                        ? zoneTheme.color
+                        : '#94a3b8'
+                }
+                strokeWidth={2}
+                strokeDasharray="4 3"
+              />
 
-            {/* Slot Number & Badges */}
-            <foreignObject x={2} y={2} width={width - 4} height={height - 8}>
-              <div className="w-full h-full flex flex-col items-center justify-between p-1.5 text-center pointer-events-none select-none">
-                <div className="flex items-center justify-between w-full">
-                  <span
-                    className={cn(
-                      'text-[10px] font-mono font-bold px-1.5 py-0.5 rounded border transition-colors',
-                      isZoneHighlighted && zoneTheme
-                        ? `${zoneTheme.badgeBg} ${zoneTheme.badgeText} border-current`
-                        : 'bg-primary/20 text-primary border-primary/30',
-                    )}
-                  >
-                    {zoneCode || slotNumber?.match(/^([A-Za-z]+)/)?.[1] || 'A'}
-                  </span>
-                  <span className="text-[9px] text-slate-300 font-mono flex items-center gap-1">
-                    {(element as any).isOverflow ? (
-                      <span className="text-[7.5px] font-bold text-slate-200 bg-slate-800/90 border border-slate-600/70 rounded px-1 py-0.2 tracking-wider">
-                        OVERFLOW
-                      </span>
-                    ) : isBooking && element.supportedVehicleType ? (
-                      element.supportedVehicleType
-                    ) : (
-                      `${width}×${height}`
-                    )}
-                  </span>
-                </div>
-
-                <div className="flex flex-col items-center justify-center my-auto">
-                  <div className="flex items-center gap-1">
-                    <Car className={cn('h-4 w-4 shrink-0', isBooking ? carIconClass : 'text-primary')} />
-                    <span className="text-xs font-black tracking-tight text-white font-mono">
-                      {slotNumber || 'SLOT'}
+              {/* Slot Number & Badges */}
+              <foreignObject x={2} y={2} width={width - 4} height={height - 8}>
+                <div className="w-full h-full flex flex-col items-center justify-between p-1.5 text-center pointer-events-none select-none">
+                  <div className="flex items-center justify-between w-full">
+                    <span
+                      className={cn(
+                        'text-[10px] font-mono font-bold px-1.5 py-0.5 rounded border transition-colors',
+                        isZoneHighlighted && zoneTheme
+                          ? `${zoneTheme.badgeBg} ${zoneTheme.badgeText} border-current`
+                          : 'bg-primary/20 text-primary border-primary/30',
+                      )}
+                    >
+                      {zoneCode || slotNumber?.match(/^([A-Za-z]+)/)?.[1] || 'A'}
+                    </span>
+                    <span className="text-[9px] text-slate-300 font-mono flex items-center gap-1">
+                      {(element as any).isOverflow ? (
+                        <span className="text-[7.5px] font-bold text-slate-200 bg-slate-800/90 border border-slate-600/70 rounded px-1 py-0.2 tracking-wider">
+                          OVERFLOW
+                        </span>
+                      ) : isBooking && element.supportedVehicleType ? (
+                        element.supportedVehicleType
+                      ) : (
+                        `${width}×${height}`
+                      )}
                     </span>
                   </div>
-                  {(element as any).vehicleNumber ? (
-                    <span className="mt-0.5 text-[8px] font-mono font-black text-amber-300 bg-black/85 px-1 py-0.5 rounded border border-amber-500/40 tracking-wider truncate max-w-[95%]">
-                      {(element as any).vehicleNumber}
-                    </span>
-                  ) : label ? (
-                    <span className="text-[9px] text-slate-300 truncate max-w-[80px]">
-                      {label}
-                    </span>
-                  ) : null}
-                </div>
 
-                <div className="w-full">
-                  {isEdit ? (
-                    (element as any).isOverflow ? (
-                      <span className="text-[8px] uppercase tracking-wider font-bold text-slate-300 block bg-slate-800/80 border border-slate-600/60 rounded px-1">
+                  <div className="flex flex-col items-center justify-center my-auto">
+                    <div className="flex items-center gap-1">
+                      <Car
+                        className={cn(
+                          'h-4 w-4 shrink-0',
+                          isBooking ? carIconClass : 'text-primary',
+                        )}
+                      />
+                      <span className="text-xs font-black tracking-tight text-white font-mono">
+                        {slotNumber || 'SLOT'}
+                      </span>
+                    </div>
+                    {(element as any).vehicleNumber ? (
+                      <span className="mt-0.5 text-[8px] font-mono font-black text-amber-300 bg-black/85 px-1 py-0.5 rounded border border-amber-500/40 tracking-wider truncate max-w-[95%]">
+                        {(element as any).vehicleNumber}
+                      </span>
+                    ) : label ? (
+                      <span className="text-[9px] text-slate-300 truncate max-w-[80px]">
+                        {label}
+                      </span>
+                    ) : null}
+                  </div>
+
+                  <div className="w-full">
+                    {isEdit ? (
+                      (element as any).isOverflow ? (
+                        <span className="text-[8px] uppercase tracking-wider font-bold text-slate-300 block bg-slate-800/80 border border-slate-600/60 rounded px-1">
+                          OVERFLOW
+                        </span>
+                      ) : (
+                        <span className="text-[8px] uppercase tracking-wider font-semibold text-emerald-400 block bg-emerald-950/60 rounded px-1">
+                          Mapped
+                        </span>
+                      )
+                    ) : isBooking ? (
+                      <div className="flex flex-col items-center gap-0.5 w-full">
+                        <span
+                          className={cn(
+                            'text-[8px] font-bold tracking-wider block rounded py-0.5 px-1 truncate w-full',
+                            statusBadgeClass,
+                          )}
+                        >
+                          {statusLabel}
+                        </span>
+                        {countdownBadge && (
+                          <span className="text-[7px] font-mono font-bold text-amber-300 bg-amber-950/90 border border-amber-500/40 rounded px-1 py-0.5 whitespace-nowrap block w-full truncate">
+                            ⏳ in {countdownBadge}
+                          </span>
+                        )}
+                      </div>
+                    ) : (element as any).isOverflow ? (
+                      <span className="text-[9px] font-bold text-slate-300 block bg-slate-800/80 border border-slate-600/60 rounded py-0.5">
                         OVERFLOW
                       </span>
                     ) : (
-                      <span className="text-[8px] uppercase tracking-wider font-semibold text-emerald-400 block bg-emerald-950/60 rounded px-1">
-                        Mapped
+                      <span className="text-[9px] font-bold text-emerald-500 block bg-emerald-500/10 rounded py-0.5">
+                        AVAILABLE
                       </span>
-                    )
-                  ) : isBooking ? (
-                    <div className="flex flex-col items-center gap-0.5 w-full">
-                      <span className={cn('text-[8px] font-bold tracking-wider block rounded py-0.5 px-1 truncate w-full', statusBadgeClass)}>
-                        {statusLabel}
-                      </span>
-                      {countdownBadge && (
-                        <span className="text-[7px] font-mono font-bold text-amber-300 bg-amber-950/90 border border-amber-500/40 rounded px-1 py-0.5 whitespace-nowrap block w-full truncate">
-                          ⏳ in {countdownBadge}
-                        </span>
-                      )}
-                    </div>
-                  ) : (element as any).isOverflow ? (
-                    <span className="text-[9px] font-bold text-slate-300 block bg-slate-800/80 border border-slate-600/60 rounded py-0.5">
-                      OVERFLOW
-                    </span>
-                  ) : (
-                    <span className="text-[9px] font-bold text-emerald-500 block bg-emerald-500/10 rounded py-0.5">
-                      AVAILABLE
-                    </span>
-                  )}
+                    )}
+                  </div>
                 </div>
-              </div>
-            </foreignObject>
-          </g>
-        );
-      })()}
+              </foreignObject>
+            </g>
+          );
+        })()}
 
       {/* 2. DRIVING LANE & CORNER CONNECTOR */}
       {elementType === 'DrivingLane' && (
@@ -465,13 +474,45 @@ export const CanvasElement: React.FC<CanvasElementProps> = ({
           {/* Road Curb Edge Markings */}
           {width >= height ? (
             <>
-              <line x1={0} y1={2} x2={width} y2={2} stroke="#475569" strokeWidth={1.5} opacity={0.6} />
-              <line x1={0} y1={height - 2} x2={width} y2={height - 2} stroke="#475569" strokeWidth={1.5} opacity={0.6} />
+              <line
+                x1={0}
+                y1={2}
+                x2={width}
+                y2={2}
+                stroke="#475569"
+                strokeWidth={1.5}
+                opacity={0.6}
+              />
+              <line
+                x1={0}
+                y1={height - 2}
+                x2={width}
+                y2={height - 2}
+                stroke="#475569"
+                strokeWidth={1.5}
+                opacity={0.6}
+              />
             </>
           ) : (
             <>
-              <line x1={2} y1={0} x2={2} y2={height} stroke="#475569" strokeWidth={1.5} opacity={0.6} />
-              <line x1={width - 2} y1={0} x2={width - 2} y2={height} stroke="#475569" strokeWidth={1.5} opacity={0.6} />
+              <line
+                x1={2}
+                y1={0}
+                x2={2}
+                y2={height}
+                stroke="#475569"
+                strokeWidth={1.5}
+                opacity={0.6}
+              />
+              <line
+                x1={width - 2}
+                y1={0}
+                x2={width - 2}
+                y2={height}
+                stroke="#475569"
+                strokeWidth={1.5}
+                opacity={0.6}
+              />
             </>
           )}
 
@@ -627,60 +668,255 @@ export const CanvasElement: React.FC<CanvasElementProps> = ({
             /* 4-Way Couplers at North, South, West, and East faces */
             <>
               {/* North Coupler */}
-              <line x1={width / 2 - 12} y1={4} x2={width / 2 + 12} y2={4} stroke="#facc15" strokeWidth={2} opacity={0.7} />
-              <circle cx={width / 2} cy={2} r={3.5} fill="#0f172a" stroke="#22d3ee" strokeWidth={1.5} />
+              <line
+                x1={width / 2 - 12}
+                y1={4}
+                x2={width / 2 + 12}
+                y2={4}
+                stroke="#facc15"
+                strokeWidth={2}
+                opacity={0.7}
+              />
+              <circle
+                cx={width / 2}
+                cy={2}
+                r={3.5}
+                fill="#0f172a"
+                stroke="#22d3ee"
+                strokeWidth={1.5}
+              />
               {/* South Coupler */}
-              <line x1={width / 2 - 12} y1={height - 4} x2={width / 2 + 12} y2={height - 4} stroke="#facc15" strokeWidth={2} opacity={0.7} />
-              <circle cx={width / 2} cy={height - 2} r={3.5} fill="#0f172a" stroke="#22d3ee" strokeWidth={1.5} />
+              <line
+                x1={width / 2 - 12}
+                y1={height - 4}
+                x2={width / 2 + 12}
+                y2={height - 4}
+                stroke="#facc15"
+                strokeWidth={2}
+                opacity={0.7}
+              />
+              <circle
+                cx={width / 2}
+                cy={height - 2}
+                r={3.5}
+                fill="#0f172a"
+                stroke="#22d3ee"
+                strokeWidth={1.5}
+              />
               {/* West Coupler */}
-              <line x1={4} y1={height / 2 - 12} x2={4} y2={height / 2 + 12} stroke="#facc15" strokeWidth={2} opacity={0.7} />
-              <circle cx={2} cy={height / 2} r={3.5} fill="#0f172a" stroke="#22d3ee" strokeWidth={1.5} />
+              <line
+                x1={4}
+                y1={height / 2 - 12}
+                x2={4}
+                y2={height / 2 + 12}
+                stroke="#facc15"
+                strokeWidth={2}
+                opacity={0.7}
+              />
+              <circle
+                cx={2}
+                cy={height / 2}
+                r={3.5}
+                fill="#0f172a"
+                stroke="#22d3ee"
+                strokeWidth={1.5}
+              />
               {/* East Coupler */}
-              <line x1={width - 4} y1={height / 2 - 12} x2={width - 4} y2={height / 2 + 12} stroke="#facc15" strokeWidth={2} opacity={0.7} />
-              <circle cx={width - 2} cy={height / 2} r={3.5} fill="#0f172a" stroke="#22d3ee" strokeWidth={1.5} />
+              <line
+                x1={width - 4}
+                y1={height / 2 - 12}
+                x2={width - 4}
+                y2={height / 2 + 12}
+                stroke="#facc15"
+                strokeWidth={2}
+                opacity={0.7}
+              />
+              <circle
+                cx={width - 2}
+                cy={height / 2}
+                r={3.5}
+                fill="#0f172a"
+                stroke="#22d3ee"
+                strokeWidth={1.5}
+              />
             </>
           ) : label?.includes('Turn') || label?.includes('Corner') ? (
             /* 90° Turn: Coupler at West end and South vertical end */
             <>
               {/* West Road Coupler */}
-              <line x1={4} y1={height / 2 - 12} x2={4} y2={height / 2 + 12} stroke="#facc15" strokeWidth={2} opacity={0.6} />
-              <circle cx={2} cy={height / 2} r={3.5} fill="#0f172a" stroke="#facc15" strokeWidth={1.5} />
+              <line
+                x1={4}
+                y1={height / 2 - 12}
+                x2={4}
+                y2={height / 2 + 12}
+                stroke="#facc15"
+                strokeWidth={2}
+                opacity={0.6}
+              />
+              <circle
+                cx={2}
+                cy={height / 2}
+                r={3.5}
+                fill="#0f172a"
+                stroke="#facc15"
+                strokeWidth={1.5}
+              />
               {/* South Vertical Road Coupler */}
-              <line x1={width / 2 - 12} y1={height - 4} x2={width / 2 + 12} y2={height - 4} stroke="#facc15" strokeWidth={2} opacity={0.6} />
-              <circle cx={width / 2} cy={height - 2} r={3.5} fill="#0f172a" stroke="#facc15" strokeWidth={1.5} />
+              <line
+                x1={width / 2 - 12}
+                y1={height - 4}
+                x2={width / 2 + 12}
+                y2={height - 4}
+                stroke="#facc15"
+                strokeWidth={2}
+                opacity={0.6}
+              />
+              <circle
+                cx={width / 2}
+                cy={height - 2}
+                r={3.5}
+                fill="#0f172a"
+                stroke="#facc15"
+                strokeWidth={1.5}
+              />
             </>
           ) : label?.includes('T-Junction') ? (
             /* T-Junction: Coupler at West, East, and South Merge Stem */
             <>
               {/* West Coupler */}
-              <line x1={4} y1={height / 2 - 12} x2={4} y2={height / 2 + 12} stroke="#facc15" strokeWidth={2} opacity={0.6} />
-              <circle cx={2} cy={height / 2} r={3.5} fill="#0f172a" stroke="#facc15" strokeWidth={1.5} />
+              <line
+                x1={4}
+                y1={height / 2 - 12}
+                x2={4}
+                y2={height / 2 + 12}
+                stroke="#facc15"
+                strokeWidth={2}
+                opacity={0.6}
+              />
+              <circle
+                cx={2}
+                cy={height / 2}
+                r={3.5}
+                fill="#0f172a"
+                stroke="#facc15"
+                strokeWidth={1.5}
+              />
               {/* East Coupler */}
-              <line x1={width - 4} y1={height / 2 - 12} x2={width - 4} y2={height / 2 + 12} stroke="#facc15" strokeWidth={2} opacity={0.6} />
-              <circle cx={width - 2} cy={height / 2} r={3.5} fill="#0f172a" stroke="#facc15" strokeWidth={1.5} />
+              <line
+                x1={width - 4}
+                y1={height / 2 - 12}
+                x2={width - 4}
+                y2={height / 2 + 12}
+                stroke="#facc15"
+                strokeWidth={2}
+                opacity={0.6}
+              />
+              <circle
+                cx={width - 2}
+                cy={height / 2}
+                r={3.5}
+                fill="#0f172a"
+                stroke="#facc15"
+                strokeWidth={1.5}
+              />
               {/* South Merge Stem Coupler */}
-              <line x1={width / 2 - 12} y1={height - 4} x2={width / 2 + 12} y2={height - 4} stroke="#facc15" strokeWidth={2} opacity={0.6} />
-              <circle cx={width / 2} cy={height - 2} r={3.5} fill="#0f172a" stroke="#facc15" strokeWidth={1.5} />
+              <line
+                x1={width / 2 - 12}
+                y1={height - 4}
+                x2={width / 2 + 12}
+                y2={height - 4}
+                stroke="#facc15"
+                strokeWidth={2}
+                opacity={0.6}
+              />
+              <circle
+                cx={width / 2}
+                cy={height - 2}
+                r={3.5}
+                fill="#0f172a"
+                stroke="#facc15"
+                strokeWidth={1.5}
+              />
             </>
           ) : width >= height ? (
             /* Straight Horizontal Road Couplers */
             <>
               {/* Left End Joint & Socket */}
-              <line x1={4} y1={height / 2 - 12} x2={4} y2={height / 2 + 12} stroke="#facc15" strokeWidth={2} opacity={0.6} />
-              <circle cx={2} cy={height / 2} r={3.5} fill="#0f172a" stroke="#facc15" strokeWidth={1.5} />
+              <line
+                x1={4}
+                y1={height / 2 - 12}
+                x2={4}
+                y2={height / 2 + 12}
+                stroke="#facc15"
+                strokeWidth={2}
+                opacity={0.6}
+              />
+              <circle
+                cx={2}
+                cy={height / 2}
+                r={3.5}
+                fill="#0f172a"
+                stroke="#facc15"
+                strokeWidth={1.5}
+              />
               {/* Right End Joint & Socket */}
-              <line x1={width - 4} y1={height / 2 - 12} x2={width - 4} y2={height / 2 + 12} stroke="#facc15" strokeWidth={2} opacity={0.6} />
-              <circle cx={width - 2} cy={height / 2} r={3.5} fill="#0f172a" stroke="#facc15" strokeWidth={1.5} />
+              <line
+                x1={width - 4}
+                y1={height / 2 - 12}
+                x2={width - 4}
+                y2={height / 2 + 12}
+                stroke="#facc15"
+                strokeWidth={2}
+                opacity={0.6}
+              />
+              <circle
+                cx={width - 2}
+                cy={height / 2}
+                r={3.5}
+                fill="#0f172a"
+                stroke="#facc15"
+                strokeWidth={1.5}
+              />
             </>
           ) : (
             /* Straight Vertical Road Couplers */
             <>
               {/* Top End Joint & Socket */}
-              <line x1={width / 2 - 12} y1={4} x2={width / 2 + 12} y2={4} stroke="#facc15" strokeWidth={2} opacity={0.6} />
-              <circle cx={width / 2} cy={2} r={3.5} fill="#0f172a" stroke="#facc15" strokeWidth={1.5} />
+              <line
+                x1={width / 2 - 12}
+                y1={4}
+                x2={width / 2 + 12}
+                y2={4}
+                stroke="#facc15"
+                strokeWidth={2}
+                opacity={0.6}
+              />
+              <circle
+                cx={width / 2}
+                cy={2}
+                r={3.5}
+                fill="#0f172a"
+                stroke="#facc15"
+                strokeWidth={1.5}
+              />
               {/* Bottom End Joint & Socket */}
-              <line x1={width / 2 - 12} y1={height - 4} x2={width / 2 + 12} y2={height - 4} stroke="#facc15" strokeWidth={2} opacity={0.6} />
-              <circle cx={width / 2} cy={height - 2} r={3.5} fill="#0f172a" stroke="#facc15" strokeWidth={1.5} />
+              <line
+                x1={width / 2 - 12}
+                y1={height - 4}
+                x2={width / 2 + 12}
+                y2={height - 4}
+                stroke="#facc15"
+                strokeWidth={2}
+                opacity={0.6}
+              />
+              <circle
+                cx={width / 2}
+                cy={height - 2}
+                r={3.5}
+                fill="#0f172a"
+                stroke="#facc15"
+                strokeWidth={1.5}
+              />
             </>
           )}
 
@@ -691,14 +927,14 @@ export const CanvasElement: React.FC<CanvasElementProps> = ({
                 {isSquareHub
                   ? '✛ 4-WAY ROUTER'
                   : label?.includes('Turn') || label?.includes('Corner')
-                  ? '↱ 90° TURN'
-                  : label?.includes('T-Junction')
-                  ? '┳ T-JUNCTION'
-                  : laneDirection === 'Two-Way'
-                  ? '⇄ TWO-WAY LANE'
-                  : laneDirection === 'One-Way-Backward'
-                  ? '← ONE-WAY'
-                  : '→ ONE-WAY'}
+                    ? '↱ 90° TURN'
+                    : label?.includes('T-Junction')
+                      ? '┳ T-JUNCTION'
+                      : laneDirection === 'Two-Way'
+                        ? '⇄ TWO-WAY LANE'
+                        : laneDirection === 'One-Way-Backward'
+                          ? '← ONE-WAY'
+                          : '→ ONE-WAY'}
               </span>
             </div>
           </foreignObject>
@@ -718,7 +954,14 @@ export const CanvasElement: React.FC<CanvasElementProps> = ({
           />
           {/* Accent Entry Strip & Road Dock Socket */}
           <rect width={8} height={height} rx={2} fill="#34d399" />
-          <circle cx={width} cy={height / 2} r={3.5} fill="#065f46" stroke="#34d399" strokeWidth={1.5} />
+          <circle
+            cx={width}
+            cy={height / 2}
+            r={3.5}
+            fill="#065f46"
+            stroke="#34d399"
+            strokeWidth={1.5}
+          />
           <foreignObject x={8} y={0} width={width - 8} height={height}>
             <div className="w-full h-full flex items-center justify-center gap-1.5 px-2 text-emerald-100 pointer-events-none select-none">
               <ArrowRight className="h-4 w-4 shrink-0 text-emerald-300 animate-pulse" />
@@ -746,7 +989,14 @@ export const CanvasElement: React.FC<CanvasElementProps> = ({
           />
           {/* Accent Exit Strip & Road Dock Socket */}
           <rect width={8} height={height} rx={2} fill="#fb7185" />
-          <circle cx={0} cy={height / 2} r={3.5} fill="#881337" stroke="#fb7185" strokeWidth={1.5} />
+          <circle
+            cx={0}
+            cy={height / 2}
+            r={3.5}
+            fill="#881337"
+            stroke="#fb7185"
+            strokeWidth={1.5}
+          />
           <foreignObject x={8} y={0} width={width - 8} height={height}>
             <div className="w-full h-full flex items-center justify-center gap-1.5 px-2 text-rose-100 pointer-events-none select-none">
               <ArrowRight className="h-4 w-4 shrink-0 text-rose-300" />
@@ -773,8 +1023,8 @@ export const CanvasElement: React.FC<CanvasElementProps> = ({
               isSelected
                 ? '#38bdf8'
                 : element.occupiesAllFloors || element.syncAcrossAllFloors
-                ? '#0284c7'
-                : '#475569'
+                  ? '#0284c7'
+                  : '#475569'
             }
             strokeWidth={isSelected ? 2.5 : 1.6}
           />
@@ -793,14 +1043,24 @@ export const CanvasElement: React.FC<CanvasElementProps> = ({
           />
 
           {/* Multi-Storey Column Badge */}
-          {(element.occupiesAllFloors || element.syncAcrossAllFloors) && width >= 28 && height >= 18 && (
-            <g transform={`translate(${width - 18}, 2)`}>
-              <rect width={16} height={8} rx={1.5} fill="#0284c7" />
-              <text x={8} y={6} textAnchor="middle" fill="#ffffff" fontSize="5.5" fontFamily="monospace" fontWeight="bold">
-                ALL
-              </text>
-            </g>
-          )}
+          {(element.occupiesAllFloors || element.syncAcrossAllFloors) &&
+            width >= 28 &&
+            height >= 18 && (
+              <g transform={`translate(${width - 18}, 2)`}>
+                <rect width={16} height={8} rx={1.5} fill="#0284c7" />
+                <text
+                  x={8}
+                  y={6}
+                  textAnchor="middle"
+                  fill="#ffffff"
+                  fontSize="5.5"
+                  fontFamily="monospace"
+                  fontWeight="bold"
+                >
+                  ALL
+                </text>
+              </g>
+            )}
 
           <foreignObject x={0} y={0} width={width} height={height}>
             <div className="w-full h-full flex items-center justify-center text-slate-300 pointer-events-none select-none font-bold text-[9px] font-mono">
@@ -873,13 +1133,45 @@ export const CanvasElement: React.FC<CanvasElementProps> = ({
             <g key={`jamb-${idx}`} pointerEvents="none">
               {width >= height ? (
                 <>
-                  <rect x={cut.cutX - 3} y={0} width={3} height={height} fill="#1e293b" stroke="#94a3b8" strokeWidth={1} />
-                  <rect x={cut.cutX + cut.cutW} y={0} width={3} height={height} fill="#1e293b" stroke="#94a3b8" strokeWidth={1} />
+                  <rect
+                    x={cut.cutX - 3}
+                    y={0}
+                    width={3}
+                    height={height}
+                    fill="#1e293b"
+                    stroke="#94a3b8"
+                    strokeWidth={1}
+                  />
+                  <rect
+                    x={cut.cutX + cut.cutW}
+                    y={0}
+                    width={3}
+                    height={height}
+                    fill="#1e293b"
+                    stroke="#94a3b8"
+                    strokeWidth={1}
+                  />
                 </>
               ) : (
                 <>
-                  <rect x={0} y={cut.cutY - 3} width={width} height={3} fill="#1e293b" stroke="#94a3b8" strokeWidth={1} />
-                  <rect x={0} y={cut.cutY + cut.cutH} width={width} height={3} fill="#1e293b" stroke="#94a3b8" strokeWidth={1} />
+                  <rect
+                    x={0}
+                    y={cut.cutY - 3}
+                    width={width}
+                    height={3}
+                    fill="#1e293b"
+                    stroke="#94a3b8"
+                    strokeWidth={1}
+                  />
+                  <rect
+                    x={0}
+                    y={cut.cutY + cut.cutH}
+                    width={width}
+                    height={3}
+                    fill="#1e293b"
+                    stroke="#94a3b8"
+                    strokeWidth={1}
+                  />
                 </>
               )}
             </g>
@@ -948,13 +1240,28 @@ export const CanvasElement: React.FC<CanvasElementProps> = ({
             height={height}
             rx={6}
             fill="#181e2e"
-            stroke={isSelected ? '#3b82f6' : rampDirection === 'Up' ? '#059669' : rampDirection === 'Down' ? '#d97706' : '#6366f1'}
+            stroke={
+              isSelected
+                ? '#3b82f6'
+                : rampDirection === 'Up'
+                  ? '#059669'
+                  : rampDirection === 'Down'
+                    ? '#d97706'
+                    : '#6366f1'
+            }
             strokeWidth={isSelected ? 2.5 : 1.5}
           />
 
           {/* Concrete Guardrail Side Curbs */}
           <line x1={0} y1={2} x2={width} y2={2} stroke="#475569" strokeWidth={4} />
-          <line x1={0} y1={height - 2} x2={width} y2={height - 2} stroke="#475569" strokeWidth={4} />
+          <line
+            x1={0}
+            y1={height - 2}
+            x2={width}
+            y2={height - 2}
+            stroke="#475569"
+            strokeWidth={4}
+          />
 
           {/* Incline Texture: Transverse Traction Grooves */}
           {Array.from({ length: Math.max(3, Math.floor(width / 24)) }).map((_, idx) => {
@@ -997,8 +1304,8 @@ export const CanvasElement: React.FC<CanvasElementProps> = ({
                     rampDirection === 'Up'
                       ? 'text-emerald-400'
                       : rampDirection === 'Down'
-                      ? 'text-amber-400 rotate-180'
-                      : 'text-indigo-400'
+                        ? 'text-amber-400 rotate-180'
+                        : 'text-indigo-400'
                   }`}
                 />
                 <span
@@ -1006,19 +1313,25 @@ export const CanvasElement: React.FC<CanvasElementProps> = ({
                     rampDirection === 'Up'
                       ? 'text-emerald-300'
                       : rampDirection === 'Down'
-                      ? 'text-amber-300'
-                      : 'text-indigo-300'
+                        ? 'text-amber-300'
+                        : 'text-indigo-300'
                   }`}
                 >
                   {rampDirection === 'Up'
                     ? '▲ RAMP UP'
                     : rampDirection === 'Down'
-                    ? '▼ RAMP DOWN'
-                    : '⇅ TWO-WAY RAMP'}
+                      ? '▼ RAMP DOWN'
+                      : '⇅ TWO-WAY RAMP'}
                 </span>
               </div>
               <span className="text-[9px] font-semibold text-slate-300/90 truncate max-w-[95%] mt-0.5">
-                {targetFloorName || label || (rampDirection === 'Up' ? 'To Upper Level' : rampDirection === 'Down' ? 'To Lower Level' : 'Floor Connector')}
+                {targetFloorName ||
+                  label ||
+                  (rampDirection === 'Up'
+                    ? 'To Upper Level'
+                    : rampDirection === 'Down'
+                      ? 'To Lower Level'
+                      : 'Floor Connector')}
               </span>
             </div>
           </foreignObject>
@@ -1033,15 +1346,21 @@ export const CanvasElement: React.FC<CanvasElementProps> = ({
             width={width}
             height={height}
             rx={6}
-            fill={portalType === 'Entry' ? '#064e3b40' : portalType === 'Exit' ? '#7f1d1d40' : '#312e8140'}
+            fill={
+              portalType === 'Entry'
+                ? '#064e3b40'
+                : portalType === 'Exit'
+                  ? '#7f1d1d40'
+                  : '#312e8140'
+            }
             stroke={
               isSelected
                 ? '#3b82f6'
                 : portalType === 'Entry'
-                ? '#10b981'
-                : portalType === 'Exit'
-                ? '#f43f5e'
-                : '#818cf8'
+                  ? '#10b981'
+                  : portalType === 'Exit'
+                    ? '#f43f5e'
+                    : '#818cf8'
             }
             strokeWidth={isSelected ? 2.5 : 2}
           />
@@ -1052,7 +1371,9 @@ export const CanvasElement: React.FC<CanvasElementProps> = ({
             y1={0}
             x2={width}
             y2={0}
-            stroke={portalType === 'Entry' ? '#10b981' : portalType === 'Exit' ? '#f43f5e' : '#818cf8'}
+            stroke={
+              portalType === 'Entry' ? '#10b981' : portalType === 'Exit' ? '#f43f5e' : '#818cf8'
+            }
             strokeWidth={3}
             strokeDasharray="8 4"
           />
@@ -1084,23 +1405,23 @@ export const CanvasElement: React.FC<CanvasElementProps> = ({
                     portalType === 'Entry'
                       ? 'text-emerald-300'
                       : portalType === 'Exit'
-                      ? 'text-rose-300'
-                      : 'text-indigo-300'
+                        ? 'text-rose-300'
+                        : 'text-indigo-300'
                   }`}
                 >
                   {portalType === 'Entry'
                     ? '▲ RAMP ARRIVAL'
                     : portalType === 'Exit'
-                    ? '▼ RAMP DEPARTURE'
-                    : '⇅ RAMP PORTAL'}
+                      ? '▼ RAMP DEPARTURE'
+                      : '⇅ RAMP PORTAL'}
                 </span>
               </div>
               <span className="text-[9px] font-bold text-slate-200 truncate max-w-[95%]">
                 {portalType === 'Entry'
                   ? `Entry: ${targetFloorName || 'Floor'}`
                   : portalType === 'Exit'
-                  ? `Exit: ${targetFloorName || 'Floor'}`
-                  : `Portal: ${targetFloorName || 'Floor'}`}
+                    ? `Exit: ${targetFloorName || 'Floor'}`
+                    : `Portal: ${targetFloorName || 'Floor'}`}
               </span>
             </div>
           </foreignObject>
@@ -1120,8 +1441,24 @@ export const CanvasElement: React.FC<CanvasElementProps> = ({
             strokeWidth={isSelected ? 2.5 : 1.8}
           />
           {/* Architectural Shaft Cross Lines (Standard CAD symbol for elevator shaft) */}
-          <line x1={4} y1={4} x2={width - 4} y2={height - 4} stroke="#0284c725" strokeWidth={1} strokeDasharray="3 3" />
-          <line x1={width - 4} y1={4} x2={4} y2={height - 4} stroke="#0284c725" strokeWidth={1} strokeDasharray="3 3" />
+          <line
+            x1={4}
+            y1={4}
+            x2={width - 4}
+            y2={height - 4}
+            stroke="#0284c725"
+            strokeWidth={1}
+            strokeDasharray="3 3"
+          />
+          <line
+            x1={width - 4}
+            y1={4}
+            x2={4}
+            y2={height - 4}
+            stroke="#0284c725"
+            strokeWidth={1}
+            strokeDasharray="3 3"
+          />
 
           {/* Lift Car Cabin */}
           <rect
@@ -1150,7 +1487,15 @@ export const CanvasElement: React.FC<CanvasElementProps> = ({
           {(element.occupiesAllFloors || element.syncAcrossAllFloors) && (
             <g transform={`translate(${width - 24}, 3)`}>
               <rect width={21} height={10} rx={2} fill="#0284c7" />
-              <text x={10.5} y={7.5} textAnchor="middle" fill="#ffffff" fontSize="6.5" fontFamily="monospace" fontWeight="bold">
+              <text
+                x={10.5}
+                y={7.5}
+                textAnchor="middle"
+                fill="#ffffff"
+                fontSize="6.5"
+                fontFamily="monospace"
+                fontWeight="bold"
+              >
                 ALL
               </text>
             </g>
@@ -1175,241 +1520,275 @@ export const CanvasElement: React.FC<CanvasElementProps> = ({
       )}
 
       {/* 12. PEDESTRIAN STAIRCASE / STAIRWELL */}
-      {elementType === 'Staircase' && (() => {
-        const stepCount = Math.max(4, Math.min(12, Math.floor(width / 14)));
-        const stepWidth = (width - 12) / stepCount;
-        return (
-          <g>
-            {/* Outer Enclosure Wall */}
-            <rect
-              width={width}
-              height={height}
-              rx={4}
-              fill="#18120c"
-              stroke={isSelected ? '#fbbf24' : '#d97706'}
-              strokeWidth={isSelected ? 2.5 : 1.8}
-            />
-
-            {/* Stepped Treads Pattern */}
-            {Array.from({ length: stepCount }).map((_, idx) => {
-              const xPos = 6 + idx * stepWidth;
-              const isEven = idx % 2 === 0;
-              return (
-                <g key={idx}>
-                  <rect
-                    x={xPos}
-                    y={6}
-                    width={stepWidth}
-                    height={height - 12}
-                    fill={isEven ? '#78350f35' : '#451a0320'}
-                  />
-                  <line
-                    x1={xPos + stepWidth}
-                    y1={6}
-                    x2={xPos + stepWidth}
-                    y2={height - 6}
-                    stroke="#d9770660"
-                    strokeWidth={1.2}
-                  />
-                </g>
-              );
-            })}
-
-            {/* Central Egress / Flight Direction Line */}
-            <line
-              x1={8}
-              y1={height / 2}
-              x2={width - 14}
-              y2={height / 2}
-              stroke="#fbbf24"
-              strokeWidth={1.5}
-              strokeDasharray="4 2"
-            />
-            {/* Direction Arrow Head */}
-            <polygon
-              points={`${width - 10},${height / 2} ${width - 16},${height / 2 - 4} ${width - 16},${height / 2 + 4}`}
-              fill="#fbbf24"
-            />
-
-            {/* Multi-Storey Shaft Badge */}
-            {(element.occupiesAllFloors || element.syncAcrossAllFloors) && (
-              <g transform={`translate(${width - 24}, 3)`}>
-                <rect width={21} height={10} rx={2} fill="#d97706" />
-                <text x={10.5} y={7.5} textAnchor="middle" fill="#ffffff" fontSize="6.5" fontFamily="monospace" fontWeight="bold">
-                  ALL
-                </text>
-              </g>
-            )}
-
-            <foreignObject x={0} y={0} width={width} height={height}>
-              <div className="w-full h-full flex flex-col items-center justify-center p-1 text-center pointer-events-none select-none">
-                <div className="flex items-center gap-1 bg-amber-950/85 px-1.5 py-0.5 rounded border border-amber-500/40 shadow-xs">
-                  <Footprints className="h-3 w-3 text-amber-400" />
-                  <span className="text-[9px] font-black tracking-wider text-amber-200">
-                    {label || 'STAIRS'}
-                  </span>
-                </div>
-              </div>
-            </foreignObject>
-          </g>
-        );
-      })()}
-
-      {/* 13. COMBINED LIFT & STAIRCASE CORE AREA */}
-      {elementType === 'LiftStaircase' && (() => {
-        const splitX = Math.round(width * 0.44);
-        const stairCount = Math.max(3, Math.min(8, Math.floor((width - splitX - 12) / 14)));
-        const stairWidth = (width - splitX - 12) / stairCount;
-
-        return (
-          <g>
-            {/* Perimeter Structural Enclosure */}
-            <rect
-              width={width}
-              height={height}
-              rx={5}
-              fill="#0f172a"
-              stroke={isSelected ? '#38bdf8' : '#0ea5e9'}
-              strokeWidth={isSelected ? 2.5 : 2}
-            />
-
-            {/* Dividing Solid Concrete Core Wall between Lift and Stairs */}
-            <rect
-              x={splitX - 3}
-              y={0}
-              width={6}
-              height={height}
-              fill="#334155"
-              stroke="#475569"
-              strokeWidth={1}
-            />
-
-            {/* --- LEFT SIDE: ELEVATOR SHAFT --- */}
+      {elementType === 'Staircase' &&
+        (() => {
+          const stepCount = Math.max(4, Math.min(12, Math.floor(width / 14)));
+          const stepWidth = (width - 12) / stepCount;
+          return (
             <g>
-              {/* Shaft background */}
+              {/* Outer Enclosure Wall */}
               <rect
-                x={4}
-                y={4}
-                width={splitX - 7}
-                height={height - 8}
-                rx={3}
-                fill="#0b1329"
-                stroke="#0284c7"
-                strokeWidth={1.2}
-              />
-              {/* Shaft cross lines */}
-              <line x1={6} y1={6} x2={splitX - 5} y2={height - 6} stroke="#0284c725" strokeWidth={1} strokeDasharray="2 2" />
-              <line x1={splitX - 5} y1={6} x2={6} y2={height - 6} stroke="#0284c725" strokeWidth={1} strokeDasharray="2 2" />
-
-              {/* Lift Car */}
-              <rect
-                x={8}
-                y={8}
-                width={splitX - 15}
-                height={height - 16}
-                rx={2}
-                fill="#1e293b"
-                stroke="#38bdf8"
-                strokeWidth={1.2}
-              />
-              {/* Sliding Door center split */}
-              <line
-                x1={(8 + splitX - 7) / 2}
-                y1={8}
-                x2={(8 + splitX - 7) / 2}
-                y2={height - 8}
-                stroke="#38bdf870"
-                strokeWidth={1.2}
-              />
-            </g>
-
-            {/* --- RIGHT SIDE: STAIRWELL --- */}
-            <g>
-              {/* Stairwell background */}
-              <rect
-                x={splitX + 3}
-                y={4}
-                width={width - splitX - 7}
-                height={height - 8}
-                rx={3}
+                width={width}
+                height={height}
+                rx={4}
                 fill="#18120c"
-                stroke="#d97706"
-                strokeWidth={1.2}
+                stroke={isSelected ? '#fbbf24' : '#d97706'}
+                strokeWidth={isSelected ? 2.5 : 1.8}
               />
 
-              {/* Steps Treads */}
-              {Array.from({ length: stairCount }).map((_, idx) => {
-                const sX = splitX + 5 + idx * stairWidth;
+              {/* Stepped Treads Pattern */}
+              {Array.from({ length: stepCount }).map((_, idx) => {
+                const xPos = 6 + idx * stepWidth;
                 const isEven = idx % 2 === 0;
                 return (
                   <g key={idx}>
                     <rect
-                      x={sX}
+                      x={xPos}
                       y={6}
-                      width={stairWidth}
+                      width={stepWidth}
                       height={height - 12}
                       fill={isEven ? '#78350f35' : '#451a0320'}
                     />
                     <line
-                      x1={sX + stairWidth}
+                      x1={xPos + stepWidth}
                       y1={6}
-                      x2={sX + stairWidth}
+                      x2={xPos + stepWidth}
                       y2={height - 6}
                       stroke="#d9770660"
-                      strokeWidth={1}
+                      strokeWidth={1.2}
                     />
                   </g>
                 );
               })}
 
-              {/* Walking directional arrow */}
+              {/* Central Egress / Flight Direction Line */}
               <line
-                x1={splitX + 8}
+                x1={8}
                 y1={height / 2}
-                x2={width - 12}
+                x2={width - 14}
                 y2={height / 2}
                 stroke="#fbbf24"
-                strokeWidth={1.4}
-                strokeDasharray="3 2"
+                strokeWidth={1.5}
+                strokeDasharray="4 2"
               />
+              {/* Direction Arrow Head */}
               <polygon
-                points={`${width - 8},${height / 2} ${width - 13},${height / 2 - 3} ${width - 13},${height / 2 + 3}`}
+                points={`${width - 10},${height / 2} ${width - 16},${height / 2 - 4} ${width - 16},${height / 2 + 4}`}
                 fill="#fbbf24"
               />
-            </g>
 
-            {/* Multi-Storey Shaft Badge */}
-            {(element.occupiesAllFloors || element.syncAcrossAllFloors) && (
-              <g transform={`translate(${splitX - 16}, 3)`}>
-                <rect width={32} height={10} rx={2} fill="#0284c7" />
-                <text x={16} y={7.5} textAnchor="middle" fill="#ffffff" fontSize="6.5" fontFamily="monospace" fontWeight="bold">
-                  ALL FLOORS
-                </text>
-              </g>
-            )}
+              {/* Multi-Storey Shaft Badge */}
+              {(element.occupiesAllFloors || element.syncAcrossAllFloors) && (
+                <g transform={`translate(${width - 24}, 3)`}>
+                  <rect width={21} height={10} rx={2} fill="#d97706" />
+                  <text
+                    x={10.5}
+                    y={7.5}
+                    textAnchor="middle"
+                    fill="#ffffff"
+                    fontSize="6.5"
+                    fontFamily="monospace"
+                    fontWeight="bold"
+                  >
+                    ALL
+                  </text>
+                </g>
+              )}
 
-            {/* Identification Badges */}
-            <foreignObject x={0} y={0} width={width} height={height}>
-              <div className="w-full h-full flex flex-col justify-between p-1.5 pointer-events-none select-none">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-0.5 bg-sky-950/90 border border-sky-500/50 px-1 py-0.2 rounded shadow-xs">
-                    <ChevronsUpDown className="h-3 w-3 text-sky-400" />
-                    <span className="text-[7.5px] font-black text-sky-200">LIFT</span>
-                  </div>
-                  <div className="flex items-center gap-0.5 bg-amber-950/90 border border-amber-500/50 px-1 py-0.2 rounded shadow-xs">
+              <foreignObject x={0} y={0} width={width} height={height}>
+                <div className="w-full h-full flex flex-col items-center justify-center p-1 text-center pointer-events-none select-none">
+                  <div className="flex items-center gap-1 bg-amber-950/85 px-1.5 py-0.5 rounded border border-amber-500/40 shadow-xs">
                     <Footprints className="h-3 w-3 text-amber-400" />
-                    <span className="text-[7.5px] font-black text-amber-200">STAIRS</span>
+                    <span className="text-[9px] font-black tracking-wider text-amber-200">
+                      {label || 'STAIRS'}
+                    </span>
                   </div>
                 </div>
+              </foreignObject>
+            </g>
+          );
+        })()}
 
-                <div className="self-center bg-slate-900/90 border border-slate-700/80 px-2 py-0.5 rounded text-[8px] font-mono font-bold text-slate-200 shadow-xs">
-                  {label || 'LIFT & STAIRS CORE'}
+      {/* 13. COMBINED LIFT & STAIRCASE CORE AREA */}
+      {elementType === 'LiftStaircase' &&
+        (() => {
+          const splitX = Math.round(width * 0.44);
+          const stairCount = Math.max(3, Math.min(8, Math.floor((width - splitX - 12) / 14)));
+          const stairWidth = (width - splitX - 12) / stairCount;
+
+          return (
+            <g>
+              {/* Perimeter Structural Enclosure */}
+              <rect
+                width={width}
+                height={height}
+                rx={5}
+                fill="#0f172a"
+                stroke={isSelected ? '#38bdf8' : '#0ea5e9'}
+                strokeWidth={isSelected ? 2.5 : 2}
+              />
+
+              {/* Dividing Solid Concrete Core Wall between Lift and Stairs */}
+              <rect
+                x={splitX - 3}
+                y={0}
+                width={6}
+                height={height}
+                fill="#334155"
+                stroke="#475569"
+                strokeWidth={1}
+              />
+
+              {/* --- LEFT SIDE: ELEVATOR SHAFT --- */}
+              <g>
+                {/* Shaft background */}
+                <rect
+                  x={4}
+                  y={4}
+                  width={splitX - 7}
+                  height={height - 8}
+                  rx={3}
+                  fill="#0b1329"
+                  stroke="#0284c7"
+                  strokeWidth={1.2}
+                />
+                {/* Shaft cross lines */}
+                <line
+                  x1={6}
+                  y1={6}
+                  x2={splitX - 5}
+                  y2={height - 6}
+                  stroke="#0284c725"
+                  strokeWidth={1}
+                  strokeDasharray="2 2"
+                />
+                <line
+                  x1={splitX - 5}
+                  y1={6}
+                  x2={6}
+                  y2={height - 6}
+                  stroke="#0284c725"
+                  strokeWidth={1}
+                  strokeDasharray="2 2"
+                />
+
+                {/* Lift Car */}
+                <rect
+                  x={8}
+                  y={8}
+                  width={splitX - 15}
+                  height={height - 16}
+                  rx={2}
+                  fill="#1e293b"
+                  stroke="#38bdf8"
+                  strokeWidth={1.2}
+                />
+                {/* Sliding Door center split */}
+                <line
+                  x1={(8 + splitX - 7) / 2}
+                  y1={8}
+                  x2={(8 + splitX - 7) / 2}
+                  y2={height - 8}
+                  stroke="#38bdf870"
+                  strokeWidth={1.2}
+                />
+              </g>
+
+              {/* --- RIGHT SIDE: STAIRWELL --- */}
+              <g>
+                {/* Stairwell background */}
+                <rect
+                  x={splitX + 3}
+                  y={4}
+                  width={width - splitX - 7}
+                  height={height - 8}
+                  rx={3}
+                  fill="#18120c"
+                  stroke="#d97706"
+                  strokeWidth={1.2}
+                />
+
+                {/* Steps Treads */}
+                {Array.from({ length: stairCount }).map((_, idx) => {
+                  const sX = splitX + 5 + idx * stairWidth;
+                  const isEven = idx % 2 === 0;
+                  return (
+                    <g key={idx}>
+                      <rect
+                        x={sX}
+                        y={6}
+                        width={stairWidth}
+                        height={height - 12}
+                        fill={isEven ? '#78350f35' : '#451a0320'}
+                      />
+                      <line
+                        x1={sX + stairWidth}
+                        y1={6}
+                        x2={sX + stairWidth}
+                        y2={height - 6}
+                        stroke="#d9770660"
+                        strokeWidth={1}
+                      />
+                    </g>
+                  );
+                })}
+
+                {/* Walking directional arrow */}
+                <line
+                  x1={splitX + 8}
+                  y1={height / 2}
+                  x2={width - 12}
+                  y2={height / 2}
+                  stroke="#fbbf24"
+                  strokeWidth={1.4}
+                  strokeDasharray="3 2"
+                />
+                <polygon
+                  points={`${width - 8},${height / 2} ${width - 13},${height / 2 - 3} ${width - 13},${height / 2 + 3}`}
+                  fill="#fbbf24"
+                />
+              </g>
+
+              {/* Multi-Storey Shaft Badge */}
+              {(element.occupiesAllFloors || element.syncAcrossAllFloors) && (
+                <g transform={`translate(${splitX - 16}, 3)`}>
+                  <rect width={32} height={10} rx={2} fill="#0284c7" />
+                  <text
+                    x={16}
+                    y={7.5}
+                    textAnchor="middle"
+                    fill="#ffffff"
+                    fontSize="6.5"
+                    fontFamily="monospace"
+                    fontWeight="bold"
+                  >
+                    ALL FLOORS
+                  </text>
+                </g>
+              )}
+
+              {/* Identification Badges */}
+              <foreignObject x={0} y={0} width={width} height={height}>
+                <div className="w-full h-full flex flex-col justify-between p-1.5 pointer-events-none select-none">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-0.5 bg-sky-950/90 border border-sky-500/50 px-1 py-0.2 rounded shadow-xs">
+                      <ChevronsUpDown className="h-3 w-3 text-sky-400" />
+                      <span className="text-[7.5px] font-black text-sky-200">LIFT</span>
+                    </div>
+                    <div className="flex items-center gap-0.5 bg-amber-950/90 border border-amber-500/50 px-1 py-0.2 rounded shadow-xs">
+                      <Footprints className="h-3 w-3 text-amber-400" />
+                      <span className="text-[7.5px] font-black text-amber-200">STAIRS</span>
+                    </div>
+                  </div>
+
+                  <div className="self-center bg-slate-900/90 border border-slate-700/80 px-2 py-0.5 rounded text-[8px] font-mono font-bold text-slate-200 shadow-xs">
+                    {label || 'LIFT & STAIRS CORE'}
+                  </div>
                 </div>
-              </div>
-            </foreignObject>
-          </g>
-        );
-      })()}
+              </foreignObject>
+            </g>
+          );
+        })()}
 
       {/* 14. COMPLEX / BUILDING ENTRANCE (Mall, Hospital, Commercial Plaza) */}
       {elementType === 'BuildingEntrance' && (
@@ -1486,7 +1865,9 @@ export const CanvasElement: React.FC<CanvasElementProps> = ({
                 </span>
               </div>
               <span className="text-[8px] font-mono font-semibold text-purple-300/80 mt-0.5">
-                {element.buildingType ? `${element.buildingType} Portal` : 'Mall / Hospital / Plaza Link'}
+                {element.buildingType
+                  ? `${element.buildingType} Portal`
+                  : 'Mall / Hospital / Plaza Link'}
               </span>
             </div>
           </foreignObject>
@@ -1565,7 +1946,10 @@ export const CanvasElement: React.FC<CanvasElementProps> = ({
                 onRotate(elementId, next, false);
               }}
             >
-              <title>Current: {Math.round((rotation || 0) * 10) / 10}°. Click to cycle angles (0°, 30°, 45°, 60°, 90°, 135°, 180°, 270°)</title>
+              <title>
+                Current: {Math.round((rotation || 0) * 10) / 10}°. Click to cycle angles (0°, 30°,
+                45°, 60°, 90°, 135°, 180°, 270°)
+              </title>
               <rect
                 x={0}
                 y={-8}

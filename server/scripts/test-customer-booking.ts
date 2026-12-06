@@ -38,10 +38,7 @@ const MONGODB_URI = process.env.MONGODB_URI || 'mongodb://localhost:27017/parkea
 
 function generateValidRazorpaySignature(orderId: string, paymentId: string): string {
   const secret = env.RAZORPAY_KEY_SECRET || 'test_secret';
-  return crypto
-    .createHmac('sha256', secret)
-    .update(`${orderId}|${paymentId}`)
-    .digest('hex');
+  return crypto.createHmac('sha256', secret).update(`${orderId}|${paymentId}`).digest('hex');
 }
 
 async function runCustomerBookingTestSuite() {
@@ -97,7 +94,9 @@ async function runCustomerBookingTestSuite() {
   try {
     await ensureDatabaseIndexes();
 
-    console.log('[SETUP] Creating test roles, users, facility, floors, zones, slots & published 2D layout...');
+    console.log(
+      '[SETUP] Creating test roles, users, facility, floors, zones, slots & published 2D layout...',
+    );
 
     let ownerRole = await RoleModel.findOne({ roleCode: 'OWNER' });
     if (!ownerRole) {
@@ -501,18 +500,18 @@ async function runCustomerBookingTestSuite() {
       'Slot A-102 (Under Maintenance) is marked ineligible with reason',
       Boolean(
         a102 &&
-          a102.effectiveStatus === 'Under Maintenance' &&
-          a102.isEligible === false &&
-          a102.ineligibilityReason,
+        a102.effectiveStatus === 'Under Maintenance' &&
+        a102.isEligible === false &&
+        a102.ineligibilityReason,
       ),
     );
     assertTest(
       'Slot B-201 (Bike) is marked vehicle-incompatible when Car is selected',
       Boolean(
         b201 &&
-          b201.effectiveStatus === 'Available' &&
-          b201.isVehicleCompatible === false &&
-          b201.isEligible === false,
+        b201.effectiveStatus === 'Available' &&
+        b201.isVehicleCompatible === false &&
+        b201.isEligible === false,
       ),
     );
     assertTest(
@@ -597,26 +596,20 @@ async function runCustomerBookingTestSuite() {
     // ------------------------------------------------------------------------
     console.log('\n[TEST 4] Customer Vehicle Registration...');
     const randDigits = Math.floor(1000 + Math.random() * 9000);
-    const vehicleOne = await customerBookingService.addCustomerVehicle(
-      customerOne._id.toString(),
-      {
-        vehicleNumber: `GJ01AB${randDigits}`,
-        vehicleType: 'Car',
-        vehicleBrand: 'Hyundai',
-        vehicleModel: 'Creta',
-      },
-    );
+    const vehicleOne = await customerBookingService.addCustomerVehicle(customerOne._id.toString(), {
+      vehicleNumber: `GJ01AB${randDigits}`,
+      vehicleType: 'Car',
+      vehicleBrand: 'Hyundai',
+      vehicleModel: 'Creta',
+    });
     cleanupIds.vehicleIds.push(vehicleOne._id as mongoose.Types.ObjectId);
 
-    const vehicleTwo = await customerBookingService.addCustomerVehicle(
-      customerTwo._id.toString(),
-      {
-        vehicleNumber: `GJ05CD${randDigits}`,
-        vehicleType: 'Car',
-        vehicleBrand: 'Honda',
-        vehicleModel: 'City',
-      },
-    );
+    const vehicleTwo = await customerBookingService.addCustomerVehicle(customerTwo._id.toString(), {
+      vehicleNumber: `GJ05CD${randDigits}`,
+      vehicleType: 'Car',
+      vehicleBrand: 'Honda',
+      vehicleModel: 'City',
+    });
     cleanupIds.vehicleIds.push(vehicleTwo._id as mongoose.Types.ObjectId);
 
     const fetchedVehicles = await customerBookingService.getCustomerVehicles(
@@ -645,9 +638,9 @@ async function runCustomerBookingTestSuite() {
       'Creates Pending Payment booking and Razorpay order (₹120 = 12000 paise)',
       Boolean(
         initiated.bookingReference.startsWith('PB-') &&
-          initiated.amount === 120 &&
-          initiated.amountPaise === 12000 &&
-          initiated.orderId,
+        initiated.amount === 120 &&
+        initiated.amountPaise === 12000 &&
+        initiated.orderId,
       ),
     );
 
@@ -737,8 +730,8 @@ async function runCustomerBookingTestSuite() {
       'Marks Slot A-101 as Reserved and ineligible during overlapping window',
       Boolean(
         a101DuringOverlap &&
-          a101DuringOverlap.effectiveStatus === 'Reserved' &&
-          a101DuringOverlap.isEligible === false,
+        a101DuringOverlap.effectiveStatus === 'Reserved' &&
+        a101DuringOverlap.isEligible === false,
       ),
     );
 
@@ -836,8 +829,8 @@ async function runCustomerBookingTestSuite() {
       'Non-overlapping immediate booking window sees Slot A-101 as Available despite future bookings',
       Boolean(
         a101Immediate &&
-          a101Immediate.effectiveStatus === 'Available' &&
-          a101Immediate.isEligible === true,
+        a101Immediate.effectiveStatus === 'Available' &&
+        a101Immediate.isEligible === true,
       ),
     );
 
@@ -1018,7 +1011,10 @@ async function runCustomerBookingTestSuite() {
         duplicateQrRejected = true;
       }
     }
-    assertTest('Enforces QR code uniqueness across bookings (rejects duplicate qrCode)', duplicateQrRejected);
+    assertTest(
+      'Enforces QR code uniqueness across bookings (rejects duplicate qrCode)',
+      duplicateQrRejected,
+    );
 
     // ------------------------------------------------------------------------
     // TEST 11: Operating Hours Validation Across Dates (Daytime, Boundaries, Midnight, 24x7, Invalid)
@@ -1314,15 +1310,12 @@ async function runCustomerBookingTestSuite() {
       { $set: { 'pricing.evChargingRatePerHour': 50 } },
     );
 
-    const evVehicle = await customerBookingService.addCustomerVehicle(
-      customerOne._id.toString(),
-      {
-        vehicleNumber: `GJ01EV${randDigits}`,
-        vehicleType: 'EV',
-        vehicleBrand: 'Tata',
-        vehicleModel: 'Nexon EV',
-      },
-    );
+    const evVehicle = await customerBookingService.addCustomerVehicle(customerOne._id.toString(), {
+      vehicleNumber: `GJ01EV${randDigits}`,
+      vehicleType: 'EV',
+      vehicleBrand: 'Tata',
+      vehicleModel: 'Nexon EV',
+    });
     cleanupIds.vehicleIds.push(evVehicle._id as mongoose.Types.ObjectId);
 
     const evImmediateStart = new Date(Date.now() + 4 * 60 * 1000);

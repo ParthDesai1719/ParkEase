@@ -129,7 +129,8 @@ export async function cancelBooking(
 
     const context: { ipAddress?: string | undefined; userAgent?: string | undefined } = {
       ipAddress: req.ip || req.socket?.remoteAddress || undefined,
-      userAgent: typeof req.headers['user-agent'] === 'string' ? req.headers['user-agent'] : undefined,
+      userAgent:
+        typeof req.headers['user-agent'] === 'string' ? req.headers['user-agent'] : undefined,
     };
 
     const result = await adminOperationsService.cancelBooking(
@@ -213,7 +214,10 @@ export async function getLiveVehicles(
       parkingLotId: typeof parkingLotId === 'string' ? parkingLotId : undefined,
       floorId: typeof floorId === 'string' ? floorId : undefined,
       vehicleType: typeof vehicleType === 'string' ? vehicleType : undefined,
-      status: status === 'Inside Parking' || status === 'Overstayed' || status === 'ALL' ? status : undefined,
+      status:
+        status === 'Inside Parking' || status === 'Overstayed' || status === 'ALL'
+          ? status
+          : undefined,
       duration:
         duration === '< 1 Hour' ||
         duration === '1-3 Hours' ||

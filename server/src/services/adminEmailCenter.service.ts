@@ -11,10 +11,7 @@ import { emailService, generateParkEaseEmailHtml } from './email.service.js';
 import { AppError } from '../utils/AppError.js';
 
 export type RecipientCategory =
-  | 'ALL_OWNERS'
-  | 'ALL_CUSTOMERS'
-  | 'SPECIFIC_OWNER'
-  | 'SPECIFIC_CUSTOMER';
+  'ALL_OWNERS' | 'ALL_CUSTOMERS' | 'SPECIFIC_OWNER' | 'SPECIFIC_CUSTOMER';
 
 export interface RecipientOption {
   _id: string;
@@ -63,11 +60,14 @@ export interface EmailCenterOverviewData {
     source: string;
     sentAt: Date | null;
     createdAt: Date;
-    sender?: {
-      _id: string;
-      fullName: string;
-      email: string;
-    } | null | undefined;
+    sender?:
+      | {
+          _id: string;
+          fullName: string;
+          email: string;
+        }
+      | null
+      | undefined;
   }>;
 }
 
@@ -136,17 +136,14 @@ class AdminEmailCenterService {
     );
 
     // 4. Remove dangerous expression/behavior/position:fixed in inline style attributes
-    clean = clean.replace(
-      /\s+style\s*=\s*(['"])([\s\S]*?)\1/gi,
-      (_match, quote, styleContent) => {
-        const safeStyles = styleContent
-          .replace(/expression\s*\(.*?\)/gi, '')
-          .replace(/behavior\s*:[^;]+/gi, '')
-          .replace(/position\s*:\s*fixed/gi, 'position: relative')
-          .replace(/javascript:/gi, '');
-        return ` style=${quote}${safeStyles}${quote}`;
-      },
-    );
+    clean = clean.replace(/\s+style\s*=\s*(['"])([\s\S]*?)\1/gi, (_match, quote, styleContent) => {
+      const safeStyles = styleContent
+        .replace(/expression\s*\(.*?\)/gi, '')
+        .replace(/behavior\s*:[^;]+/gi, '')
+        .replace(/position\s*:\s*fixed/gi, 'position: relative')
+        .replace(/javascript:/gi, '');
+      return ` style=${quote}${safeStyles}${quote}`;
+    });
 
     return clean.trim();
   }
@@ -333,11 +330,7 @@ class AdminEmailCenterService {
     if (search && search.trim()) {
       const term = search.trim();
       const regex = new RegExp(term, 'i');
-      queryFilter.$or = [
-        { fullName: regex },
-        { email: regex },
-        { mobileNumber: regex },
-      ];
+      queryFilter.$or = [{ fullName: regex }, { email: regex }, { mobileNumber: regex }];
     }
 
     const matchingUsers = await (UserModel as any)
@@ -381,7 +374,11 @@ class AdminEmailCenterService {
     // 1. Validate inputs
     const subject = (payload.subject || '').trim();
     if (!subject || subject.length < 3) {
-      throw new AppError('Email subject is required and must be at least 3 characters.', 400, 'INVALID_SUBJECT');
+      throw new AppError(
+        'Email subject is required and must be at least 3 characters.',
+        400,
+        'INVALID_SUBJECT',
+      );
     }
     if (subject.length > 200) {
       throw new AppError('Email subject must not exceed 200 characters.', 400, 'INVALID_SUBJECT');
@@ -419,7 +416,11 @@ class AdminEmailCenterService {
         .exec();
     } else if (payload.recipientCategory === 'SPECIFIC_CUSTOMER') {
       if (!payload.recipientIds || payload.recipientIds.length === 0) {
-        throw new AppError('Please select at least one specific customer recipient.', 400, 'RECIPIENTS_REQUIRED');
+        throw new AppError(
+          'Please select at least one specific customer recipient.',
+          400,
+          'RECIPIENTS_REQUIRED',
+        );
       }
       const validObjectIds = payload.recipientIds
         .filter((id) => mongoose.isValidObjectId(id))
@@ -436,7 +437,11 @@ class AdminEmailCenterService {
         .exec();
     } else if (payload.recipientCategory === 'SPECIFIC_OWNER') {
       if (!payload.recipientIds || payload.recipientIds.length === 0) {
-        throw new AppError('Please select at least one specific parking owner recipient.', 400, 'RECIPIENTS_REQUIRED');
+        throw new AppError(
+          'Please select at least one specific parking owner recipient.',
+          400,
+          'RECIPIENTS_REQUIRED',
+        );
       }
       const validObjectIds = payload.recipientIds
         .filter((id) => mongoose.isValidObjectId(id))
@@ -465,7 +470,11 @@ class AdminEmailCenterService {
     const eligibleRecipients = Array.from(uniqueUserMap.values());
 
     if (eligibleRecipients.length === 0) {
-      throw new AppError('No eligible, active recipients found for the selected category.', 400, 'NO_RECIPIENTS');
+      throw new AppError(
+        'No eligible, active recipients found for the selected category.',
+        400,
+        'NO_RECIPIENTS',
+      );
     }
 
     // 3. Mass Email Confirmation Check

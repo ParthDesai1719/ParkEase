@@ -1,13 +1,5 @@
 import React from 'react';
-import {
-  Car,
-  Bike,
-  Zap,
-  Moon,
-  Sun,
-  CheckCircle,
-  Info,
-} from 'lucide-react';
+import { Car, Bike, Zap, Moon, Sun, CheckCircle, Info } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import type { CustomerParkingLotResult } from '@/api/customerParking.api';
@@ -16,13 +8,13 @@ interface VehiclePricingSectionProps {
   facility: CustomerParkingLotResult;
 }
 
-export const VehiclePricingSection: React.FC<VehiclePricingSectionProps> = ({
-  facility,
-}) => {
+export const VehiclePricingSection: React.FC<VehiclePricingSectionProps> = ({ facility }) => {
   const { hourlyRate, gracePeriodMinutes, pricing, vehicleAvailability } = facility;
 
-  const carRate = pricing?.carHourlyRate && pricing.carHourlyRate > 0 ? pricing.carHourlyRate : hourlyRate;
-  const suvRate = pricing?.suvHourlyRate && pricing.suvHourlyRate > 0 ? pricing.suvHourlyRate : carRate;
+  const carRate =
+    pricing?.carHourlyRate && pricing.carHourlyRate > 0 ? pricing.carHourlyRate : hourlyRate;
+  const suvRate =
+    pricing?.suvHourlyRate && pricing.suvHourlyRate > 0 ? pricing.suvHourlyRate : carRate;
   const bikeRate =
     pricing?.bikeHourlyRate && pricing.bikeHourlyRate > 0
       ? pricing.bikeHourlyRate
@@ -100,7 +92,7 @@ export const VehiclePricingSection: React.FC<VehiclePricingSectionProps> = ({
 
           <Badge
             variant="outline"
-            className="bg-emerald-50 text-emerald-700 border-emerald-200 text-xs font-semibold px-2.5 py-1 rounded-full gap-1"
+            className="bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-500/15 dark:text-emerald-300 dark:border-emerald-500/30 text-xs font-semibold px-2.5 py-1 rounded-full gap-1"
           >
             <CheckCircle className="h-3 w-3 text-emerald-600" />
             <span>{graceMinutes} min Free Grace Period</span>
@@ -118,48 +110,48 @@ export const VehiclePricingSection: React.FC<VehiclePricingSectionProps> = ({
             return (
               <div
                 key={item.vehicle}
-                className={`relative rounded-xl border p-4 flex flex-col justify-between transition-all ${
+                className={`relative rounded-xl border p-4 flex flex-col justify-between gap-3 transition-all ${
                   isAvailable
                     ? 'border-border/70 bg-card hover:border-primary/40 hover:shadow-xs group'
-                    : 'border-dashed border-border/60 bg-muted/20 opacity-60 select-none cursor-not-allowed'
+                    : 'border-dashed border-border/60 bg-muted/20 opacity-65 select-none cursor-not-allowed'
                 }`}
               >
-                {isAvailable && item.badge && (
-                  <Badge className="absolute -top-2.5 right-3 bg-primary text-primary-foreground text-[10px] font-bold px-2 py-0.5 rounded-full shadow-2xs">
-                    {item.badge}
-                  </Badge>
-                )}
-                {!isAvailable && (
-                  <Badge
-                    variant="outline"
-                    className="absolute -top-2.5 right-3 bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/30 text-[10px] font-bold px-2 py-0.5 rounded-full"
-                  >
-                    Not Available
-                  </Badge>
-                )}
-
-                <div className="flex items-start gap-3">
-                  <div
-                    className={`h-10 w-10 rounded-xl flex items-center justify-center shrink-0 transition-transform ${
-                      isAvailable
-                        ? 'bg-primary/10 text-primary group-hover:scale-105'
-                        : 'bg-muted text-muted-foreground'
-                    }`}
-                  >
-                    <Icon className="h-5 w-5" />
-                  </div>
-                  <div>
-                    <h4
-                      className={`text-sm font-bold ${
-                        isAvailable ? 'text-foreground' : 'text-muted-foreground'
+                <div className="flex items-start justify-between gap-2">
+                  <div className="flex items-start gap-3 min-w-0">
+                    <div
+                      className={`h-10 w-10 rounded-xl flex items-center justify-center shrink-0 transition-transform ${
+                        isAvailable
+                          ? 'bg-primary/10 text-primary group-hover:scale-105'
+                          : 'bg-muted text-muted-foreground'
                       }`}
                     >
-                      {item.vehicle}
-                    </h4>
-                    <p className="text-xs text-muted-foreground mt-0.5">
-                      {item.desc}
-                    </p>
+                      <Icon className="h-5 w-5" />
+                    </div>
+                    <div className="min-w-0">
+                      <h4
+                        className={`text-sm font-bold ${
+                          isAvailable ? 'text-foreground' : 'text-muted-foreground'
+                        }`}
+                      >
+                        {item.vehicle}
+                      </h4>
+                      <p className="text-xs text-muted-foreground mt-0.5">{item.desc}</p>
+                    </div>
                   </div>
+
+                  {isAvailable && item.badge && (
+                    <Badge className="shrink-0 bg-primary text-primary-foreground text-[10px] font-bold px-2 py-0.5 rounded-full shadow-2xs">
+                      {item.badge}
+                    </Badge>
+                  )}
+                  {!isAvailable && (
+                    <Badge
+                      variant="outline"
+                      className="shrink-0 bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/30 text-[10px] font-bold px-2 py-0.5 rounded-full"
+                    >
+                      Not Available
+                    </Badge>
+                  )}
                 </div>
 
                 <div className="mt-4 pt-3 border-t border-border/50 flex items-baseline justify-between">
@@ -167,9 +159,7 @@ export const VehiclePricingSection: React.FC<VehiclePricingSectionProps> = ({
                   <div className="text-right">
                     {isAvailable ? (
                       <>
-                        <span className="text-xl font-extrabold text-foreground">
-                          ₹{item.rate}
-                        </span>
+                        <span className="text-xl font-extrabold text-foreground">₹{item.rate}</span>
                         <span className="text-xs text-muted-foreground font-medium ml-0.5">
                           {item.unit}
                         </span>
@@ -190,61 +180,49 @@ export const VehiclePricingSection: React.FC<VehiclePricingSectionProps> = ({
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
           <div className="rounded-xl border border-border/60 bg-muted/40 p-3.5 flex items-center justify-between">
             <div className="flex items-center gap-2.5">
-              <div className="h-8 w-8 rounded-lg bg-amber-50 text-amber-600 border border-amber-200/60 flex items-center justify-center">
+              <div className="h-8 w-8 rounded-lg bg-amber-50 text-amber-600 border border-amber-200/60 dark:bg-amber-500/15 dark:text-amber-400 dark:border-amber-500/30 flex items-center justify-center">
                 <Sun className="h-4 w-4" />
               </div>
               <div>
-                <span className="text-xs font-bold text-foreground block">
-                  Full-Day Pass (24h)
-                </span>
+                <span className="text-xs font-bold text-foreground block">Full-Day Pass (24h)</span>
                 <span className="text-[11px] text-muted-foreground">
                   Unlimited in & out during operating hours
                 </span>
               </div>
             </div>
-            <span className="text-base font-extrabold text-foreground">
-              ₹{dailyRate}
-            </span>
+            <span className="text-base font-extrabold text-foreground">₹{dailyRate}</span>
           </div>
 
           <div className="rounded-xl border border-border/60 bg-muted/40 p-3.5 flex items-center justify-between">
             <div className="flex items-center gap-2.5">
-              <div className="h-8 w-8 rounded-lg bg-indigo-50 text-indigo-600 border border-indigo-200/60 flex items-center justify-center">
+              <div className="h-8 w-8 rounded-lg bg-indigo-50 text-indigo-600 border border-indigo-200/60 dark:bg-indigo-500/15 dark:text-indigo-400 dark:border-indigo-500/30 flex items-center justify-center">
                 <Moon className="h-4 w-4" />
               </div>
               <div>
-                <span className="text-xs font-bold text-foreground block">
-                  Overnight Parking
-                </span>
+                <span className="text-xs font-bold text-foreground block">Overnight Parking</span>
                 <span className="text-[11px] text-muted-foreground">
                   8:00 PM to 8:00 AM secure parking
                 </span>
               </div>
             </div>
-            <span className="text-base font-extrabold text-foreground">
-              ₹{overnightRate}
-            </span>
+            <span className="text-base font-extrabold text-foreground">₹{overnightRate}</span>
           </div>
         </div>
 
         {/* Pricing Policies & Footnote */}
-        <div className="rounded-xl bg-orange-50/50 border border-orange-200/60 p-3.5 flex items-start gap-2.5 text-xs text-foreground/80">
+        <div className="rounded-xl bg-muted/20 border border-border/60 p-4 flex items-start gap-3 text-xs text-foreground/85">
           <Info className="h-4 w-4 text-primary shrink-0 mt-0.5" />
           <div className="space-y-1">
-            <p className="font-semibold text-foreground">
-              Pricing Guidelines & Billing Rules:
+            <p className="font-semibold text-foreground">Pricing Guidelines & Billing Rules:</p>
+            <p className="text-muted-foreground">
+              • Minimum parking reservation duration is {minDuration} hour; maximum continuous
+              duration is {maxDuration} hours.
             </p>
             <p className="text-muted-foreground">
-              • Minimum parking reservation duration is {minDuration} hour; maximum continuous duration is {maxDuration} hours.
+              • {graceMinutes} minutes complimentary grace period permitted before entry billing
+              commences.
             </p>
-            <p className="text-muted-foreground">
-              • {graceMinutes} minutes complimentary grace period permitted before entry billing commences.
-            </p>
-            {notes && (
-              <p className="text-muted-foreground">
-                • {notes}
-              </p>
-            )}
+            {notes && <p className="text-muted-foreground">• {notes}</p>}
           </div>
         </div>
       </CardContent>

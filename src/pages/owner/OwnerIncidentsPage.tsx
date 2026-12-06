@@ -53,7 +53,9 @@ export const OwnerIncidentsPage: React.FC = () => {
   // Filter States
   const [selectedLotId, setSelectedLotId] = useState<string>(searchParams.get('lotId') || 'all');
   const [selectedStatus, setSelectedStatus] = useState<string>(searchParams.get('status') || 'all');
-  const [selectedSeverity, setSelectedSeverity] = useState<string>(searchParams.get('severity') || 'all');
+  const [selectedSeverity, setSelectedSeverity] = useState<string>(
+    searchParams.get('severity') || 'all',
+  );
   const [selectedType, setSelectedType] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [page, setPage] = useState<number>(1);
@@ -101,60 +103,67 @@ export const OwnerIncidentsPage: React.FC = () => {
   });
 
   // Fetch Incidents List
-  const fetchIncidentsData = useCallback(async (isManual = false) => {
-    try {
-      if (isManual) setIsRefreshing(true);
-      else setIsLoading(true);
+  const fetchIncidentsData = useCallback(
+    async (isManual = false, isSilent = false) => {
+      try {
+        if (isManual) setIsRefreshing(true);
+        else if (!isSilent) setIsLoading(true);
 
-      const res = await getOwnerIncidents({
-        parkingLotId: selectedLotId,
-        status: selectedStatus,
-        severity: selectedSeverity,
-        incidentType: selectedType,
-        search: searchQuery,
-        page,
-        limit: 15,
-      });
+        const res = await getOwnerIncidents({
+          parkingLotId: selectedLotId,
+          status: selectedStatus,
+          severity: selectedSeverity,
+          incidentType: selectedType,
+          search: searchQuery,
+          page,
+          limit: 15,
+        });
 
-      if (res.success && res.data) {
-        setIncidents(Array.isArray(res.data.incidents) ? res.data.incidents : []);
-        setSummary(
-          res.data.summary || {
-            total: 0,
-            open: 0,
-            underInvestigation: 0,
-            resolved: 0,
-            closed: 0,
-            criticalOrHigh: 0,
-          },
-        );
-        setPagination(
-          res.data.pagination || {
-            totalCount: 0,
-            totalPages: 1,
-            currentPage: 1,
-            limit: 15,
-          },
-        );
-        setOwnerLots(Array.isArray(res.data.ownerLots) ? res.data.ownerLots : []);
+        if (res.success && res.data) {
+          setIncidents(Array.isArray(res.data.incidents) ? res.data.incidents : []);
+          setSummary(
+            res.data.summary || {
+              total: 0,
+              open: 0,
+              underInvestigation: 0,
+              resolved: 0,
+              closed: 0,
+              criticalOrHigh: 0,
+            },
+          );
+          setPagination(
+            res.data.pagination || {
+              totalCount: 0,
+              totalPages: 1,
+              currentPage: 1,
+              limit: 15,
+            },
+          );
+          setOwnerLots(Array.isArray(res.data.ownerLots) ? res.data.ownerLots : []);
+        }
+        if (isManual) {
+          setIsRefreshing(false);
+        }
+      } catch (err: unknown) {
+        if (!isSilent) {
+          toast.error('Failed to load incident reports.');
+        }
+      } finally {
+        if (!isSilent) {
+          setIsLoading(false);
+        }
+        setIsRefreshing(false);
       }
-      if (isManual) {
-        toast.success('Incident reports updated.');
-      }
-    } catch (err: unknown) {
-      toast.error('Failed to load incident reports.');
-    } finally {
-      setIsLoading(false);
-      setIsRefreshing(false);
-    }
-  }, [selectedLotId, selectedStatus, selectedSeverity, selectedType, searchQuery, page]);
+    },
+    [selectedLotId, selectedStatus, selectedSeverity, selectedType, searchQuery, page],
+  );
 
   useEffect(() => {
     fetchIncidentsData();
   }, [fetchIncidentsData]);
 
   useLiveSync(() => {
-    void fetchIncidentsData(true);
+    void fetchIncidentsData(false, true);
   });
 
   // Open Incident Detail
@@ -247,13 +256,29 @@ export const OwnerIncidentsPage: React.FC = () => {
   const renderSeverityBadge = (severity: string) => {
     switch (severity) {
       case 'Critical':
-        return <Badge className="bg-rose-500/15 text-rose-700 dark:text-rose-400 border border-rose-500/30">Critical</Badge>;
+        return (
+          <Badge className="bg-rose-500/15 text-rose-700 dark:text-rose-400 border border-rose-500/30">
+            Critical
+          </Badge>
+        );
       case 'High':
-        return <Badge className="bg-amber-500/15 text-amber-700 dark:text-amber-400 border border-amber-500/30">High</Badge>;
+        return (
+          <Badge className="bg-amber-500/15 text-amber-700 dark:text-amber-400 border border-amber-500/30">
+            High
+          </Badge>
+        );
       case 'Medium':
-        return <Badge className="bg-blue-500/15 text-blue-700 dark:text-blue-400 border border-blue-500/30">Medium</Badge>;
+        return (
+          <Badge className="bg-blue-500/15 text-blue-700 dark:text-blue-400 border border-blue-500/30">
+            Medium
+          </Badge>
+        );
       default:
-        return <Badge className="bg-slate-500/15 text-slate-700 dark:text-slate-400 border border-slate-500/30">Low</Badge>;
+        return (
+          <Badge className="bg-slate-500/15 text-slate-700 dark:text-slate-400 border border-slate-500/30">
+            Low
+          </Badge>
+        );
     }
   };
 
@@ -261,13 +286,29 @@ export const OwnerIncidentsPage: React.FC = () => {
   const renderStatusBadge = (status: string) => {
     switch (status) {
       case 'Open':
-        return <Badge className="bg-sky-500/15 text-sky-700 dark:text-sky-400 border border-sky-500/30 font-semibold">Open</Badge>;
+        return (
+          <Badge className="bg-sky-500/15 text-sky-700 dark:text-sky-400 border border-sky-500/30 font-semibold">
+            Open
+          </Badge>
+        );
       case 'Under Investigation':
-        return <Badge className="bg-amber-500/15 text-amber-700 dark:text-amber-400 border border-amber-500/30 font-semibold">Under Investigation</Badge>;
+        return (
+          <Badge className="bg-amber-500/15 text-amber-700 dark:text-amber-400 border border-amber-500/30 font-semibold">
+            Under Investigation
+          </Badge>
+        );
       case 'Resolved':
-        return <Badge className="bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border border-emerald-500/30 font-semibold">Resolved</Badge>;
+        return (
+          <Badge className="bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border border-emerald-500/30 font-semibold">
+            Resolved
+          </Badge>
+        );
       case 'Closed':
-        return <Badge className="bg-muted text-muted-foreground border border-border font-semibold">Closed</Badge>;
+        return (
+          <Badge className="bg-muted text-muted-foreground border border-border font-semibold">
+            Closed
+          </Badge>
+        );
       default:
         return <Badge>{status}</Badge>;
     }
@@ -287,7 +328,8 @@ export const OwnerIncidentsPage: React.FC = () => {
             </Badge>
           </div>
           <p className="text-sm text-muted-foreground mt-1">
-            Real-time on-site security incident feed, investigation timeline, and operational staff communication.
+            Real-time on-site security incident feed, investigation timeline, and operational staff
+            communication.
           </p>
         </div>
       </div>
@@ -365,8 +407,16 @@ export const OwnerIncidentsPage: React.FC = () => {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
           {/* Facility Filter */}
           <div>
-            <Label className="text-xs font-semibold text-muted-foreground mb-1 block">Facility</Label>
-            <Select value={selectedLotId} onValueChange={(val) => { setSelectedLotId(val); setPage(1); }}>
+            <Label className="text-xs font-semibold text-muted-foreground mb-1 block">
+              Facility
+            </Label>
+            <Select
+              value={selectedLotId}
+              onValueChange={(val) => {
+                setSelectedLotId(val);
+                setPage(1);
+              }}
+            >
               <SelectTrigger className="h-9 text-xs">
                 <SelectValue placeholder="All Facilities" />
               </SelectTrigger>
@@ -384,7 +434,13 @@ export const OwnerIncidentsPage: React.FC = () => {
           {/* Status Filter */}
           <div>
             <Label className="text-xs font-semibold text-muted-foreground mb-1 block">Status</Label>
-            <Select value={selectedStatus} onValueChange={(val) => { setSelectedStatus(val); setPage(1); }}>
+            <Select
+              value={selectedStatus}
+              onValueChange={(val) => {
+                setSelectedStatus(val);
+                setPage(1);
+              }}
+            >
               <SelectTrigger className="h-9 text-xs">
                 <SelectValue placeholder="All Statuses" />
               </SelectTrigger>
@@ -400,8 +456,16 @@ export const OwnerIncidentsPage: React.FC = () => {
 
           {/* Severity Filter */}
           <div>
-            <Label className="text-xs font-semibold text-muted-foreground mb-1 block">Severity</Label>
-            <Select value={selectedSeverity} onValueChange={(val) => { setSelectedSeverity(val); setPage(1); }}>
+            <Label className="text-xs font-semibold text-muted-foreground mb-1 block">
+              Severity
+            </Label>
+            <Select
+              value={selectedSeverity}
+              onValueChange={(val) => {
+                setSelectedSeverity(val);
+                setPage(1);
+              }}
+            >
               <SelectTrigger className="h-9 text-xs">
                 <SelectValue placeholder="All Severities" />
               </SelectTrigger>
@@ -417,8 +481,16 @@ export const OwnerIncidentsPage: React.FC = () => {
 
           {/* Incident Type Filter */}
           <div>
-            <Label className="text-xs font-semibold text-muted-foreground mb-1 block">Incident Type</Label>
-            <Select value={selectedType} onValueChange={(val) => { setSelectedType(val); setPage(1); }}>
+            <Label className="text-xs font-semibold text-muted-foreground mb-1 block">
+              Incident Type
+            </Label>
+            <Select
+              value={selectedType}
+              onValueChange={(val) => {
+                setSelectedType(val);
+                setPage(1);
+              }}
+            >
               <SelectTrigger className="h-9 text-xs">
                 <SelectValue placeholder="All Types" />
               </SelectTrigger>
@@ -463,7 +535,8 @@ export const OwnerIncidentsPage: React.FC = () => {
               Logged Incident Reports ({pagination.totalCount})
             </CardTitle>
             <CardDescription className="text-xs text-muted-foreground mt-0.5">
-              Select an incident to view investigation evidence, linked records, and message security staff.
+              Select an incident to view investigation evidence, linked records, and message
+              security staff.
             </CardDescription>
           </div>
         </CardHeader>
@@ -482,7 +555,8 @@ export const OwnerIncidentsPage: React.FC = () => {
               </div>
               <h3 className="font-bold text-foreground text-sm">No Incidents Found</h3>
               <p className="text-xs text-muted-foreground max-w-sm mx-auto">
-                No active or historical incidents match your selected filters. All operational facilities report clear.
+                No active or historical incidents match your selected filters. All operational
+                facilities report clear.
               </p>
             </div>
           ) : (
@@ -568,7 +642,8 @@ export const OwnerIncidentsPage: React.FC = () => {
           {pagination.totalPages > 1 && (
             <div className="p-4 border-t border-border/60 flex items-center justify-between text-xs">
               <span className="text-muted-foreground">
-                Showing page {pagination.currentPage} of {pagination.totalPages} ({pagination.totalCount} total)
+                Showing page {pagination.currentPage} of {pagination.totalPages} (
+                {pagination.totalCount} total)
               </span>
               <div className="flex items-center gap-2">
                 <Button
@@ -624,10 +699,13 @@ export const OwnerIncidentsPage: React.FC = () => {
                     {renderSeverityBadge(activeIncident.severity)}
                     {renderStatusBadge(activeIncident.incidentStatus)}
                   </div>
-                  <h2 className="text-lg font-black text-foreground mt-1.5">{activeIncident.title}</h2>
+                  <h2 className="text-lg font-black text-foreground mt-1.5">
+                    {activeIncident.title}
+                  </h2>
                   <p className="text-xs text-muted-foreground flex items-center gap-1.5 mt-0.5">
                     <Building2 className="w-3.5 h-3.5 text-muted-foreground" />
-                    {activeIncident.parkingName} • Reported by {activeIncident.reportedBy.fullName} on{' '}
+                    {activeIncident.parkingName} • Reported by {activeIncident.reportedBy.fullName}{' '}
+                    on{' '}
                     {new Date(activeIncident.createdAt).toLocaleString('en-IN', {
                       dateStyle: 'medium',
                       timeStyle: 'short',
@@ -692,7 +770,10 @@ export const OwnerIncidentsPage: React.FC = () => {
                   )}
 
                   {activeIncident.incidentStatus === 'Closed' && (
-                    <Badge variant="outline" className="text-xs text-muted-foreground border-border">
+                    <Badge
+                      variant="outline"
+                      className="text-xs text-muted-foreground border-border"
+                    >
                       Historically Finalized
                     </Badge>
                   )}
@@ -707,7 +788,9 @@ export const OwnerIncidentsPage: React.FC = () => {
                     <span className="text-muted-foreground text-[10px] block font-semibold uppercase">
                       Incident Type
                     </span>
-                    <span className="font-bold text-foreground mt-0.5 block">{activeIncident.incidentType}</span>
+                    <span className="font-bold text-foreground mt-0.5 block">
+                      {activeIncident.incidentType}
+                    </span>
                   </div>
                   <div>
                     <span className="text-muted-foreground text-[10px] block font-semibold uppercase">
@@ -796,14 +879,16 @@ export const OwnerIncidentsPage: React.FC = () => {
                     Operational Coordination Timeline ({activeIncident.responses?.length || 0})
                   </h3>
 
-                  {(!activeIncident.responses || activeIncident.responses.length === 0) ? (
+                  {!activeIncident.responses || activeIncident.responses.length === 0 ? (
                     <div className="p-6 text-center rounded-xl bg-muted/20 border border-border/60 text-xs text-muted-foreground">
-                      No operational responses recorded yet. Write below to coordinate with on-site staff.
+                      No operational responses recorded yet. Write below to coordinate with on-site
+                      staff.
                     </div>
                   ) : (
                     <div className="space-y-3">
                       {activeIncident.responses.map((resp) => {
-                        const isOwner = resp.authorRole === 'PARKING_OWNER' || resp.authorRole === 'OWNER';
+                        const isOwner =
+                          resp.authorRole === 'PARKING_OWNER' || resp.authorRole === 'OWNER';
                         return (
                           <div
                             key={resp.responseId}
@@ -816,7 +901,9 @@ export const OwnerIncidentsPage: React.FC = () => {
                           >
                             <div className="flex items-center justify-between text-[11px]">
                               <div className="flex items-center gap-2">
-                                <span className="font-extrabold text-foreground">{resp.authorName}</span>
+                                <span className="font-extrabold text-foreground">
+                                  {resp.authorName}
+                                </span>
                                 <Badge
                                   variant={isOwner ? 'default' : 'secondary'}
                                   className="text-[10px] px-1.5 py-0 h-4 font-semibold"
@@ -842,7 +929,10 @@ export const OwnerIncidentsPage: React.FC = () => {
 
                   {/* D. Response Composer (Available if not Closed) */}
                   {activeIncident.incidentStatus !== 'Closed' ? (
-                    <form onSubmit={handleSubmitResponse} className="mt-4 pt-3 border-t border-border/60 space-y-2.5">
+                    <form
+                      onSubmit={handleSubmitResponse}
+                      className="mt-4 pt-3 border-t border-border/60 space-y-2.5"
+                    >
                       <Label className="text-xs font-bold text-foreground">
                         Post Operational Response / Instructions
                       </Label>
@@ -870,7 +960,8 @@ export const OwnerIncidentsPage: React.FC = () => {
                     </form>
                   ) : (
                     <div className="p-3 bg-muted/40 rounded-lg text-center text-xs text-muted-foreground border border-border/60">
-                      This incident is closed. No further responses can be posted to historically finalized records.
+                      This incident is closed. No further responses can be posted to historically
+                      finalized records.
                     </div>
                   )}
                 </div>
@@ -892,7 +983,8 @@ export const OwnerIncidentsPage: React.FC = () => {
         <DialogContent className="max-w-md">
           <DialogHeader>
             <DialogTitle className="text-base font-bold text-foreground">
-              {lifecycleModal.targetStatus === 'Under Investigation' && 'Begin Incident Investigation'}
+              {lifecycleModal.targetStatus === 'Under Investigation' &&
+                'Begin Incident Investigation'}
               {lifecycleModal.targetStatus === 'Resolved' && 'Resolve Incident Report'}
               {lifecycleModal.targetStatus === 'Closed' && 'Close & Archive Incident'}
             </DialogTitle>
@@ -942,17 +1034,17 @@ export const OwnerIncidentsPage: React.FC = () => {
                 lifecycleModal.targetStatus === 'Resolved'
                   ? 'bg-emerald-600 hover:bg-emerald-700 text-white'
                   : lifecycleModal.targetStatus === 'Closed'
-                  ? 'bg-slate-700 hover:bg-slate-800 text-white'
-                  : 'bg-primary text-primary-foreground',
+                    ? 'bg-slate-700 hover:bg-slate-800 text-white'
+                    : 'bg-primary text-primary-foreground',
               )}
             >
               {lifecycleModal.isSubmitting
                 ? 'Updating...'
                 : lifecycleModal.targetStatus === 'Resolved'
-                ? 'Confirm Resolution'
-                : lifecycleModal.targetStatus === 'Closed'
-                ? 'Finalize & Close'
-                : 'Confirm Status'}
+                  ? 'Confirm Resolution'
+                  : lifecycleModal.targetStatus === 'Closed'
+                    ? 'Finalize & Close'
+                    : 'Confirm Status'}
             </Button>
           </DialogFooter>
         </DialogContent>

@@ -112,7 +112,12 @@ const PHOTO_CATEGORIES = [
 
 type StepId = 'general' | 'layout' | 'operations' | 'media' | 'review';
 
-const FORM_STEPS: Array<{ id: StepId; label: string; stepNumber: number; icon: React.ElementType }> = [
+const FORM_STEPS: Array<{
+  id: StepId;
+  label: string;
+  stepNumber: number;
+  icon: React.ElementType;
+}> = [
   { id: 'general', label: 'General & Location', stepNumber: 1, icon: Building2 },
   { id: 'layout', label: 'Capacity & Layout', stepNumber: 2, icon: Layers },
   { id: 'operations', label: 'Operations & Rates', stepNumber: 3, icon: Clock },
@@ -137,6 +142,11 @@ export const FacilitySubmissionPage: React.FC = () => {
 
   // Modals
   const [previewOpen, setPreviewOpen] = useState(false);
+  const [previewPhoto, setPreviewPhoto] = useState<{
+    url: string;
+    caption?: string;
+    category?: string;
+  } | null>(null);
   const [confirmSubmitOpen, setConfirmSubmitOpen] = useState(false);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
 
@@ -272,6 +282,7 @@ export const FacilitySubmissionPage: React.FC = () => {
   const [photos, setPhotos] = useState<PhotoItem[]>([]);
   const [primaryImageUrl, setPrimaryImageUrl] = useState('');
   const [isUploadingPhoto, setIsUploadingPhoto] = useState(false);
+  const [localPhotoPreviews, setLocalPhotoPreviews] = useState<Record<string, string>>({});
 
   // 12. Parking Plan PDF
   const [parkingPlanPdf, setParkingPlanPdf] = useState<ParkingPlanPdf | null>(null);
@@ -395,7 +406,11 @@ export const FacilitySubmissionPage: React.FC = () => {
     const socket = getSocket();
     socket.emit('join_submission', targetId);
 
-    const handleStatusChanged = (payload: { submissionId: string; status: string; adminRemarks?: string }) => {
+    const handleStatusChanged = (payload: {
+      submissionId: string;
+      status: string;
+      adminRemarks?: string;
+    }) => {
       if (payload.submissionId === targetId) {
         setSubmissionStatus(payload.status);
         if (payload.adminRemarks) {
@@ -459,7 +474,9 @@ export const FacilitySubmissionPage: React.FC = () => {
       const flZones = zones.filter((z) => z.floorName === fl.floorName);
       if (flZones.length === 0) return null;
       const zoneSum = flZones.reduce((acc, z) => acc + (Number(z.slotCount) || 0), 0);
-      return zoneSum !== fl.slotCount ? { floor: fl.floorName, floorSlots: fl.slotCount, zoneSum } : null;
+      return zoneSum !== fl.slotCount
+        ? { floor: fl.floorName, floorSlots: fl.slotCount, zoneSum }
+        : null;
     })
     .filter(Boolean) as Array<{ floor: string; floorSlots: number; zoneSum: number }>;
 
@@ -477,7 +494,8 @@ export const FacilitySubmissionPage: React.FC = () => {
   };
   const isReadyToSubmit = Object.values(readiness).every(Boolean);
   const isApproved = submissionStatus === 'Approved';
-  const isSubmittedOrUnderReview = submissionStatus === 'Submitted' || submissionStatus === 'Under Review';
+  const isSubmittedOrUnderReview =
+    submissionStatus === 'Submitted' || submissionStatus === 'Under Review';
 
   // Payload builder
   const buildPayload = (): Partial<FacilitySubmissionData> => ({
@@ -489,7 +507,9 @@ export const FacilitySubmissionPage: React.FC = () => {
     contactPhone: contactPhone.trim(),
     contactEmail: contactEmail.trim(),
     location: {
-      address: [addressLine1, addressLine2, areaLocality, city, state, postalCode].filter(Boolean).join(', '),
+      address: [addressLine1, addressLine2, areaLocality, city, state, postalCode]
+        .filter(Boolean)
+        .join(', '),
       addressLine1: addressLine1.trim(),
       addressLine2: addressLine2.trim(),
       areaLocality: areaLocality.trim(),
@@ -567,7 +587,9 @@ export const FacilitySubmissionPage: React.FC = () => {
             `Changes saved successfully! Platform administrators reviewing "${updated.facilityName}" have been notified.`,
           );
         } else {
-          toast.success(`Draft updated successfully (${updated.submissionReference || submissionReference}).`);
+          toast.success(
+            `Draft updated successfully (${updated.submissionReference || submissionReference}).`,
+          );
         }
       } else {
         const created = await createDraftSubmission(payload);
@@ -693,8 +715,10 @@ export const FacilitySubmissionPage: React.FC = () => {
       for (let i = 0; i < files.length; i++) {
         const file = files[i];
         const isFirst = photos.length === 0 && i === 0;
+        const localUrl = URL.createObjectURL(file);
         const uploaded = await uploadSubmissionPhoto(file, 'Exterior', isFirst);
 
+        setLocalPhotoPreviews((prev) => ({ ...prev, [uploaded.url]: localUrl }));
         setPhotos((prev) => [
           ...prev,
           {
@@ -793,7 +817,10 @@ export const FacilitySubmissionPage: React.FC = () => {
               </Link>
             </Button>
             <span className="text-muted-foreground/40">&bull;</span>
-            <Badge variant="outline" className="border-primary/30 text-primary bg-primary/5 text-xs font-medium">
+            <Badge
+              variant="outline"
+              className="border-primary/30 text-primary bg-primary/5 text-xs font-medium"
+            >
               Facility Setup Proposal
             </Badge>
             {submissionReference && (
@@ -807,33 +834,42 @@ export const FacilitySubmissionPage: React.FC = () => {
                 submissionStatus === 'Under Review'
                   ? 'border-blue-500/40 text-blue-600 dark:text-blue-400 bg-blue-500/10 text-xs font-semibold'
                   : submissionStatus === 'Changes Requested'
-                  ? 'border-amber-500/40 text-amber-600 dark:text-amber-400 bg-amber-500/10 text-xs font-semibold'
-                  : submissionStatus === 'Approved'
-                  ? 'border-emerald-500/40 text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 text-xs font-semibold'
-                  : submissionStatus === 'Rejected'
-                  ? 'border-destructive/40 text-destructive bg-destructive/10 text-xs font-semibold'
-                  : submissionStatus === 'Submitted'
-                  ? 'border-indigo-500/40 text-indigo-600 dark:text-indigo-400 bg-indigo-500/10 text-xs font-semibold'
-                  : 'border-border text-muted-foreground text-xs font-medium'
+                    ? 'border-amber-500/40 text-amber-600 dark:text-amber-400 bg-amber-500/10 text-xs font-semibold'
+                    : submissionStatus === 'Approved'
+                      ? 'border-emerald-500/40 text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 text-xs font-semibold'
+                      : submissionStatus === 'Rejected'
+                        ? 'border-destructive/40 text-destructive bg-destructive/10 text-xs font-semibold'
+                        : submissionStatus === 'Submitted'
+                          ? 'border-indigo-500/40 text-indigo-600 dark:text-indigo-400 bg-indigo-500/10 text-xs font-semibold'
+                          : 'border-border text-muted-foreground text-xs font-medium'
               }
             >
-              {submissionStatus === 'Under Review' && <Clock className="h-3 w-3 mr-1 animate-pulse" />}
+              {submissionStatus === 'Under Review' && (
+                <Clock className="h-3 w-3 mr-1 animate-pulse" />
+              )}
               Status: {submissionStatus}
             </Badge>
 
             {lastSavedAt && (
               <span className="text-[11px] text-muted-foreground flex items-center gap-1">
                 <Check className="h-3 w-3 text-emerald-500" />
-                Draft saved at {lastSavedAt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
+                Draft saved at{' '}
+                {lastSavedAt.toLocaleTimeString([], {
+                  hour: '2-digit',
+                  minute: '2-digit',
+                  second: '2-digit',
+                })}
               </span>
             )}
           </div>
 
           <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
-            {facilityName || (editSubmissionId ? 'Edit Facility Proposal' : 'New Parking Facility Proposal')}
+            {facilityName ||
+              (editSubmissionId ? 'Edit Facility Proposal' : 'New Parking Facility Proposal')}
           </h1>
           <p className="text-xs text-muted-foreground sm:text-sm mt-1 max-w-2xl">
-            Provide comprehensive reference information about your physical parking facility for Administrator survey, boundary verification, and 2D layout planning.
+            Provide comprehensive reference information about your physical parking facility for
+            Administrator survey, boundary verification, and 2D layout planning.
           </p>
         </div>
 
@@ -947,7 +983,9 @@ export const FacilitySubmissionPage: React.FC = () => {
             )}
           </div>
           <p className="text-xs text-blue-800 dark:text-blue-300 leading-relaxed">
-            An administrator has started reviewing this parking facility proposal. You can modify fields below; clicking <strong>"Save Changes &amp; Notify Admin"</strong> will immediately notify the reviewing team with your updates.
+            An administrator has started reviewing this parking facility proposal. You can modify
+            fields below; clicking <strong>"Save Changes &amp; Notify Admin"</strong> will
+            immediately notify the reviewing team with your updates.
           </p>
         </div>
       )}
@@ -973,7 +1011,9 @@ export const FacilitySubmissionPage: React.FC = () => {
             )}
           </div>
           <p className="text-xs text-indigo-800 dark:text-indigo-300 leading-relaxed">
-            Your facility setup proposal has been submitted to the platform administrators. You can edit any fields below; clicking <strong>"Save Changes &amp; Notify Admin"</strong> will record your updates and alert the review team.
+            Your facility setup proposal has been submitted to the platform administrators. You can
+            edit any fields below; clicking <strong>"Save Changes &amp; Notify Admin"</strong> will
+            record your updates and alert the review team.
           </p>
         </div>
       )}
@@ -999,7 +1039,8 @@ export const FacilitySubmissionPage: React.FC = () => {
             )}
           </div>
           <p className="text-xs text-emerald-800 dark:text-emerald-300 leading-relaxed">
-            This parking facility proposal was approved by administrators. The official parking lot structure can now be generated.
+            This parking facility proposal was approved by administrators. The official parking lot
+            structure can now be generated.
           </p>
         </div>
       )}
@@ -1012,7 +1053,8 @@ export const FacilitySubmissionPage: React.FC = () => {
             Administrator Feedback &amp; Action Required
           </div>
           <p className="text-xs text-amber-800 dark:text-amber-300 leading-relaxed">
-            {adminRemarks || 'The administrator reviewed your facility setup details and requested adjustments. Please modify the fields as requested and resubmit.'}
+            {adminRemarks ||
+              'The administrator reviewed your facility setup details and requested adjustments. Please modify the fields as requested and resubmit.'}
           </p>
         </div>
       )}
@@ -1060,10 +1102,13 @@ export const FacilitySubmissionPage: React.FC = () => {
             <CardHeader className="bg-muted/10 border-b border-border/50 pb-4 px-6 pt-5">
               <div className="flex items-center gap-2">
                 <Building2 className="h-4 w-4 text-primary" />
-                <CardTitle className="text-base font-semibold">1. Basic Parking Information</CardTitle>
+                <CardTitle className="text-base font-semibold">
+                  1. Basic Parking Information
+                </CardTitle>
               </div>
               <CardDescription className="text-xs">
-                Provide the primary identification, commercial category, and on-site operator contact details.
+                Provide the primary identification, commercial category, and on-site operator
+                contact details.
               </CardDescription>
             </CardHeader>
 
@@ -1081,7 +1126,9 @@ export const FacilitySubmissionPage: React.FC = () => {
                     className="h-10 text-sm"
                     required
                   />
-                  <p className="text-xs text-muted-foreground">The official display name of your parking lot.</p>
+                  <p className="text-xs text-muted-foreground">
+                    The official display name of your parking lot.
+                  </p>
                 </div>
 
                 <div className="space-y-2">
@@ -1156,7 +1203,9 @@ export const FacilitySubmissionPage: React.FC = () => {
                     maxLength={250}
                     className="h-10 text-sm"
                   />
-                  <p className="text-xs text-muted-foreground">{shortDescription.length} / 250 characters</p>
+                  <p className="text-xs text-muted-foreground">
+                    {shortDescription.length} / 250 characters
+                  </p>
                 </div>
 
                 <div className="space-y-2 sm:col-span-2">
@@ -1172,7 +1221,9 @@ export const FacilitySubmissionPage: React.FC = () => {
                     maxLength={2000}
                     className="text-sm resize-y"
                   />
-                  <p className="text-xs text-muted-foreground">{detailedDescription.length} / 2000 characters</p>
+                  <p className="text-xs text-muted-foreground">
+                    {detailedDescription.length} / 2000 characters
+                  </p>
                 </div>
               </div>
             </CardContent>
@@ -1184,7 +1235,9 @@ export const FacilitySubmissionPage: React.FC = () => {
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <MapPin className="h-4 w-4 text-primary" />
-                  <CardTitle className="text-base font-semibold">2. Physical Location &amp; Confirmed Map Marker</CardTitle>
+                  <CardTitle className="text-base font-semibold">
+                    2. Physical Location &amp; Confirmed Map Marker
+                  </CardTitle>
                 </div>
                 {locationConfirmed && (
                   <Badge className="bg-emerald-600/10 text-emerald-600 border-emerald-600/30 gap-1 text-xs">
@@ -1193,7 +1246,8 @@ export const FacilitySubmissionPage: React.FC = () => {
                 )}
               </div>
               <CardDescription className="text-xs">
-                Enter the exact physical address and confirm your location pin on the interactive map so customers can navigate to your lot.
+                Enter the exact physical address and confirm your location pin on the interactive
+                map so customers can navigate to your lot.
               </CardDescription>
             </CardHeader>
 
@@ -1201,7 +1255,8 @@ export const FacilitySubmissionPage: React.FC = () => {
               <div className="grid grid-cols-1 gap-6 sm:grid-cols-3">
                 <div className="space-y-2 sm:col-span-2">
                   <Label htmlFor="addressLine1" className="text-sm font-medium">
-                    Address Line 1 (Building / Plot / Street) <span className="text-destructive">*</span>
+                    Address Line 1 (Building / Plot / Street){' '}
+                    <span className="text-destructive">*</span>
                   </Label>
                   <Input
                     id="addressLine1"
@@ -1288,10 +1343,12 @@ export const FacilitySubmissionPage: React.FC = () => {
               {/* Interactive Leaflet Map Component */}
               <div className="space-y-2">
                 <Label htmlFor="mapSearchLocation" className="text-sm font-medium block">
-                  Interactive Premise Pin &amp; Exact Coordinates <span className="text-destructive">*</span>
+                  Interactive Premise Pin &amp; Exact Coordinates{' '}
+                  <span className="text-destructive">*</span>
                 </Label>
                 <p className="text-xs text-muted-foreground">
-                  Search address or click on the map to place the marker. Click &ldquo;Confirm This Location Marker&rdquo; to lock the coordinates.
+                  Search address or click on the map to place the marker. Click &ldquo;Confirm This
+                  Location Marker&rdquo; to lock the coordinates.
                 </p>
 
                 <div className="rounded-xl overflow-hidden border border-border/80 shadow-xs mt-3">
@@ -1299,7 +1356,9 @@ export const FacilitySubmissionPage: React.FC = () => {
                     latitude={latitude}
                     longitude={longitude}
                     confirmed={locationConfirmed}
-                    addressHint={[addressLine1, areaLocality, city, state].filter(Boolean).join(', ')}
+                    addressHint={[addressLine1, areaLocality, city, state]
+                      .filter(Boolean)
+                      .join(', ')}
                     onChange={(lat, lng, confirmed) => {
                       setLatitude(lat);
                       setLongitude(lng);
@@ -1322,7 +1381,9 @@ export const FacilitySubmissionPage: React.FC = () => {
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <Car className="h-4 w-4 text-primary" />
-                  <CardTitle className="text-base font-semibold">3. Facility Capacity Breakdown</CardTitle>
+                  <CardTitle className="text-base font-semibold">
+                    3. Facility Capacity Breakdown
+                  </CardTitle>
                 </div>
                 <Badge
                   variant="outline"
@@ -1355,11 +1416,15 @@ export const FacilitySubmissionPage: React.FC = () => {
                     className="h-11 text-lg font-bold text-primary bg-background"
                     required
                   />
-                  <p className="text-[11px] text-muted-foreground">Total parking slots in the facility.</p>
+                  <p className="text-[11px] text-muted-foreground">
+                    Total parking slots in the facility.
+                  </p>
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="carCap" className="text-sm font-medium">Standard Car Bays</Label>
+                  <Label htmlFor="carCap" className="text-sm font-medium">
+                    Standard Car Bays
+                  </Label>
                   <Input
                     id="carCap"
                     type="number"
@@ -1371,7 +1436,9 @@ export const FacilitySubmissionPage: React.FC = () => {
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="suvCap" className="text-sm font-medium">SUV / Large Vehicle</Label>
+                  <Label htmlFor="suvCap" className="text-sm font-medium">
+                    SUV / Large Vehicle
+                  </Label>
                   <Input
                     id="suvCap"
                     type="number"
@@ -1383,7 +1450,9 @@ export const FacilitySubmissionPage: React.FC = () => {
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="bikeCap" className="text-sm font-medium">Two-Wheeler / Bike</Label>
+                  <Label htmlFor="bikeCap" className="text-sm font-medium">
+                    Two-Wheeler / Bike
+                  </Label>
                   <Input
                     id="bikeCap"
                     type="number"
@@ -1409,7 +1478,9 @@ export const FacilitySubmissionPage: React.FC = () => {
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="accessCap" className="text-sm font-medium">Accessible / Disabled</Label>
+                  <Label htmlFor="accessCap" className="text-sm font-medium">
+                    Accessible / Disabled
+                  </Label>
                   <Input
                     id="accessCap"
                     type="number"
@@ -1421,7 +1492,9 @@ export const FacilitySubmissionPage: React.FC = () => {
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="vipCap" className="text-sm font-medium">VIP / Reserved</Label>
+                  <Label htmlFor="vipCap" className="text-sm font-medium">
+                    VIP / Reserved
+                  </Label>
                   <Input
                     id="vipCap"
                     type="number"
@@ -1433,7 +1506,9 @@ export const FacilitySubmissionPage: React.FC = () => {
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="otherCap" className="text-sm font-medium">Other Vehicles</Label>
+                  <Label htmlFor="otherCap" className="text-sm font-medium">
+                    Other Vehicles
+                  </Label>
                   <Input
                     id="otherCap"
                     type="number"
@@ -1453,7 +1528,9 @@ export const FacilitySubmissionPage: React.FC = () => {
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <Layers className="h-4 w-4 text-primary" />
-                  <CardTitle className="text-base font-semibold">4. Floor Reference Structure</CardTitle>
+                  <CardTitle className="text-base font-semibold">
+                    4. Floor Reference Structure
+                  </CardTitle>
                 </div>
                 <Badge
                   variant="outline"
@@ -1463,19 +1540,26 @@ export const FacilitySubmissionPage: React.FC = () => {
                       : 'border-destructive/40 text-destructive bg-destructive/5 text-xs font-medium'
                   }
                 >
-                  Floor Slots: {floorSlotSum} / {totalCapacity} Capacity {isFloorMatching ? '✓' : '✗'}
+                  Floor Slots: {floorSlotSum} / {totalCapacity} Capacity{' '}
+                  {isFloorMatching ? '✓' : '✗'}
                 </Badge>
               </div>
               <CardDescription className="text-xs">
-                List the physical floors for survey reference. The sum of floor slot counts must align with Total Facility Capacity.
+                List the physical floors for survey reference. The sum of floor slot counts must
+                align with Total Facility Capacity.
               </CardDescription>
             </CardHeader>
 
             <CardContent className="p-6 space-y-4">
               {floors.map((fl, idx) => (
-                <div key={idx} className="p-4 rounded-xl border border-border/60 bg-muted/20 space-y-4">
+                <div
+                  key={idx}
+                  className="p-4 rounded-xl border border-border/60 bg-muted/20 space-y-4"
+                >
                   <div className="flex items-center justify-between">
-                    <span className="text-sm font-semibold text-foreground">Floor Level #{idx + 1}</span>
+                    <span className="text-sm font-semibold text-foreground">
+                      Floor Level #{idx + 1}
+                    </span>
                     {floors.length > 1 && (
                       <Button
                         type="button"
@@ -1602,14 +1686,17 @@ export const FacilitySubmissionPage: React.FC = () => {
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <Layers className="h-4 w-4 text-primary" />
-                  <CardTitle className="text-base font-semibold">5. Zone Allocation Reference (Optional)</CardTitle>
+                  <CardTitle className="text-base font-semibold">
+                    5. Zone Allocation Reference (Optional)
+                  </CardTitle>
                 </div>
                 <Badge variant="secondary" className="text-xs">
                   {zones.length} Zones Defined
                 </Badge>
               </div>
               <CardDescription className="text-xs">
-                Reference breakdown for designated sub-sections or bays within floors (e.g. Zone A, EV Charging Zone).
+                Reference breakdown for designated sub-sections or bays within floors (e.g. Zone A,
+                EV Charging Zone).
               </CardDescription>
             </CardHeader>
 
@@ -1628,7 +1715,10 @@ export const FacilitySubmissionPage: React.FC = () => {
                   <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5">
                     {floors.map((fl, fIdx) => {
                       const floorZones = zones.filter((z) => z.floorName === fl.floorName);
-                      const assignedSlots = floorZones.reduce((sum, z) => sum + (Number(z.slotCount) || 0), 0);
+                      const assignedSlots = floorZones.reduce(
+                        (sum, z) => sum + (Number(z.slotCount) || 0),
+                        0,
+                      );
                       const hasZones = floorZones.length > 0;
                       const isMatched = !hasZones || assignedSlots === fl.slotCount;
                       const diff = assignedSlots - fl.slotCount;
@@ -1640,10 +1730,10 @@ export const FacilitySubmissionPage: React.FC = () => {
                             !hasZones
                               ? 'border-border/60 bg-background/50 text-muted-foreground'
                               : isMatched
-                              ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
-                              : diff > 0
-                              ? 'border-destructive/40 bg-destructive/10 text-destructive'
-                              : 'border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-300'
+                                ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
+                                : diff > 0
+                                  ? 'border-destructive/40 bg-destructive/10 text-destructive'
+                                  : 'border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-300'
                           }`}
                         >
                           <div className="flex items-center justify-between font-semibold">
@@ -1657,10 +1747,10 @@ export const FacilitySubmissionPage: React.FC = () => {
                               {!hasZones
                                 ? 'Open-plan (no zones)'
                                 : isMatched
-                                ? '✓ Balanced'
-                                : diff > 0
-                                ? `✕ Over by +${diff} slots`
-                                : `⚠ ${Math.abs(diff)} slots unassigned`}
+                                  ? '✓ Balanced'
+                                  : diff > 0
+                                    ? `✕ Over by +${diff} slots`
+                                    : `⚠ ${Math.abs(diff)} slots unassigned`}
                             </span>
                             {hasZones && (
                               <span className="text-[10px] opacity-80">
@@ -1676,9 +1766,14 @@ export const FacilitySubmissionPage: React.FC = () => {
               )}
 
               {zones.map((zn, idx) => (
-                <div key={idx} className="p-4 rounded-xl border border-border/60 bg-muted/20 space-y-4">
+                <div
+                  key={idx}
+                  className="p-4 rounded-xl border border-border/60 bg-muted/20 space-y-4"
+                >
                   <div className="flex items-center justify-between">
-                    <span className="text-sm font-semibold text-foreground">Zone Reference #{idx + 1}</span>
+                    <span className="text-sm font-semibold text-foreground">
+                      Zone Reference #{idx + 1}
+                    </span>
                     <Button
                       type="button"
                       variant="ghost"
@@ -1693,7 +1788,9 @@ export const FacilitySubmissionPage: React.FC = () => {
 
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-4">
                     <div className="space-y-1.5">
-                      <Label htmlFor={`zoneName-${idx}`} className="text-xs font-medium">Zone Name</Label>
+                      <Label htmlFor={`zoneName-${idx}`} className="text-xs font-medium">
+                        Zone Name
+                      </Label>
                       <Input
                         id={`zoneName-${idx}`}
                         placeholder="e.g. Zone A, Premium Bay"
@@ -1708,7 +1805,9 @@ export const FacilitySubmissionPage: React.FC = () => {
                     </div>
 
                     <div className="space-y-1.5">
-                      <Label htmlFor={`zoneFloor-${idx}`} className="text-xs font-medium">Associated Floor</Label>
+                      <Label htmlFor={`zoneFloor-${idx}`} className="text-xs font-medium">
+                        Associated Floor
+                      </Label>
                       <select
                         id={`zoneFloor-${idx}`}
                         value={zn.floorName}
@@ -1728,7 +1827,9 @@ export const FacilitySubmissionPage: React.FC = () => {
                     </div>
 
                     <div className="space-y-1.5">
-                      <Label htmlFor={`zoneSlotCount-${idx}`} className="text-xs font-medium">Slot Count</Label>
+                      <Label htmlFor={`zoneSlotCount-${idx}`} className="text-xs font-medium">
+                        Slot Count
+                      </Label>
                       <Input
                         id={`zoneSlotCount-${idx}`}
                         type="number"
@@ -1745,17 +1846,19 @@ export const FacilitySubmissionPage: React.FC = () => {
                     </div>
 
                     <div className="space-y-1.5">
-                      <Label htmlFor={`zoneType-${idx}`} className="text-xs font-medium">Zone Purpose</Label>
+                      <Label htmlFor={`zoneType-${idx}`} className="text-xs font-medium">
+                        Zone Purpose
+                      </Label>
                       <select
                         id={`zoneType-${idx}`}
                         value={
                           zn.zoneType === 'Standard'
                             ? 'Standard Car Bays'
                             : zn.zoneType === 'EV Dedicated' || zn.zoneType === 'EV Charging'
-                            ? 'EV Charging Bays'
-                            : zn.zoneType === 'VIP' || zn.zoneType === 'VIP / Valet'
-                            ? 'VIP / Reserved'
-                            : zn.zoneType || 'Standard Car Bays'
+                              ? 'EV Charging Bays'
+                              : zn.zoneType === 'VIP' || zn.zoneType === 'VIP / Valet'
+                                ? 'VIP / Reserved'
+                                : zn.zoneType || 'Standard Car Bays'
                         }
                         onChange={(e) => {
                           const val = e.target.value;
@@ -1825,7 +1928,9 @@ export const FacilitySubmissionPage: React.FC = () => {
             <CardHeader className="bg-muted/10 border-b border-border/50 pb-4 px-6 pt-5">
               <div className="flex items-center gap-2">
                 <Clock className="h-4 w-4 text-primary" />
-                <CardTitle className="text-base font-semibold">6. Operating Schedule &amp; Hours</CardTitle>
+                <CardTitle className="text-base font-semibold">
+                  6. Operating Schedule &amp; Hours
+                </CardTitle>
               </div>
               <CardDescription className="text-xs">
                 Define the working hours when vehicles can enter and exit the facility.
@@ -1836,7 +1941,9 @@ export const FacilitySubmissionPage: React.FC = () => {
               <div className="flex items-center justify-between p-4 rounded-xl border border-border/60 bg-muted/20">
                 <div className="space-y-1">
                   <span className="text-sm font-semibold text-foreground">Open 24×7 Non-Stop</span>
-                  <p className="text-xs text-muted-foreground">The parking premise operates 24 hours a day, 7 days a week.</p>
+                  <p className="text-xs text-muted-foreground">
+                    The parking premise operates 24 hours a day, 7 days a week.
+                  </p>
                 </div>
                 <Button
                   type="button"
@@ -1852,7 +1959,9 @@ export const FacilitySubmissionPage: React.FC = () => {
               {!isOpen24x7 && (
                 <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 pt-2">
                   <div className="space-y-2">
-                    <Label htmlFor="openingTime" className="text-sm font-medium">Standard Opening Time</Label>
+                    <Label htmlFor="openingTime" className="text-sm font-medium">
+                      Standard Opening Time
+                    </Label>
                     <Input
                       id="openingTime"
                       type="time"
@@ -1863,7 +1972,9 @@ export const FacilitySubmissionPage: React.FC = () => {
                   </div>
 
                   <div className="space-y-2">
-                    <Label htmlFor="closingTime" className="text-sm font-medium">Standard Closing Time</Label>
+                    <Label htmlFor="closingTime" className="text-sm font-medium">
+                      Standard Closing Time
+                    </Label>
                     <Input
                       id="closingTime"
                       type="time"
@@ -1882,7 +1993,9 @@ export const FacilitySubmissionPage: React.FC = () => {
             <CardHeader className="bg-muted/10 border-b border-border/50 pb-4 px-6 pt-5">
               <div className="flex items-center gap-2">
                 <IndianRupee className="h-4 w-4 text-primary" />
-                <CardTitle className="text-base font-semibold">7. Parking Tariff &amp; Rates (INR ₹)</CardTitle>
+                <CardTitle className="text-base font-semibold">
+                  7. Parking Tariff &amp; Rates (INR ₹)
+                </CardTitle>
               </div>
               <CardDescription className="text-xs">
                 Configure hourly rates, day passes, and policy limits for visitor billing.
@@ -1937,7 +2050,9 @@ export const FacilitySubmissionPage: React.FC = () => {
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="gracePeriod" className="text-sm font-medium">Grace Period (Mins)</Label>
+                  <Label htmlFor="gracePeriod" className="text-sm font-medium">
+                    Grace Period (Mins)
+                  </Label>
                   <Input
                     id="gracePeriod"
                     type="number"
@@ -1949,7 +2064,9 @@ export const FacilitySubmissionPage: React.FC = () => {
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="dailyRate" className="text-sm font-medium">Full Day Flat Rate (₹)</Label>
+                  <Label htmlFor="dailyRate" className="text-sm font-medium">
+                    Full Day Flat Rate (₹)
+                  </Label>
                   <Input
                     id="dailyRate"
                     type="number"
@@ -1961,7 +2078,9 @@ export const FacilitySubmissionPage: React.FC = () => {
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="overnightRate" className="text-sm font-medium">Overnight Rate (₹)</Label>
+                  <Label htmlFor="overnightRate" className="text-sm font-medium">
+                    Overnight Rate (₹)
+                  </Label>
                   <Input
                     id="overnightRate"
                     type="number"
@@ -1973,7 +2092,9 @@ export const FacilitySubmissionPage: React.FC = () => {
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="evRate" className="text-sm font-medium">EV Hourly Rate (₹/hr)</Label>
+                  <Label htmlFor="evRate" className="text-sm font-medium">
+                    EV Hourly Rate (₹/hr)
+                  </Label>
                   <Input
                     id="evRate"
                     type="number"
@@ -1985,7 +2106,9 @@ export const FacilitySubmissionPage: React.FC = () => {
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="otherRate" className="text-sm font-medium">Other Rate (₹/hr)</Label>
+                  <Label htmlFor="otherRate" className="text-sm font-medium">
+                    Other Rate (₹/hr)
+                  </Label>
                   <Input
                     id="otherRate"
                     type="number"
@@ -1997,31 +2120,41 @@ export const FacilitySubmissionPage: React.FC = () => {
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="minDuration" className="text-sm font-medium">Min Duration (Hours)</Label>
+                  <Label htmlFor="minDuration" className="text-sm font-medium">
+                    Min Duration (Hours)
+                  </Label>
                   <Input
                     id="minDuration"
                     type="number"
                     min={1}
                     value={minParkingDurationHours}
-                    onChange={(e) => setMinParkingDurationHours(Math.max(1, parseInt(e.target.value) || 1))}
+                    onChange={(e) =>
+                      setMinParkingDurationHours(Math.max(1, parseInt(e.target.value) || 1))
+                    }
                     className="h-10 text-sm"
                   />
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="maxDuration" className="text-sm font-medium">Max Duration (Hours)</Label>
+                  <Label htmlFor="maxDuration" className="text-sm font-medium">
+                    Max Duration (Hours)
+                  </Label>
                   <Input
                     id="maxDuration"
                     type="number"
                     min={1}
                     value={maxParkingDurationHours}
-                    onChange={(e) => setMaxParkingDurationHours(Math.max(1, parseInt(e.target.value) || 24))}
+                    onChange={(e) =>
+                      setMaxParkingDurationHours(Math.max(1, parseInt(e.target.value) || 24))
+                    }
                     className="h-10 text-sm"
                   />
                 </div>
 
                 <div className="space-y-2 col-span-2">
-                  <Label htmlFor="pricingNotes" className="text-sm font-medium">Surge &amp; Discount Notes</Label>
+                  <Label htmlFor="pricingNotes" className="text-sm font-medium">
+                    Surge &amp; Discount Notes
+                  </Label>
                   <Input
                     id="pricingNotes"
                     placeholder="e.g. Free 15 min pick-up/drop-off; weekend surge applies"
@@ -2039,10 +2172,13 @@ export const FacilitySubmissionPage: React.FC = () => {
             <CardHeader className="bg-muted/10 border-b border-border/50 pb-4 px-6 pt-5">
               <div className="flex items-center gap-2">
                 <Sparkles className="h-4 w-4 text-primary" />
-                <CardTitle className="text-base font-semibold">8. Vehicle Eligibility &amp; Facility Amenities</CardTitle>
+                <CardTitle className="text-base font-semibold">
+                  8. Vehicle Eligibility &amp; Facility Amenities
+                </CardTitle>
               </div>
               <CardDescription className="text-xs">
-                Select which vehicle classes are supported and mark all available on-premise amenities.
+                Select which vehicle classes are supported and mark all available on-premise
+                amenities.
               </CardDescription>
             </CardHeader>
 
@@ -2081,7 +2217,9 @@ export const FacilitySubmissionPage: React.FC = () => {
 
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
-                  <Label className="text-sm font-medium">Facility Amenities ({selectedAmenities.length} selected)</Label>
+                  <Label className="text-sm font-medium">
+                    Facility Amenities ({selectedAmenities.length} selected)
+                  </Label>
                   <span className="text-xs text-muted-foreground">Select all that apply</span>
                 </div>
                 <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5">
@@ -2132,17 +2270,22 @@ export const FacilitySubmissionPage: React.FC = () => {
             <CardHeader className="bg-muted/10 border-b border-border/50 pb-4 px-6 pt-5">
               <div className="flex items-center gap-2">
                 <ShieldCheck className="h-4 w-4 text-primary" />
-                <CardTitle className="text-base font-semibold">9. Facility Operational Rules</CardTitle>
+                <CardTitle className="text-base font-semibold">
+                  9. Facility Operational Rules
+                </CardTitle>
               </div>
               <CardDescription className="text-xs">
-                Establish rules, clearance thresholds, and navigation instructions for incoming vehicles.
+                Establish rules, clearance thresholds, and navigation instructions for incoming
+                vehicles.
               </CardDescription>
             </CardHeader>
 
             <CardContent className="p-6 space-y-6">
               <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
                 <div className="space-y-2 sm:col-span-2">
-                  <Label htmlFor="parkingRules" className="text-sm font-medium">General Parking Rules &amp; Policies</Label>
+                  <Label htmlFor="parkingRules" className="text-sm font-medium">
+                    General Parking Rules &amp; Policies
+                  </Label>
                   <Textarea
                     id="parkingRules"
                     placeholder="e.g. Please park strictly inside designated slot markings. Park at your own risk."
@@ -2154,7 +2297,9 @@ export const FacilitySubmissionPage: React.FC = () => {
                 </div>
 
                 <div className="space-y-2 sm:col-span-2">
-                  <Label htmlFor="entryExitInstructions" className="text-sm font-medium">Entry &amp; Exit Instructions</Label>
+                  <Label htmlFor="entryExitInstructions" className="text-sm font-medium">
+                    Entry &amp; Exit Instructions
+                  </Label>
                   <Textarea
                     id="entryExitInstructions"
                     placeholder="e.g. Scan QR booking pass at the barrier scanner. Maintain 10 km/h limit."
@@ -2166,7 +2311,9 @@ export const FacilitySubmissionPage: React.FC = () => {
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="heightRestrictions" className="text-sm font-medium">Height &amp; Weight Limits</Label>
+                  <Label htmlFor="heightRestrictions" className="text-sm font-medium">
+                    Height &amp; Weight Limits
+                  </Label>
                   <Input
                     id="heightRestrictions"
                     placeholder="e.g. Max clearance height 2.4 meters"
@@ -2177,7 +2324,9 @@ export const FacilitySubmissionPage: React.FC = () => {
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="vehicleRestrictions" className="text-sm font-medium">Vehicle Restrictions</Label>
+                  <Label htmlFor="vehicleRestrictions" className="text-sm font-medium">
+                    Vehicle Restrictions
+                  </Label>
                   <Input
                     id="vehicleRestrictions"
                     placeholder="e.g. Heavy commercial trucks not permitted"
@@ -2196,7 +2345,9 @@ export const FacilitySubmissionPage: React.FC = () => {
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <ImageIcon className="h-4 w-4 text-primary" />
-                  <CardTitle className="text-base font-semibold">10. Facility Photographs</CardTitle>
+                  <CardTitle className="text-base font-semibold">
+                    10. Facility Photographs
+                  </CardTitle>
                 </div>
                 <Badge
                   variant="outline"
@@ -2210,7 +2361,8 @@ export const FacilitySubmissionPage: React.FC = () => {
                 </Badge>
               </div>
               <CardDescription className="text-xs">
-                Upload clear photos showing exterior building, entrance gate, exit barrier, floors, and slot markings.
+                Upload clear photos showing exterior building, entrance gate, exit barrier, floors,
+                and slot markings.
               </CardDescription>
             </CardHeader>
 
@@ -2218,9 +2370,12 @@ export const FacilitySubmissionPage: React.FC = () => {
               {/* Photo Upload Zone */}
               <div className="p-6 border-2 border-dashed border-border/80 rounded-xl text-center hover:border-primary/50 transition-colors bg-muted/10">
                 <UploadCloud className="h-8 w-8 text-muted-foreground mx-auto mb-2" />
-                <h4 className="text-sm font-semibold text-foreground">Upload Facility Photographs</h4>
+                <h4 className="text-sm font-semibold text-foreground">
+                  Upload Facility Photographs
+                </h4>
                 <p className="text-xs text-muted-foreground mt-1 max-w-sm mx-auto">
-                  Select JPEG, PNG, or WebP files from your device. You can set the primary cover photo below.
+                  Select JPEG, PNG, or WebP files from your device. You can set the primary cover
+                  photo below.
                 </p>
 
                 <div className="mt-4">
@@ -2260,12 +2415,24 @@ export const FacilitySubmissionPage: React.FC = () => {
                           : 'border-border/80'
                       }`}
                     >
-                      <div className="aspect-video w-full bg-muted overflow-hidden relative">
+                      <div
+                        className="aspect-video w-full bg-muted overflow-hidden relative cursor-zoom-in"
+                        onClick={() =>
+                          setPreviewPhoto({
+                            url: p.url,
+                            caption: p.caption || `Facility photo ${idx + 1}`,
+                            category: p.category,
+                          })
+                        }
+                      >
                         <AuthenticatedImage
-                          src={p.url}
+                          src={localPhotoPreviews[p.url] || p.url}
                           alt={p.caption || `Facility photo ${idx + 1}`}
-                          className="w-full h-full object-cover"
+                          className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
                         />
+                        <span className="pointer-events-none absolute bottom-2 right-2 rounded-full bg-black/60 px-2 py-0.5 text-[10px] font-medium text-white opacity-0 transition-opacity group-hover:opacity-100">
+                          Preview
+                        </span>
                         {(p.isPrimary || primaryImageUrl === p.url) && (
                           <Badge className="absolute top-2 left-2 bg-primary text-primary-foreground text-[10px] px-1.5 py-0.5">
                             Primary Cover
@@ -2323,7 +2490,9 @@ export const FacilitySubmissionPage: React.FC = () => {
                               : 'bg-muted/40 text-muted-foreground border-border/60 hover:bg-muted'
                           }`}
                         >
-                          {p.isPrimary || primaryImageUrl === p.url ? '★ Primary Cover' : 'Set as Primary'}
+                          {p.isPrimary || primaryImageUrl === p.url
+                            ? '★ Primary Cover'
+                            : 'Set as Primary'}
                         </button>
                       </div>
                     </div>
@@ -2338,10 +2507,13 @@ export const FacilitySubmissionPage: React.FC = () => {
             <CardHeader className="bg-muted/10 border-b border-border/50 pb-4 px-6 pt-5">
               <div className="flex items-center gap-2">
                 <FileText className="h-4 w-4 text-primary" />
-                <CardTitle className="text-base font-semibold">11. Reference Parking Plan / Blueprint PDF (Optional)</CardTitle>
+                <CardTitle className="text-base font-semibold">
+                  11. Reference Parking Plan / Blueprint PDF (Optional)
+                </CardTitle>
               </div>
               <CardDescription className="text-xs">
-                Upload an architectural layout, AutoCAD export, or marked floor plan PDF to assist the Administrator in drafting the official 2D layout.
+                Upload an architectural layout, AutoCAD export, or marked floor plan PDF to assist
+                the Administrator in drafting the official 2D layout.
               </CardDescription>
             </CardHeader>
 
@@ -2353,9 +2525,12 @@ export const FacilitySubmissionPage: React.FC = () => {
                       <FileCheck2 className="h-5 w-5" />
                     </div>
                     <div>
-                      <p className="text-sm font-semibold text-foreground truncate max-w-xs">{parkingPlanPdf.fileName}</p>
+                      <p className="text-sm font-semibold text-foreground truncate max-w-xs">
+                        {parkingPlanPdf.fileName}
+                      </p>
                       <p className="text-xs text-muted-foreground">
-                        {(parkingPlanPdf.fileSize / (1024 * 1024)).toFixed(2)} MB &bull; Uploaded for layout reference
+                        {(parkingPlanPdf.fileSize / (1024 * 1024)).toFixed(2)} MB &bull; Uploaded
+                        for layout reference
                       </p>
                     </div>
                   </div>
@@ -2375,7 +2550,9 @@ export const FacilitySubmissionPage: React.FC = () => {
               ) : (
                 <div className="p-6 border-2 border-dashed border-border/80 rounded-xl text-center hover:border-primary/50 transition-colors bg-muted/10">
                   <FileText className="h-8 w-8 text-muted-foreground mx-auto mb-2" />
-                  <h4 className="text-sm font-semibold text-foreground">Attach Architectural Plan PDF</h4>
+                  <h4 className="text-sm font-semibold text-foreground">
+                    Attach Architectural Plan PDF
+                  </h4>
                   <p className="text-xs text-muted-foreground mt-1 max-w-sm mx-auto">
                     Max 1 PDF document up to 10MB.
                   </p>
@@ -2416,17 +2593,22 @@ export const FacilitySubmissionPage: React.FC = () => {
             <CardHeader className="bg-muted/10 border-b border-border/50 pb-4 px-6 pt-5">
               <div className="flex items-center gap-2">
                 <FileText className="h-4 w-4 text-primary" />
-                <CardTitle className="text-base font-semibold">12. Survey Guidance &amp; Subject Notes</CardTitle>
+                <CardTitle className="text-base font-semibold">
+                  12. Survey Guidance &amp; Subject Notes
+                </CardTitle>
               </div>
               <CardDescription className="text-xs">
-                Provide custom instructions or reference notes for the Administrator conducting the review.
+                Provide custom instructions or reference notes for the Administrator conducting the
+                review.
               </CardDescription>
             </CardHeader>
 
             <CardContent className="p-6 space-y-6">
               <div className="space-y-4">
                 <div className="space-y-2">
-                  <Label htmlFor="submissionSubject" className="text-sm font-medium">Submission Subject Line</Label>
+                  <Label htmlFor="submissionSubject" className="text-sm font-medium">
+                    Submission Subject Line
+                  </Label>
                   <Input
                     id="submissionSubject"
                     placeholder="e.g. Commercial Facility Setup Proposal — Downtown Plaza"
@@ -2459,7 +2641,9 @@ export const FacilitySubmissionPage: React.FC = () => {
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <CheckCircle2 className="h-4 w-4 text-primary" />
-                  <CardTitle className="text-base font-semibold">13. Pre-Submission Readiness Checklist</CardTitle>
+                  <CardTitle className="text-base font-semibold">
+                    13. Pre-Submission Readiness Checklist
+                  </CardTitle>
                 </div>
                 <Badge
                   variant="outline"
@@ -2482,61 +2666,91 @@ export const FacilitySubmissionPage: React.FC = () => {
                 {/* 1. Name */}
                 <div
                   className={`p-3.5 rounded-lg border text-xs flex items-center justify-between ${
-                    readiness.hasName ? 'bg-emerald-500/5 border-emerald-500/20 text-foreground' : 'bg-destructive/5 border-destructive/20 text-destructive'
+                    readiness.hasName
+                      ? 'bg-emerald-500/5 border-emerald-500/20 text-foreground'
+                      : 'bg-destructive/5 border-destructive/20 text-destructive'
                   }`}
                 >
                   <span className="font-medium">Facility Name &amp; Contact:</span>
-                  <span className="font-semibold">{readiness.hasName ? '✓ Complete' : '✗ Name Missing'}</span>
+                  <span className="font-semibold">
+                    {readiness.hasName ? '✓ Complete' : '✗ Name Missing'}
+                  </span>
                 </div>
 
                 {/* 2. Map Pin */}
                 <div
                   className={`p-3.5 rounded-lg border text-xs flex items-center justify-between ${
-                    readiness.hasPinConfirmed ? 'bg-emerald-500/5 border-emerald-500/20 text-foreground' : 'bg-destructive/5 border-destructive/20 text-destructive'
+                    readiness.hasPinConfirmed
+                      ? 'bg-emerald-500/5 border-emerald-500/20 text-foreground'
+                      : 'bg-destructive/5 border-destructive/20 text-destructive'
                   }`}
                 >
                   <span className="font-medium">Interactive Map Location:</span>
-                  <span className="font-semibold">{readiness.hasPinConfirmed ? '✓ Pin Confirmed' : '✗ Pin Not Confirmed'}</span>
+                  <span className="font-semibold">
+                    {readiness.hasPinConfirmed ? '✓ Pin Confirmed' : '✗ Pin Not Confirmed'}
+                  </span>
                 </div>
 
                 {/* 3. Capacity */}
                 <div
                   className={`p-3.5 rounded-lg border text-xs flex items-center justify-between ${
-                    readiness.hasCapacity ? 'bg-emerald-500/5 border-emerald-500/20 text-foreground' : 'bg-destructive/5 border-destructive/20 text-destructive'
+                    readiness.hasCapacity
+                      ? 'bg-emerald-500/5 border-emerald-500/20 text-foreground'
+                      : 'bg-destructive/5 border-destructive/20 text-destructive'
                   }`}
                 >
                   <span className="font-medium">Total Capacity ({totalCapacity} slots):</span>
-                  <span className="font-semibold">{readiness.hasCapacity ? '✓ Valid' : '✗ Minimum 1 Slot'}</span>
+                  <span className="font-semibold">
+                    {readiness.hasCapacity ? '✓ Valid' : '✗ Minimum 1 Slot'}
+                  </span>
                 </div>
 
                 {/* 4. Floor Match */}
                 <div
                   className={`p-3.5 rounded-lg border text-xs flex items-center justify-between ${
-                    readiness.isFloorMatching ? 'bg-emerald-500/5 border-emerald-500/20 text-foreground' : 'bg-destructive/5 border-destructive/20 text-destructive'
+                    readiness.isFloorMatching
+                      ? 'bg-emerald-500/5 border-emerald-500/20 text-foreground'
+                      : 'bg-destructive/5 border-destructive/20 text-destructive'
                   }`}
                 >
-                  <span className="font-medium">Floor Slots Sum ({floorSlotSum} / {totalCapacity}):</span>
-                  <span className="font-semibold">{readiness.isFloorMatching ? '✓ Balanced' : '✗ Mismatched Totals'}</span>
+                  <span className="font-medium">
+                    Floor Slots Sum ({floorSlotSum} / {totalCapacity}):
+                  </span>
+                  <span className="font-semibold">
+                    {readiness.isFloorMatching ? '✓ Balanced' : '✗ Mismatched Totals'}
+                  </span>
                 </div>
 
                 {/* 5. Zone Match */}
                 <div
                   className={`p-3.5 rounded-lg border text-xs flex items-center justify-between sm:col-span-2 ${
-                    readiness.areZonesMatchingFloors ? 'bg-emerald-500/5 border-emerald-500/20 text-foreground' : 'bg-destructive/5 border-destructive/20 text-destructive'
+                    readiness.areZonesMatchingFloors
+                      ? 'bg-emerald-500/5 border-emerald-500/20 text-foreground'
+                      : 'bg-destructive/5 border-destructive/20 text-destructive'
                   }`}
                 >
                   <span className="font-medium">Zone Allocation Match:</span>
-                  <span className="font-semibold">{readiness.areZonesMatchingFloors ? '✓ Balanced Per Floor' : `✗ ${floorZoneMismatches.length} Floor(s) Mismatched`}</span>
+                  <span className="font-semibold">
+                    {readiness.areZonesMatchingFloors
+                      ? '✓ Balanced Per Floor'
+                      : `✗ ${floorZoneMismatches.length} Floor(s) Mismatched`}
+                  </span>
                 </div>
 
                 {/* 6. Photos */}
                 <div
                   className={`p-3.5 rounded-lg border text-xs flex items-center justify-between sm:col-span-2 ${
-                    readiness.hasPhotos ? 'bg-emerald-500/5 border-emerald-500/20 text-foreground' : 'bg-destructive/5 border-destructive/20 text-destructive'
+                    readiness.hasPhotos
+                      ? 'bg-emerald-500/5 border-emerald-500/20 text-foreground'
+                      : 'bg-destructive/5 border-destructive/20 text-destructive'
                   }`}
                 >
-                  <span className="font-medium">Facility Photographs ({photos.length} uploaded):</span>
-                  <span className="font-semibold">{readiness.hasPhotos ? '✓ Verified' : '✗ At Least 1 Photo Required'}</span>
+                  <span className="font-medium">
+                    Facility Photographs ({photos.length} uploaded):
+                  </span>
+                  <span className="font-semibold">
+                    {readiness.hasPhotos ? '✓ Verified' : '✗ At Least 1 Photo Required'}
+                  </span>
                 </div>
               </div>
             </CardContent>
@@ -2545,7 +2759,9 @@ export const FacilitySubmissionPage: React.FC = () => {
           {/* Card 3: Executive Summary Review */}
           <Card className="border border-border/80 bg-card shadow-xs rounded-xl overflow-hidden">
             <CardHeader className="bg-muted/10 border-b border-border/50 pb-4 px-6 pt-5">
-              <CardTitle className="text-base font-semibold">14. Executive Proposal Summary</CardTitle>
+              <CardTitle className="text-base font-semibold">
+                14. Executive Proposal Summary
+              </CardTitle>
               <CardDescription className="text-xs">
                 Review the consolidated summary before final submission.
               </CardDescription>
@@ -2572,13 +2788,16 @@ export const FacilitySubmissionPage: React.FC = () => {
                 <div className="col-span-2 sm:col-span-4">
                   <span className="text-muted-foreground">Premises Address:</span>
                   <p className="font-medium text-foreground mt-0.5">
-                    {[addressLine1, addressLine2, areaLocality, city, state, postalCode].filter(Boolean).join(', ') || '—'}
+                    {[addressLine1, addressLine2, areaLocality, city, state, postalCode]
+                      .filter(Boolean)
+                      .join(', ') || '—'}
                   </p>
                 </div>
                 <div className="col-span-2 sm:col-span-4">
                   <span className="text-muted-foreground">Schedule &amp; Tariff:</span>
                   <p className="font-medium text-foreground mt-0.5">
-                    {isOpen24x7 ? 'Open 24×7' : `${openingTime} to ${closingTime}`} &bull; Car: ₹{carHourlyRate}/hr, SUV: ₹{suvHourlyRate}/hr, Bike: ₹{bikeHourlyRate}/hr
+                    {isOpen24x7 ? 'Open 24×7' : `${openingTime} to ${closingTime}`} &bull; Car: ₹
+                    {carHourlyRate}/hr, SUV: ₹{suvHourlyRate}/hr, Bike: ₹{bikeHourlyRate}/hr
                   </p>
                 </div>
               </div>
@@ -2599,7 +2818,9 @@ export const FacilitySubmissionPage: React.FC = () => {
                   <Button
                     type="button"
                     size="lg"
-                    onClick={() => navigate(`/owner/parking/submissions/${submissionId || editSubmissionId}`)}
+                    onClick={() =>
+                      navigate(`/owner/parking/submissions/${submissionId || editSubmissionId}`)
+                    }
                     className="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm px-6 gap-2 shadow-md cursor-pointer"
                   >
                     <Eye className="h-4 w-4" />
@@ -2668,19 +2889,21 @@ export const FacilitySubmissionPage: React.FC = () => {
                 <Save className="h-3.5 w-3.5" />
                 {isSaving ? 'Updating...' : 'Save Changes & Notify Admin'}
               </Button>
-            ) : !isApproved && (
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={handleSaveDraft}
-                disabled={isSaving || isSubmitting || isDeleting}
-                className="gap-1.5 text-xs font-medium"
-                aria-label="Save current progress as a draft"
-              >
-                <Save className="h-3.5 w-3.5" />
-                {isSaving ? 'Saving...' : 'Save Draft'}
-              </Button>
+            ) : (
+              !isApproved && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={handleSaveDraft}
+                  disabled={isSaving || isSubmitting || isDeleting}
+                  className="gap-1.5 text-xs font-medium"
+                  aria-label="Save current progress as a draft"
+                >
+                  <Save className="h-3.5 w-3.5" />
+                  {isSaving ? 'Saving...' : 'Save Draft'}
+                </Button>
+              )
             )}
 
             {currentStepIndex < FORM_STEPS.length - 1 ? (
@@ -2708,7 +2931,9 @@ export const FacilitySubmissionPage: React.FC = () => {
               <Button
                 type="button"
                 size="sm"
-                onClick={() => navigate(`/owner/parking/submissions/${submissionId || editSubmissionId}`)}
+                onClick={() =>
+                  navigate(`/owner/parking/submissions/${submissionId || editSubmissionId}`)
+                }
                 className="bg-primary hover:bg-primary/90 text-primary-foreground gap-1.5 text-xs font-semibold shadow-xs"
               >
                 <Eye className="h-3.5 w-3.5" />
@@ -2738,7 +2963,8 @@ export const FacilitySubmissionPage: React.FC = () => {
           <DialogHeader>
             <DialogTitle className="text-lg font-bold">Facility Submission Preview</DialogTitle>
             <DialogDescription className="text-xs">
-              Review all preliminary survey details before final dispatch to the platform administrator.
+              Review all preliminary survey details before final dispatch to the platform
+              administrator.
             </DialogDescription>
           </DialogHeader>
 
@@ -2755,7 +2981,8 @@ export const FacilitySubmissionPage: React.FC = () => {
               <div>
                 <span className="text-muted-foreground">Location Pin:</span>
                 <p className="font-semibold text-foreground">
-                  {locationConfirmed ? 'Confirmed Marker ✓' : 'Pending Marker Confirmation ✗'} ({latitude.toFixed(4)}, {longitude.toFixed(4)})
+                  {locationConfirmed ? 'Confirmed Marker ✓' : 'Pending Marker Confirmation ✗'} (
+                  {latitude.toFixed(4)}, {longitude.toFixed(4)})
                 </p>
               </div>
               <div>
@@ -2765,7 +2992,9 @@ export const FacilitySubmissionPage: React.FC = () => {
               <div className="col-span-2">
                 <span className="text-muted-foreground">Address:</span>
                 <p className="font-semibold text-foreground">
-                  {[addressLine1, addressLine2, areaLocality, city, state, postalCode].filter(Boolean).join(', ') || '—'}
+                  {[addressLine1, addressLine2, areaLocality, city, state, postalCode]
+                    .filter(Boolean)
+                    .join(', ') || '—'}
                 </p>
               </div>
             </div>
@@ -2780,20 +3009,51 @@ export const FacilitySubmissionPage: React.FC = () => {
             <div className="border-b pb-3 space-y-1">
               <span className="text-muted-foreground">Operating Schedule &amp; Tariff:</span>
               <p className="font-semibold text-foreground">
-                {isOpen24x7 ? 'Open 24×7' : `${openingTime} to ${closingTime}`} &bull; Car: ₹{carHourlyRate}/hr, SUV: ₹{suvHourlyRate}/hr, Bike: ₹{bikeHourlyRate}/hr
+                {isOpen24x7 ? 'Open 24×7' : `${openingTime} to ${closingTime}`} &bull; Car: ₹
+                {carHourlyRate}/hr, SUV: ₹{suvHourlyRate}/hr, Bike: ₹{bikeHourlyRate}/hr
               </p>
             </div>
 
-            <div className="border-b pb-3 space-y-1">
+            <div className="border-b pb-3 space-y-2">
               <span className="text-muted-foreground">Uploaded Photos &amp; Blueprint Plan:</span>
               <p className="font-semibold text-foreground">
-                {photos.length} photograph(s) attached &bull; {parkingPlanPdf ? `PDF: ${parkingPlanPdf.fileName}` : 'No reference PDF'}
+                {photos.length} photograph(s) attached &bull;{' '}
+                {parkingPlanPdf ? `PDF: ${parkingPlanPdf.fileName}` : 'No reference PDF'}
               </p>
+              {photos.length > 0 && (
+                <div className="grid grid-cols-3 sm:grid-cols-4 gap-2 pt-1">
+                  {photos.map((p, idx) => (
+                    <button
+                      key={idx}
+                      type="button"
+                      onClick={() =>
+                        setPreviewPhoto({
+                          url: p.url,
+                          caption: p.caption || `Facility photo ${idx + 1}`,
+                          category: p.category,
+                        })
+                      }
+                      className="aspect-video overflow-hidden rounded-lg border border-border/70 bg-muted/30 hover:border-primary transition-colors cursor-zoom-in"
+                    >
+                      <AuthenticatedImage
+                        src={localPhotoPreviews[p.url] || p.url}
+                        alt={p.caption || `Facility photo ${idx + 1}`}
+                        className="h-full w-full object-cover"
+                      />
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
           </div>
 
           <DialogFooter className="gap-2">
-            <Button variant="outline" size="sm" onClick={() => setPreviewOpen(false)} className="text-xs">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setPreviewOpen(false)}
+              className="text-xs"
+            >
               Close Preview
             </Button>
             <Button
@@ -2810,6 +3070,41 @@ export const FacilitySubmissionPage: React.FC = () => {
         </DialogContent>
       </Dialog>
 
+      {/* PHOTO LIGHTBOX PREVIEW DIALOG */}
+      <Dialog open={Boolean(previewPhoto)} onOpenChange={(open) => !open && setPreviewPhoto(null)}>
+        <DialogContent className="max-w-3xl">
+          <DialogHeader>
+            <DialogTitle className="text-base font-bold">
+              {previewPhoto?.category
+                ? `${previewPhoto.category} Photograph`
+                : 'Facility Photograph Preview'}
+            </DialogTitle>
+            {previewPhoto?.caption && (
+              <DialogDescription className="text-xs">{previewPhoto.caption}</DialogDescription>
+            )}
+          </DialogHeader>
+          {previewPhoto && (
+            <div className="overflow-hidden rounded-xl border border-border/60 bg-black/20 max-h-[70vh] flex items-center justify-center">
+              <AuthenticatedImage
+                src={localPhotoPreviews[previewPhoto.url] || previewPhoto.url}
+                alt={previewPhoto.caption || 'Facility photo'}
+                className="max-h-[68vh] w-auto max-w-full object-contain"
+              />
+            </div>
+          )}
+          <DialogFooter>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setPreviewPhoto(null)}
+              className="text-xs"
+            >
+              Close
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
       {/* ========================================================================= */}
       {/* MODAL 2: FINAL SUBMISSION CONFIRMATION                                    */}
       {/* ========================================================================= */}
@@ -2821,9 +3116,13 @@ export const FacilitySubmissionPage: React.FC = () => {
               Confirm Review Submission
             </DialogTitle>
             <DialogDescription className="text-xs text-muted-foreground leading-relaxed pt-2">
-              Are you sure you want to submit <strong>{facilityName || 'this facility'}</strong> for Administrator review?
-              <br /><br />
-              Once submitted, your proposal will enter the administrative survey and 2D layout planning queue. An automated confirmation email will be sent to <strong>{contactEmail || user?.email}</strong>.
+              Are you sure you want to submit <strong>{facilityName || 'this facility'}</strong> for
+              Administrator review?
+              <br />
+              <br />
+              Once submitted, your proposal will enter the administrative survey and 2D layout
+              planning queue. An automated confirmation email will be sent to{' '}
+              <strong>{contactEmail || user?.email}</strong>.
             </DialogDescription>
           </DialogHeader>
 
@@ -2863,11 +3162,15 @@ export const FacilitySubmissionPage: React.FC = () => {
               Are you sure you want to permanently delete this draft
               {facilityName ? (
                 <>
-                  {' '}for <strong>&ldquo;{facilityName}&rdquo;</strong>
+                  {' '}
+                  for <strong>&ldquo;{facilityName}&rdquo;</strong>
                 </>
-              ) : null}?
-              <br /><br />
-              All entered preliminary details, layout breakdowns, and attached media will be permanently removed. This action cannot be undone.
+              ) : null}
+              ?
+              <br />
+              <br />
+              All entered preliminary details, layout breakdowns, and attached media will be
+              permanently removed. This action cannot be undone.
             </DialogDescription>
           </DialogHeader>
 

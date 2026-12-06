@@ -14,15 +14,7 @@ import { NumericInput } from '@/components/ui/numeric-input';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
-import {
-  SlidersHorizontal,
-  RotateCcw,
-  Save,
-  Car,
-  Compass,
-  Shield,
-  Sparkles,
-} from 'lucide-react';
+import { SlidersHorizontal, RotateCcw, Save, Car, Compass, Shield, Sparkles } from 'lucide-react';
 import { toast } from 'sonner';
 
 interface PropDefaultsModalProps {
@@ -40,7 +32,9 @@ export const PropDefaultsModal: React.FC<PropDefaultsModalProps> = ({
   onSavePropDefaults,
   placedElementsCount = 0,
 }) => {
-  const [formData, setFormData] = useState<PropDimensionDefaults>(() => mergePropDefaults(propDefaults));
+  const [formData, setFormData] = useState<PropDimensionDefaults>(() =>
+    mergePropDefaults(propDefaults),
+  );
   const [applyToExisting, setApplyToExisting] = useState<boolean>(false);
 
   useEffect(() => {
@@ -50,11 +44,7 @@ export const PropDefaultsModal: React.FC<PropDefaultsModalProps> = ({
     }
   }, [open, propDefaults]);
 
-  const handleUpdate = (
-    key: DimensionPropKey,
-    field: 'width' | 'height',
-    value: number,
-  ) => {
+  const handleUpdate = (key: DimensionPropKey, field: 'width' | 'height', value: number) => {
     setFormData((prev) => {
       const merged = mergePropDefaults(prev);
       const current = merged[key] as { width: number; height: number };
@@ -94,12 +84,16 @@ export const PropDefaultsModal: React.FC<PropDefaultsModalProps> = ({
                 <div>
                   <DialogTitle className="text-base font-bold text-white flex items-center gap-2">
                     Default Prop Dimensions
-                    <Badge variant="outline" className="text-[10px] font-mono text-cyan-400 border-cyan-500/40">
+                    <Badge
+                      variant="outline"
+                      className="text-[10px] font-mono text-cyan-400 border-cyan-500/40"
+                    >
                       Auto-Applied
                     </Badge>
                   </DialogTitle>
                   <DialogDescription className="text-xs text-slate-400">
-                    Configure preset width and height for props so every dragged item drops at your preferred size.
+                    Configure preset width and height for props so every dragged item drops at your
+                    preferred size.
                   </DialogDescription>
                 </div>
               </div>
@@ -110,15 +104,24 @@ export const PropDefaultsModal: React.FC<PropDefaultsModalProps> = ({
           <div className="p-5 overflow-y-auto flex-1 space-y-4">
             <Tabs defaultValue="lanes" className="w-full">
               <TabsList className="grid grid-cols-3 bg-slate-900 border border-slate-800 text-slate-400 h-9">
-                <TabsTrigger value="lanes" className="text-xs font-semibold data-[state=active]:bg-slate-800 data-[state=active]:text-white">
+                <TabsTrigger
+                  value="lanes"
+                  className="text-xs font-semibold data-[state=active]:bg-slate-800 data-[state=active]:text-white"
+                >
                   <Car className="h-3.5 w-3.5 mr-1.5 text-amber-400" />
                   Driving Lanes
                 </TabsTrigger>
-                <TabsTrigger value="slots" className="text-xs font-semibold data-[state=active]:bg-slate-800 data-[state=active]:text-white">
+                <TabsTrigger
+                  value="slots"
+                  className="text-xs font-semibold data-[state=active]:bg-slate-800 data-[state=active]:text-white"
+                >
                   <Shield className="h-3.5 w-3.5 mr-1.5 text-blue-400" />
                   Parking Slots
                 </TabsTrigger>
-                <TabsTrigger value="structures" className="text-xs font-semibold data-[state=active]:bg-slate-800 data-[state=active]:text-white">
+                <TabsTrigger
+                  value="structures"
+                  className="text-xs font-semibold data-[state=active]:bg-slate-800 data-[state=active]:text-white"
+                >
                   <Compass className="h-3.5 w-3.5 mr-1.5 text-emerald-400" />
                   Gates & Walls
                 </TabsTrigger>
@@ -127,14 +130,17 @@ export const PropDefaultsModal: React.FC<PropDefaultsModalProps> = ({
               {/* TAB 1: DRIVING LANES */}
               <TabsContent value="lanes" className="space-y-4 pt-3">
                 <p className="text-xs text-slate-400">
-                  Preset dimensions for straight roadways, turns, T-junctions, and 4-way square connectors:
+                  Preset dimensions for straight roadways, turns, T-junctions, and 4-way square
+                  connectors:
                 </p>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   {/* Straight Two-Way / One-Way Road */}
                   <div className="p-3.5 rounded-lg border border-slate-800 bg-slate-900/50 space-y-2.5">
                     <div className="flex items-center justify-between">
-                      <span className="text-xs font-bold text-slate-200">Straight Driving Lane</span>
+                      <span className="text-xs font-bold text-slate-200">
+                        Straight Driving Lane
+                      </span>
                       <span className="text-[10px] font-mono text-amber-400 bg-amber-500/10 px-1.5 py-0.5 rounded">
                         Two-Way / One-Way
                       </span>
@@ -152,7 +158,9 @@ export const PropDefaultsModal: React.FC<PropDefaultsModalProps> = ({
                         />
                       </div>
                       <div className="space-y-1">
-                        <Label className="text-[10px] text-slate-400">Thickness / Height (px)</Label>
+                        <Label className="text-[10px] text-slate-400">
+                          Thickness / Height (px)
+                        </Label>
                         <NumericInput
                           min={30}
                           max={200}
@@ -168,7 +176,9 @@ export const PropDefaultsModal: React.FC<PropDefaultsModalProps> = ({
                   {/* 4-Way Square Connector (Hub) */}
                   <div className="p-3.5 rounded-lg border border-cyan-500/30 bg-cyan-950/20 space-y-2.5">
                     <div className="flex items-center justify-between">
-                      <span className="text-xs font-bold text-cyan-200">4-Way Square Connector</span>
+                      <span className="text-xs font-bold text-cyan-200">
+                        4-Way Square Connector
+                      </span>
                       <span className="text-[10px] font-mono text-cyan-300 bg-cyan-500/20 px-1.5 py-0.5 rounded">
                         Universal Hub
                       </span>
@@ -236,7 +246,9 @@ export const PropDefaultsModal: React.FC<PropDefaultsModalProps> = ({
                   {/* T-Junction Intersection */}
                   <div className="p-3.5 rounded-lg border border-slate-800 bg-slate-900/50 space-y-2.5">
                     <div className="flex items-center justify-between">
-                      <span className="text-xs font-bold text-slate-200">T-Junction Intersection</span>
+                      <span className="text-xs font-bold text-slate-200">
+                        T-Junction Intersection
+                      </span>
                       <span className="text-[10px] font-mono text-slate-400 bg-slate-800 px-1.5 py-0.5 rounded">
                         3-Way Road
                       </span>
@@ -272,17 +284,23 @@ export const PropDefaultsModal: React.FC<PropDefaultsModalProps> = ({
               {/* TAB 2: PARKING SLOTS */}
               <TabsContent value="slots" className="space-y-4 pt-3">
                 <p className="text-xs text-slate-400">
-                  Standard dimensions for individual parking bays when placed from the unplaced slots list:
+                  Standard dimensions for individual parking bays when placed from the unplaced
+                  slots list:
                 </p>
 
                 <div className="p-4 rounded-lg border border-slate-800 bg-slate-900/50 space-y-3">
                   <div className="flex items-center justify-between">
                     <div>
-                      <h4 className="text-sm font-bold text-slate-200">Parking Bay Bay Dimensions</h4>
-                      <p className="text-xs text-slate-400">Applies to Standard, EV, Accessible, and VIP slots</p>
+                      <h4 className="text-sm font-bold text-slate-200">
+                        Parking Bay Bay Dimensions
+                      </h4>
+                      <p className="text-xs text-slate-400">
+                        Applies to Standard, EV, Accessible, and VIP slots
+                      </p>
                     </div>
                     <span className="text-xs font-mono text-blue-400 bg-blue-500/10 px-2 py-0.5 rounded border border-blue-500/20">
-                      Ratio: {(formData.parkingSlot.height / formData.parkingSlot.width).toFixed(1)}:1
+                      Ratio: {(formData.parkingSlot.height / formData.parkingSlot.width).toFixed(1)}
+                      :1
                     </span>
                   </div>
 
@@ -297,11 +315,15 @@ export const PropDefaultsModal: React.FC<PropDefaultsModalProps> = ({
                         onChangeValue={(val) => handleUpdate('parkingSlot', 'width', val)}
                         className="h-9 text-xs font-mono bg-slate-950 border-slate-800 text-white"
                       />
-                      <span className="text-[10px] text-slate-500">Standard car stall: 60 - 80px</span>
+                      <span className="text-[10px] text-slate-500">
+                        Standard car stall: 60 - 80px
+                      </span>
                     </div>
 
                     <div className="space-y-1.5">
-                      <Label className="text-xs text-slate-300">Slot Depth / Height (Bay Length, px)</Label>
+                      <Label className="text-xs text-slate-300">
+                        Slot Depth / Height (Bay Length, px)
+                      </Label>
                       <NumericInput
                         min={60}
                         max={260}
@@ -310,7 +332,9 @@ export const PropDefaultsModal: React.FC<PropDefaultsModalProps> = ({
                         onChangeValue={(val) => handleUpdate('parkingSlot', 'height', val)}
                         className="h-9 text-xs font-mono bg-slate-950 border-slate-800 text-white"
                       />
-                      <span className="text-[10px] text-slate-500">Standard car stall: 100 - 130px</span>
+                      <span className="text-[10px] text-slate-500">
+                        Standard car stall: 100 - 130px
+                      </span>
                     </div>
                   </div>
                 </div>
@@ -333,14 +357,18 @@ export const PropDefaultsModal: React.FC<PropDefaultsModalProps> = ({
                       <input
                         type="checkbox"
                         checked={formData.enableSlotAssister !== false}
-                        onChange={(e) => setFormData((prev) => ({ ...prev, enableSlotAssister: e.target.checked }))}
+                        onChange={(e) =>
+                          setFormData((prev) => ({ ...prev, enableSlotAssister: e.target.checked }))
+                        }
                         className="sr-only peer"
                       />
                       <div className="w-10 h-5 bg-slate-800 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-purple-600" />
                     </label>
                   </div>
                   <p className="text-xs text-slate-300 leading-relaxed">
-                    When dragging or moving slots, magnetically locks them into equal spacing with adjacent slots and aligns them in the same row/column with live purple alignment guides and distance badges.
+                    When dragging or moving slots, magnetically locks them into equal spacing with
+                    adjacent slots and aligns them in the same row/column with live purple alignment
+                    guides and distance badges.
                   </p>
                 </div>
               </TabsContent>
@@ -459,7 +487,9 @@ export const PropDefaultsModal: React.FC<PropDefaultsModalProps> = ({
                   {/* Lift & Staircase Core */}
                   <div className="p-3.5 rounded-lg border border-sky-500/30 bg-sky-950/20 space-y-2 sm:col-span-2">
                     <div className="flex items-center justify-between">
-                      <span className="text-xs font-bold text-sky-200">Lift & Staircase Core Area</span>
+                      <span className="text-xs font-bold text-sky-200">
+                        Lift & Staircase Core Area
+                      </span>
                       <span className="text-[10px] font-mono text-sky-400 bg-sky-500/20 px-1.5 py-0.5 rounded">
                         Multi-Storey Vertical Shaft
                       </span>
@@ -468,7 +498,10 @@ export const PropDefaultsModal: React.FC<PropDefaultsModalProps> = ({
                       <NumericInput
                         min={80}
                         max={300}
-                        value={formData.liftStaircase?.width ?? DEFAULT_PROP_DIMENSIONS.liftStaircase.width}
+                        value={
+                          formData.liftStaircase?.width ??
+                          DEFAULT_PROP_DIMENSIONS.liftStaircase.width
+                        }
                         onChangeValue={(val) => handleUpdate('liftStaircase', 'width', val)}
                         className="h-8 text-xs font-mono bg-slate-950 border-slate-800 text-white"
                         placeholder="Width"
@@ -476,7 +509,10 @@ export const PropDefaultsModal: React.FC<PropDefaultsModalProps> = ({
                       <NumericInput
                         min={50}
                         max={200}
-                        value={formData.liftStaircase?.height ?? DEFAULT_PROP_DIMENSIONS.liftStaircase.height}
+                        value={
+                          formData.liftStaircase?.height ??
+                          DEFAULT_PROP_DIMENSIONS.liftStaircase.height
+                        }
                         onChangeValue={(val) => handleUpdate('liftStaircase', 'height', val)}
                         className="h-8 text-xs font-mono bg-slate-950 border-slate-800 text-white"
                         placeholder="Height"
@@ -527,7 +563,9 @@ export const PropDefaultsModal: React.FC<PropDefaultsModalProps> = ({
                       <NumericInput
                         min={40}
                         max={150}
-                        value={formData.staircase?.height ?? DEFAULT_PROP_DIMENSIONS.staircase.height}
+                        value={
+                          formData.staircase?.height ?? DEFAULT_PROP_DIMENSIONS.staircase.height
+                        }
                         onChangeValue={(val) => handleUpdate('staircase', 'height', val)}
                         className="h-8 text-xs font-mono bg-slate-950 border-slate-800 text-white"
                         placeholder="Height"
@@ -538,7 +576,9 @@ export const PropDefaultsModal: React.FC<PropDefaultsModalProps> = ({
                   {/* Complex Entrance (Mall / Hospital) */}
                   <div className="p-3.5 rounded-lg border border-purple-500/30 bg-purple-950/20 space-y-2 sm:col-span-2">
                     <div className="flex items-center justify-between">
-                      <span className="text-xs font-bold text-purple-200">Complex Entrance (Mall / Hospital Portal)</span>
+                      <span className="text-xs font-bold text-purple-200">
+                        Complex Entrance (Mall / Hospital Portal)
+                      </span>
                       <span className="text-[10px] font-mono text-purple-400 bg-purple-500/20 px-1.5 py-0.5 rounded">
                         Building Connection
                       </span>
@@ -547,7 +587,10 @@ export const PropDefaultsModal: React.FC<PropDefaultsModalProps> = ({
                       <NumericInput
                         min={60}
                         max={300}
-                        value={formData.buildingEntrance?.width ?? DEFAULT_PROP_DIMENSIONS.buildingEntrance.width}
+                        value={
+                          formData.buildingEntrance?.width ??
+                          DEFAULT_PROP_DIMENSIONS.buildingEntrance.width
+                        }
                         onChangeValue={(val) => handleUpdate('buildingEntrance', 'width', val)}
                         className="h-8 text-xs font-mono bg-slate-950 border-slate-800 text-white"
                         placeholder="Width"
@@ -555,7 +598,10 @@ export const PropDefaultsModal: React.FC<PropDefaultsModalProps> = ({
                       <NumericInput
                         min={30}
                         max={150}
-                        value={formData.buildingEntrance?.height ?? DEFAULT_PROP_DIMENSIONS.buildingEntrance.height}
+                        value={
+                          formData.buildingEntrance?.height ??
+                          DEFAULT_PROP_DIMENSIONS.buildingEntrance.height
+                        }
                         onChangeValue={(val) => handleUpdate('buildingEntrance', 'height', val)}
                         className="h-8 text-xs font-mono bg-slate-950 border-slate-800 text-white"
                         placeholder="Height"
@@ -577,8 +623,12 @@ export const PropDefaultsModal: React.FC<PropDefaultsModalProps> = ({
                     onChange={(e) => setApplyToExisting(e.target.checked)}
                     className="h-4 w-4 rounded border-slate-700 bg-slate-800 text-primary cursor-pointer"
                   />
-                  <label htmlFor="apply-to-existing-check" className="text-xs text-slate-300 cursor-pointer select-none">
-                    Also apply these dimensions to existing straight lanes & slots already placed on this floor
+                  <label
+                    htmlFor="apply-to-existing-check"
+                    className="text-xs text-slate-300 cursor-pointer select-none"
+                  >
+                    Also apply these dimensions to existing straight lanes & slots already placed on
+                    this floor
                   </label>
                 </div>
                 <Badge variant="outline" className="text-[10px] font-mono shrink-0">
@@ -626,4 +676,3 @@ export const PropDefaultsModal: React.FC<PropDefaultsModalProps> = ({
     </Dialog>
   );
 };
-

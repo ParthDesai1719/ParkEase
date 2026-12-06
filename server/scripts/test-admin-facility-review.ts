@@ -44,11 +44,25 @@ const customerUser: UserRoleState = {
   permissions: [],
 };
 
-assert.strictEqual(verifyAdminAccess(authorizedAdmin), true, 'Admin with PARKING_MANAGE must be granted access');
-assert.strictEqual(verifyAdminAccess(unauthorizedStaff), false, 'Staff without PARKING_MANAGE must be denied (403)');
-assert.strictEqual(verifyAdminAccess(ownerUser), false, 'Owner must be denied access to Admin Facility Review (403)');
+assert.strictEqual(
+  verifyAdminAccess(authorizedAdmin),
+  true,
+  'Admin with PARKING_MANAGE must be granted access',
+);
+assert.strictEqual(
+  verifyAdminAccess(unauthorizedStaff),
+  false,
+  'Staff without PARKING_MANAGE must be denied (403)',
+);
+assert.strictEqual(
+  verifyAdminAccess(ownerUser),
+  false,
+  'Owner must be denied access to Admin Facility Review (403)',
+);
 assert.strictEqual(verifyAdminAccess(customerUser), false, 'Customer must be denied access (403)');
-console.log('✓ RBAC strictly verified: Only ADMIN with PARKING_MANAGE permission can review facilities.');
+console.log(
+  '✓ RBAC strictly verified: Only ADMIN with PARKING_MANAGE permission can review facilities.',
+);
 
 // ----------------------------------------------------------------------------
 // SECTION 2: FACILITY SUBMISSIONS QUERY, FILTERING & PAGINATION
@@ -69,12 +83,78 @@ interface MockFacilitySubmission {
 }
 
 const mockSubmissions: MockFacilitySubmission[] = [
-  { id: '1', submissionReference: 'PFS-2026-001', facilityName: 'Grand Central Plaza Parking', facilityType: 'Commercial', contactName: 'Rajesh Sharma', contactEmail: 'rajesh@example.com', city: 'Mumbai', status: 'Submitted', totalSlots: 150, createdAt: new Date('2026-11-01T10:00:00Z') },
-  { id: '2', submissionReference: 'PFS-2026-002', facilityName: 'Skyline Multi-Level Car Park', facilityType: 'Multi-Level', contactName: 'Anita Desai', contactEmail: 'anita@example.com', city: 'Pune', status: 'Under Review', totalSlots: 320, createdAt: new Date('2026-11-02T11:00:00Z') },
-  { id: '3', submissionReference: 'PFS-2026-003', facilityName: 'City Hub Underground', facilityType: 'Underground', contactName: 'Vikram Singh', contactEmail: 'vikram@example.com', city: 'Mumbai', status: 'Changes Requested', totalSlots: 80, createdAt: new Date('2026-11-03T12:00:00Z') },
-  { id: '4', submissionReference: 'PFS-2026-004', facilityName: 'North Gate Open Ground', facilityType: 'Open Ground', contactName: 'Sunil Verma', contactEmail: 'sunil@example.com', city: 'Nagpur', status: 'Approved', totalSlots: 200, createdAt: new Date('2026-11-04T13:00:00Z') },
-  { id: '5', submissionReference: 'PFS-2026-005', facilityName: 'Expressway Smart Parking', facilityType: 'Commercial', contactName: 'Pooja Patil', contactEmail: 'pooja@example.com', city: 'Thane', status: 'Rejected', totalSlots: 95, createdAt: new Date('2026-11-05T14:00:00Z') },
-  { id: '6', submissionReference: 'PFS-2026-006', facilityName: 'Unfinished Draft Facility', facilityType: 'Covered', contactName: 'Rajesh Sharma', contactEmail: 'rajesh@example.com', city: 'Mumbai', status: 'Draft', totalSlots: 50, createdAt: new Date('2026-11-06T15:00:00Z') },
+  {
+    id: '1',
+    submissionReference: 'PFS-2026-001',
+    facilityName: 'Grand Central Plaza Parking',
+    facilityType: 'Commercial',
+    contactName: 'Rajesh Sharma',
+    contactEmail: 'rajesh@example.com',
+    city: 'Mumbai',
+    status: 'Submitted',
+    totalSlots: 150,
+    createdAt: new Date('2026-11-01T10:00:00Z'),
+  },
+  {
+    id: '2',
+    submissionReference: 'PFS-2026-002',
+    facilityName: 'Skyline Multi-Level Car Park',
+    facilityType: 'Multi-Level',
+    contactName: 'Anita Desai',
+    contactEmail: 'anita@example.com',
+    city: 'Pune',
+    status: 'Under Review',
+    totalSlots: 320,
+    createdAt: new Date('2026-11-02T11:00:00Z'),
+  },
+  {
+    id: '3',
+    submissionReference: 'PFS-2026-003',
+    facilityName: 'City Hub Underground',
+    facilityType: 'Underground',
+    contactName: 'Vikram Singh',
+    contactEmail: 'vikram@example.com',
+    city: 'Mumbai',
+    status: 'Changes Requested',
+    totalSlots: 80,
+    createdAt: new Date('2026-11-03T12:00:00Z'),
+  },
+  {
+    id: '4',
+    submissionReference: 'PFS-2026-004',
+    facilityName: 'North Gate Open Ground',
+    facilityType: 'Open Ground',
+    contactName: 'Sunil Verma',
+    contactEmail: 'sunil@example.com',
+    city: 'Nagpur',
+    status: 'Approved',
+    totalSlots: 200,
+    createdAt: new Date('2026-11-04T13:00:00Z'),
+  },
+  {
+    id: '5',
+    submissionReference: 'PFS-2026-005',
+    facilityName: 'Expressway Smart Parking',
+    facilityType: 'Commercial',
+    contactName: 'Pooja Patil',
+    contactEmail: 'pooja@example.com',
+    city: 'Thane',
+    status: 'Rejected',
+    totalSlots: 95,
+    createdAt: new Date('2026-11-05T14:00:00Z'),
+  },
+  {
+    id: '6',
+    submissionReference: 'PFS-2026-006',
+    facilityName: 'Unfinished Draft Facility',
+    facilityType: 'Covered',
+    contactName: 'Rajesh Sharma',
+    contactEmail: 'rajesh@example.com',
+    city: 'Mumbai',
+    status: 'Draft',
+    totalSlots: 50,
+    createdAt: new Date('2026-11-06T15:00:00Z'),
+  },
 ];
 
 function filterSubmissions(
@@ -163,7 +243,8 @@ interface FacilityRecord {
   submissionReference: string;
   facilityName: string;
   ownerId: string;
-  submissionStatus: 'Draft' | 'Submitted' | 'Under Review' | 'Changes Requested' | 'Approved' | 'Rejected';
+  submissionStatus:
+    'Draft' | 'Submitted' | 'Under Review' | 'Changes Requested' | 'Approved' | 'Rejected';
   adminRemarks?: string;
   requestedChanges?: string;
   rejectionReason?: string;
@@ -174,9 +255,14 @@ interface FacilityRecord {
 }
 
 class ReviewStateMachine {
-  public static startReview(record: FacilityRecord, adminId: string): { record: FacilityRecord; auditCode: string } {
+  public static startReview(
+    record: FacilityRecord,
+    adminId: string,
+  ): { record: FacilityRecord; auditCode: string } {
     if (record.submissionStatus === 'Draft') {
-      throw new Error('Cannot review a Draft submission. The owner has not submitted it for review yet.');
+      throw new Error(
+        'Cannot review a Draft submission. The owner has not submitted it for review yet.',
+      );
     }
     if (record.submissionStatus === 'Approved') {
       throw new Error('Cannot start review on an already Approved facility submission.');
@@ -192,9 +278,15 @@ class ReviewStateMachine {
     return { record, auditCode: 'PARKING_FACILITY_REVIEW_STARTED' };
   }
 
-  public static requestChanges(record: FacilityRecord, adminId: string, remarks: string): { record: FacilityRecord; auditCode: string } {
+  public static requestChanges(
+    record: FacilityRecord,
+    adminId: string,
+    remarks: string,
+  ): { record: FacilityRecord; auditCode: string } {
     if (!remarks || remarks.trim().length < 5) {
-      throw new Error('Administrative remarks explaining the requested changes are required (minimum 5 characters).');
+      throw new Error(
+        'Administrative remarks explaining the requested changes are required (minimum 5 characters).',
+      );
     }
     if (record.submissionStatus === 'Draft') {
       throw new Error('Cannot request changes on a Draft submission.');
@@ -215,7 +307,11 @@ class ReviewStateMachine {
     return { record, auditCode: 'PARKING_FACILITY_CHANGES_REQUESTED' };
   }
 
-  public static approveSubmission(record: FacilityRecord, adminId: string, remarks?: string): { record: FacilityRecord; auditCode: string } {
+  public static approveSubmission(
+    record: FacilityRecord,
+    adminId: string,
+    remarks?: string,
+  ): { record: FacilityRecord; auditCode: string } {
     if (record.submissionStatus === 'Draft') {
       throw new Error('Cannot approve a Draft submission.');
     }
@@ -239,7 +335,12 @@ class ReviewStateMachine {
     return { record, auditCode: 'PARKING_FACILITY_APPROVED' };
   }
 
-  public static rejectSubmission(record: FacilityRecord, adminId: string, reason: string, remarks?: string): { record: FacilityRecord; auditCode: string } {
+  public static rejectSubmission(
+    record: FacilityRecord,
+    adminId: string,
+    reason: string,
+    remarks?: string,
+  ): { record: FacilityRecord; auditCode: string } {
     if (!reason || reason.trim().length < 10) {
       throw new Error('A comprehensive rejection reason is required (minimum 10 characters).');
     }
@@ -280,13 +381,31 @@ assert.strictEqual(resStart.auditCode, 'PARKING_FACILITY_REVIEW_STARTED');
 console.log('✓ Start Review transition: "Submitted" -> "Under Review" succeeded with audit log.');
 
 // 3.2 Prohibit Start Review on Draft, Approved, Rejected
-const draftRec: FacilityRecord = { id: 'd1', submissionReference: 'PFS-000', facilityName: 'D', ownerId: 'o', submissionStatus: 'Draft' };
+const draftRec: FacilityRecord = {
+  id: 'd1',
+  submissionReference: 'PFS-000',
+  facilityName: 'D',
+  ownerId: 'o',
+  submissionStatus: 'Draft',
+};
 assert.throws(() => ReviewStateMachine.startReview(draftRec, adminId), /Draft/);
 
-const appRec: FacilityRecord = { id: 'a1', submissionReference: 'PFS-000', facilityName: 'A', ownerId: 'o', submissionStatus: 'Approved' };
+const appRec: FacilityRecord = {
+  id: 'a1',
+  submissionReference: 'PFS-000',
+  facilityName: 'A',
+  ownerId: 'o',
+  submissionStatus: 'Approved',
+};
 assert.throws(() => ReviewStateMachine.startReview(appRec, adminId), /Already Approved/i);
 
-const rejRec: FacilityRecord = { id: 'r1', submissionReference: 'PFS-000', facilityName: 'R', ownerId: 'o', submissionStatus: 'Rejected' };
+const rejRec: FacilityRecord = {
+  id: 'r1',
+  submissionReference: 'PFS-000',
+  facilityName: 'R',
+  ownerId: 'o',
+  submissionStatus: 'Rejected',
+};
 assert.throws(() => ReviewStateMachine.startReview(rejRec, adminId), /Rejected/i);
 console.log('✓ Invalid start review attempts on Draft, Approved, and Rejected rejected.');
 
@@ -298,11 +417,21 @@ const sub2: FacilityRecord = {
   ownerId: 'owner_2',
   submissionStatus: 'Under Review',
 };
-assert.throws(() => ReviewStateMachine.requestChanges(sub2, adminId, 'tiny'), /minimum 5 characters/);
+assert.throws(
+  () => ReviewStateMachine.requestChanges(sub2, adminId, 'tiny'),
+  /minimum 5 characters/,
+);
 
-const resChanges = ReviewStateMachine.requestChanges(sub2, adminId, 'Please upload clearer entrance photographs with visible signage.');
+const resChanges = ReviewStateMachine.requestChanges(
+  sub2,
+  adminId,
+  'Please upload clearer entrance photographs with visible signage.',
+);
 assert.strictEqual(resChanges.record.submissionStatus, 'Changes Requested');
-assert.strictEqual(resChanges.record.requestedChanges, 'Please upload clearer entrance photographs with visible signage.');
+assert.strictEqual(
+  resChanges.record.requestedChanges,
+  'Please upload clearer entrance photographs with visible signage.',
+);
 assert.strictEqual(resChanges.auditCode, 'PARKING_FACILITY_CHANGES_REQUESTED');
 console.log('✓ Request Changes transition: "Under Review" -> "Changes Requested" validated.');
 
@@ -314,13 +443,23 @@ const sub3: FacilityRecord = {
   ownerId: 'owner_3',
   submissionStatus: 'Under Review',
 };
-const resApprove = ReviewStateMachine.approveSubmission(sub3, adminId, 'Verified survey documentation. Layout design may proceed.');
+const resApprove = ReviewStateMachine.approveSubmission(
+  sub3,
+  adminId,
+  'Verified survey documentation. Layout design may proceed.',
+);
 assert.strictEqual(resApprove.record.submissionStatus, 'Approved');
 assert.ok(resApprove.record.approvedAt instanceof Date);
 assert.strictEqual(resApprove.auditCode, 'PARKING_FACILITY_APPROVED');
-assert.strictEqual(resApprove.record.officialParkingLotId, null, 'Approval MUST NOT populate officialParkingLotId');
+assert.strictEqual(
+  resApprove.record.officialParkingLotId,
+  null,
+  'Approval MUST NOT populate officialParkingLotId',
+);
 console.log('✓ Approve Submission transition: "Under Review" -> "Approved" validated.');
-console.log('✓ Critical Isolation: officialParkingLotId remains null upon approval (official creation reserved for future module).');
+console.log(
+  '✓ Critical Isolation: officialParkingLotId remains null upon approval (official creation reserved for future module).',
+);
 
 // 3.5 Reject Submission: Requires reason >= 10 chars
 const sub4: FacilityRecord = {
@@ -330,11 +469,22 @@ const sub4: FacilityRecord = {
   ownerId: 'owner_4',
   submissionStatus: 'Submitted',
 };
-assert.throws(() => ReviewStateMachine.rejectSubmission(sub4, adminId, 'bad doc'), /minimum 10 characters/);
+assert.throws(
+  () => ReviewStateMachine.rejectSubmission(sub4, adminId, 'bad doc'),
+  /minimum 10 characters/,
+);
 
-const resReject = ReviewStateMachine.rejectSubmission(sub4, adminId, 'Facility location falls under prohibited restricted zone for commercial parking.', 'Zoning regulation violated.');
+const resReject = ReviewStateMachine.rejectSubmission(
+  sub4,
+  adminId,
+  'Facility location falls under prohibited restricted zone for commercial parking.',
+  'Zoning regulation violated.',
+);
 assert.strictEqual(resReject.record.submissionStatus, 'Rejected');
-assert.strictEqual(resReject.record.rejectionReason, 'Facility location falls under prohibited restricted zone for commercial parking.');
+assert.strictEqual(
+  resReject.record.rejectionReason,
+  'Facility location falls under prohibited restricted zone for commercial parking.',
+);
 assert.strictEqual(resReject.auditCode, 'PARKING_FACILITY_REJECTED');
 console.log('✓ Reject Submission transition: "Submitted" -> "Rejected" validated with audit code.');
 
@@ -352,7 +502,10 @@ const AUDIT_ACTIONS = [
 ];
 
 for (const code of AUDIT_ACTIONS) {
-  assert.ok(code.startsWith('PARKING_FACILITY_'), `Audit action ${code} adheres to canonical uppercase format`);
+  assert.ok(
+    code.startsWith('PARKING_FACILITY_'),
+    `Audit action ${code} adheres to canonical uppercase format`,
+  );
 }
 console.log('✓ All 5 audit action codes adhere to canonical platform schema.');
 
@@ -363,13 +516,26 @@ const REJECTED_EVENT = 'Parking Owner Application Rejected';
 const SUBMITTED_EVENT = 'Parking Owner Application Submitted';
 
 const allowedNotificationTypes = new Set([
-  'Booking', 'Payment', 'Refund', 'No Show', 'Overstay', 'Walk-in',
-  'Parking Owner Registration', 'Review', 'Incident', 'Account', 'System',
+  'Booking',
+  'Payment',
+  'Refund',
+  'No Show',
+  'Overstay',
+  'Walk-in',
+  'Parking Owner Registration',
+  'Review',
+  'Incident',
+  'Account',
+  'System',
 ]);
 
 const allowedEventTypes = new Set([
-  'Booking Created', 'Payment Successful', 'Payment Failed', 'Booking Confirmed',
-  'Parking Owner Application Submitted', 'Parking Owner Application Approved',
+  'Booking Created',
+  'Payment Successful',
+  'Payment Failed',
+  'Booking Confirmed',
+  'Parking Owner Application Submitted',
+  'Parking Owner Application Approved',
   'Parking Owner Application Rejected',
 ]);
 
@@ -377,7 +543,9 @@ assert.ok(allowedNotificationTypes.has(NOTIFICATION_TYPE));
 assert.ok(allowedEventTypes.has(APPROVED_EVENT));
 assert.ok(allowedEventTypes.has(REJECTED_EVENT));
 assert.ok(allowedEventTypes.has(SUBMITTED_EVENT));
-console.log('✓ Canonical Notification Type and Event Types strictly match Notification model enums.');
+console.log(
+  '✓ Canonical Notification Type and Event Types strictly match Notification model enums.',
+);
 
 // ----------------------------------------------------------------------------
 // SECTION 5: SECURE FILE ACCESS & PREVIEW
@@ -388,7 +556,8 @@ const uploadsRoot = path.resolve(process.cwd(), 'uploads');
 function resolveAndVerifyFilePath(filename: string): { safe: boolean; path: string } {
   const safeFilename = path.basename(filename);
   const resolved = path.resolve(uploadsRoot, 'submissions', 'photos', safeFilename);
-  const isSafe = resolved.startsWith(uploadsRoot) && !filename.includes('..') && !filename.includes('/');
+  const isSafe =
+    resolved.startsWith(uploadsRoot) && !filename.includes('..') && !filename.includes('/');
   return { safe: isSafe, path: resolved };
 }
 

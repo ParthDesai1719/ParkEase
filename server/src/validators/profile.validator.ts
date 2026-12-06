@@ -47,19 +47,11 @@ export const updatePersonalInfoSchema = z.object({
 });
 
 export const requestEmailChangeSchema = z.object({
-  newEmail: z
-    .string()
-    .trim()
-    .toLowerCase()
-    .email('Please enter a valid email address.'),
+  newEmail: z.string().trim().toLowerCase().email('Please enter a valid email address.'),
 });
 
 export const verifyEmailChangeSchema = z.object({
-  newEmail: z
-    .string()
-    .trim()
-    .toLowerCase()
-    .email('Please enter a valid email address.'),
+  newEmail: z.string().trim().toLowerCase().email('Please enter a valid email address.'),
   otp: z
     .string()
     .trim()
@@ -78,10 +70,7 @@ export const requestMobileChangeSchema = z.object({
     .pipe(
       z
         .string()
-        .regex(
-          mobileRegex,
-          'Mobile number must be in +91XXXXXXXXXX format (or 10 Indian digits).',
-        ),
+        .regex(mobileRegex, 'Mobile number must be in +91XXXXXXXXXX format (or 10 Indian digits).'),
     ),
 });
 
@@ -96,10 +85,7 @@ export const verifyMobileChangeSchema = z.object({
     .pipe(
       z
         .string()
-        .regex(
-          mobileRegex,
-          'Mobile number must be in +91XXXXXXXXXX format (or 10 Indian digits).',
-        ),
+        .regex(mobileRegex, 'Mobile number must be in +91XXXXXXXXXX format (or 10 Indian digits).'),
     ),
   otp: z
     .string()

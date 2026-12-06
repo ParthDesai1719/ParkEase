@@ -17,12 +17,15 @@ export const Footer: React.FC<FooterProps> = ({ variant = 'public', className })
       <footer
         data-slot="auth-footer"
         className={cn(
-          'w-full border-t border-border/60 bg-background/60 px-6 py-4 text-center text-xs text-muted-foreground backdrop-blur-xs',
+          'w-full border-t border-white/60 dark:border-white/12 bg-white/55 dark:bg-[#081228]/50 px-6 py-4 text-center text-xs text-muted-foreground backdrop-blur-2xl backdrop-saturate-180 shadow-[inset_0_1px_0_rgba(255,255,255,0.45)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]',
           className,
         )}
       >
         <div className="flex flex-col items-center justify-center gap-2 sm:flex-row sm:gap-6">
-          <span>&copy; {currentYear} ParkEase. All rights reserved.</span>
+          <span>
+            &copy; {currentYear} ParkEase. All rights reserved. &middot; Created &amp; Maintained by{' '}
+            <span className="font-semibold text-foreground/80">Parth Desai</span>
+          </span>
           <div className="flex items-center gap-4">
             <Link to="/privacy" className="transition-colors hover:text-foreground hover:underline">
               Privacy Policy
@@ -44,11 +47,11 @@ export const Footer: React.FC<FooterProps> = ({ variant = 'public', className })
     <footer
       data-slot="public-footer"
       className={cn(
-        'w-full overflow-hidden border-t border-border/60 bg-background/90 text-foreground transition-colors',
+        'relative w-full overflow-hidden border-t border-white/60 dark:border-white/12 bg-white/55 dark:bg-[#081228]/55 text-foreground backdrop-blur-2xl backdrop-saturate-180 shadow-[inset_0_1px_0_rgba(255,255,255,0.45)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] transition-colors',
         className,
       )}
     >
-      <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
+      <div className="relative z-10 mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 gap-8 md:grid-cols-2 lg:grid-cols-5">
           {/* Brand Column */}
           <div className="flex flex-col gap-4">
@@ -178,18 +181,43 @@ export const Footer: React.FC<FooterProps> = ({ variant = 'public', className })
         </div>
 
         {/* Bottom Bar */}
-        <div className="mt-12 flex flex-col items-center justify-between gap-4 border-t border-border/60 pt-6 text-xs text-muted-foreground sm:flex-row">
-          <p>&copy; {currentYear} ParkEase. All rights reserved.</p>
-          <div className="flex items-center gap-6">
-            <Link to="/privacy" className="transition-colors hover:text-foreground hover:underline">
-              Privacy
-            </Link>
-            <Link to="/terms" className="transition-colors hover:text-foreground hover:underline">
-              Terms
-            </Link>
-            <Link to="/contact" className="transition-colors hover:text-foreground hover:underline">
-              Support
-            </Link>
+        <div className="mt-10 flex flex-col items-center justify-between gap-4 border-t border-border/60 pt-6 text-xs text-muted-foreground lg:flex-row">
+          <p className="text-center lg:text-left">
+            &copy; {currentYear} ParkEase. All rights reserved.
+          </p>
+
+          <div
+            aria-hidden="true"
+            className="select-none flex items-center justify-center opacity-70"
+          >
+            <span className="parkease-watermark-gradient text-base sm:text-lg font-black tracking-[0.32em] uppercase whitespace-nowrap">
+              PARKEASE &bull; PARTH DESAI
+            </span>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 lg:justify-end">
+            <span>
+              Created &amp; Maintained by{' '}
+              <span className="font-semibold text-foreground/90">Parth Desai</span>
+            </span>
+            <span className="hidden text-border/80 sm:inline">|</span>
+            <div className="flex items-center gap-4">
+              <Link
+                to="/privacy"
+                className="transition-colors hover:text-foreground hover:underline"
+              >
+                Privacy
+              </Link>
+              <Link to="/terms" className="transition-colors hover:text-foreground hover:underline">
+                Terms
+              </Link>
+              <Link
+                to="/contact"
+                className="transition-colors hover:text-foreground hover:underline"
+              >
+                Support
+              </Link>
+            </div>
           </div>
         </div>
       </div>

@@ -199,18 +199,24 @@ export async function searchCustomerParkingLots(
   const queryParams: Record<string, string | number | boolean> = {};
 
   if (params.search?.trim()) queryParams.search = params.search.trim();
-  if (params.latitude !== undefined && !isNaN(params.latitude)) queryParams.latitude = params.latitude;
-  if (params.longitude !== undefined && !isNaN(params.longitude)) queryParams.longitude = params.longitude;
-  if (params.maxDistanceKm !== undefined && params.maxDistanceKm > 0) queryParams.maxDistanceKm = params.maxDistanceKm;
-  if (params.vehicleType && params.vehicleType !== 'All') queryParams.vehicleType = params.vehicleType;
+  if (params.latitude !== undefined && !isNaN(params.latitude))
+    queryParams.latitude = params.latitude;
+  if (params.longitude !== undefined && !isNaN(params.longitude))
+    queryParams.longitude = params.longitude;
+  if (params.maxDistanceKm !== undefined && params.maxDistanceKm > 0)
+    queryParams.maxDistanceKm = params.maxDistanceKm;
+  if (params.vehicleType && params.vehicleType !== 'All')
+    queryParams.vehicleType = params.vehicleType;
   if (params.minPrice !== undefined && params.minPrice >= 0) queryParams.minPrice = params.minPrice;
   if (params.maxPrice !== undefined && params.maxPrice > 0) queryParams.maxPrice = params.maxPrice;
-  if (params.minRating !== undefined && params.minRating > 0) queryParams.minRating = params.minRating;
+  if (params.minRating !== undefined && params.minRating > 0)
+    queryParams.minRating = params.minRating;
   if (params.coveredParking) queryParams.coveredParking = true;
   if (params.evCharging) queryParams.evCharging = true;
   if (params.is24x7) queryParams.is24x7 = true;
   if (params.openNow) queryParams.openNow = true;
-  if (params.availability && params.availability !== 'All') queryParams.availability = params.availability;
+  if (params.availability && params.availability !== 'All')
+    queryParams.availability = params.availability;
   if (params.sortBy) queryParams.sortBy = params.sortBy;
   if (params.sortOrder) queryParams.sortOrder = params.sortOrder;
   if (params.page !== undefined && params.page > 0) queryParams.page = params.page;
@@ -247,9 +253,7 @@ export async function getCustomerParkingFacilityDetails(
 /**
  * Retrieves verified reviews and rating distribution for a facility
  */
-export async function getFacilityReviews(
-  parkingLotId: string,
-): Promise<FacilityReviewsResponse> {
+export async function getFacilityReviews(parkingLotId: string): Promise<FacilityReviewsResponse> {
   const response = await apiClient.get<{ success: boolean; data: FacilityReviewsResponse }>(
     `/customer/parking/${parkingLotId}/reviews`,
   );
@@ -259,9 +263,7 @@ export async function getFacilityReviews(
 /**
  * Retrieves the current user's favourite status for a facility
  */
-export async function getFacilityFavouriteStatus(
-  parkingLotId: string,
-): Promise<boolean> {
+export async function getFacilityFavouriteStatus(parkingLotId: string): Promise<boolean> {
   const response = await apiClient.get<{ success: boolean; data: { isFavourite: boolean } }>(
     `/customer/parking/${parkingLotId}/favourite`,
   );
@@ -271,9 +273,7 @@ export async function getFacilityFavouriteStatus(
 /**
  * Toggles the current user's favourite status for a facility
  */
-export async function toggleFacilityFavourite(
-  parkingLotId: string,
-): Promise<boolean> {
+export async function toggleFacilityFavourite(parkingLotId: string): Promise<boolean> {
   const response = await apiClient.post<{ success: boolean; data: { isFavourite: boolean } }>(
     `/customer/parking/${parkingLotId}/favourite`,
   );
@@ -286,11 +286,7 @@ export async function toggleFacilityFavourite(
 
 export type BookingVehicleType = 'Bike' | 'Car' | 'SUV' | 'EV';
 
-export type EffectiveSlotStatus =
-  | 'Available'
-  | 'Reserved'
-  | 'Occupied'
-  | 'Under Maintenance';
+export type EffectiveSlotStatus = 'Available' | 'Reserved' | 'Occupied' | 'Under Maintenance';
 
 export interface CustomerBookingSlotInfo {
   _id: string;
@@ -455,6 +451,7 @@ export interface InitiateBookingPaymentResponse {
 }
 
 export interface VerifyBookingPaymentResponse {
+  receiptType?: 'BOOKING' | 'OVERSTAY';
   bookingStatus: 'Confirmed' | 'Cancelled';
   bookingReference: string;
   bookingId: string;
@@ -497,10 +494,16 @@ export interface VerifyBookingPaymentResponse {
     bookingDurationMinutes: number;
     parkingRateAtBooking?: number;
     baseAmount: number;
+    platformBookingFee?: number;
     taxes: number;
     discountAmount: number;
     additionalCharges: number;
     totalAmount: number;
+  };
+  overstayDetails?: {
+    overstayDurationMinutes: number;
+    overstayRateAtBooking: number;
+    overstayCharge: number;
   };
 }
 
@@ -680,22 +683,10 @@ export async function emailCustomerBookingReceipt(params: {
 // ============================================================================
 
 export type CustomerBookingCategory =
-  | 'Upcoming'
-  | 'Active'
-  | 'Completed'
-  | 'Cancelled'
-  | 'No Show'
-  | 'Overstay'
-  | 'All';
+  'Upcoming' | 'Active' | 'Completed' | 'Cancelled' | 'No Show' | 'Overstay' | 'All';
 
 export type CanonicalBookingStatus =
-  | 'Pending Payment'
-  | 'Confirmed'
-  | 'Active'
-  | 'Completed'
-  | 'Cancelled'
-  | 'No Show'
-  | 'Overstay';
+  'Pending Payment' | 'Confirmed' | 'Active' | 'Completed' | 'Cancelled' | 'No Show' | 'Overstay';
 
 export interface CustomerBookingItem {
   bookingId: string;
@@ -752,6 +743,8 @@ export interface CustomerBookingItem {
   additionalCharges: number;
   platformBookingFee?: number;
   totalAmount: number;
+  paidAmount?: number;
+  unpaidAmount?: number;
   canViewQr: boolean;
   qrCode: string | null;
   canDownloadReceipt: boolean;
@@ -776,14 +769,20 @@ export interface CustomerBookingItem {
     overstayDurationMinutes: number;
     overstayCharge: number;
     additionalChargePaymentStatus: 'PAID' | 'UNPAID' | 'NOT_APPLICABLE';
+    overstayPayment?: {
+      paymentReference: string;
+      paymentMethod: string;
+      paymentStatus: 'SUCCESSFUL' | 'REFUNDED' | 'FAILED';
+      paymentDate: string | null;
+      razorpayOrderId: string | null;
+      razorpayPaymentId: string | null;
+      transactionId: string | null;
+      amount: number;
+    } | null;
   };
   reassignment: {
     slotReassignmentStatus:
-      | 'NOT_REQUIRED'
-      | 'PENDING'
-      | 'REASSIGNED'
-      | 'FAILED'
-      | 'CANCELLED_REFUNDED';
+      'NOT_REQUIRED' | 'PENDING' | 'REASSIGNED' | 'FAILED' | 'CANCELLED_REFUNDED';
     slotReassignmentReason: string | null;
     slotReassignedAt: string | null;
     originalSlotNumber: string | null;
@@ -902,6 +901,7 @@ export interface CustomerBookingDetailsResponse {
   };
   timeline: CustomerBookingTimelineItem[];
   receiptData: VerifyBookingPaymentResponse | null;
+  overstayReceiptData?: VerifyBookingPaymentResponse | null;
 }
 
 /**
@@ -1035,9 +1035,7 @@ export async function checkOutCustomerBooking(
 /**
  * Remove facility from favourites explicitly
  */
-export async function removeFacilityFavourite(
-  parkingLotId: string,
-): Promise<boolean> {
+export async function removeFacilityFavourite(parkingLotId: string): Promise<boolean> {
   const response = await apiClient.delete<{ success: boolean; data: { isFavourite: boolean } }>(
     `/customer/parking/${parkingLotId}/favourite`,
   );
@@ -1239,7 +1237,10 @@ export async function verifyOnlineCustomerExtension(
     success: boolean;
     message: string;
     data: any;
-  }>(`/customer/parking/bookings/${encodeURIComponent(bookingId)}/extension/verify-online`, payload);
+  }>(
+    `/customer/parking/bookings/${encodeURIComponent(bookingId)}/extension/verify-online`,
+    payload,
+  );
   return response.data.data;
 }
 
@@ -1272,18 +1273,21 @@ export interface SubmitCustomerHelpInquiryPayload {
 export interface CustomerHelpInquiryItem {
   _id: string;
   incidentReference: string;
-  parkingLotId: {
-    _id: string;
-    parkingName: string;
-    address: string;
-    city: string;
-    contactNumber?: string;
-    supportEmail?: string;
-  } | string;
+  parkingLotId:
+    | {
+        _id: string;
+        parkingName: string;
+        address: string;
+        city: string;
+        contactNumber?: string;
+        supportEmail?: string;
+      }
+    | string;
   bookingId?: string | null;
   customerId?: string;
   incidentType: string;
-  incidentStatus: 'Open' | 'Under Investigation' | 'Resolved' | 'Closed' | 'Pending' | 'Resolving' | string;
+  incidentStatus:
+    'Open' | 'Under Investigation' | 'Resolved' | 'Closed' | 'Pending' | 'Resolving' | string;
   severity: string;
   title: string;
   description: string;

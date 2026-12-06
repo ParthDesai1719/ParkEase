@@ -2,6 +2,8 @@ import crypto from 'node:crypto';
 import type mongoose from 'mongoose';
 import { AUTH_CONSTANTS } from '../config/constants.js';
 import { OtpVerificationModel, type OtpVerification } from '../models/OtpVerification.js';
+import { RoleModel, type Role } from '../models/Role.js';
+import { UserModel, type User } from '../models/User.js';
 import { AppError } from '../utils/AppError.js';
 import { emailService } from './email.service.js';
 import { smsService } from './sms.service.js';
@@ -58,6 +60,37 @@ class OtpService {
     return crypto.randomInt(100000, 1000000).toString();
   }
 
+  private async isAdminRecipient(params: {
+    userId?: mongoose.Types.ObjectId | null | undefined;
+    email?: string | null | undefined;
+    mobileNumber?: string | null | undefined;
+  }): Promise<boolean> {
+    try {
+      const UserMod = UserModel as unknown as mongoose.Model<User>;
+      let user: (User & { _id: mongoose.Types.ObjectId }) | null = null;
+      if (params.userId) {
+        user = await UserMod.findById(params.userId).select('roleId').lean().exec();
+      } else if (params.email) {
+        user = await UserMod.findOne({ email: params.email.trim().toLowerCase() })
+          .select('roleId')
+          .lean()
+          .exec();
+      } else if (params.mobileNumber) {
+        user = await UserMod.findOne({ mobileNumber: params.mobileNumber.trim() })
+          .select('roleId')
+          .lean()
+          .exec();
+      }
+
+      if (!user?.roleId) return false;
+      const RoleMod = RoleModel as unknown as mongoose.Model<Role>;
+      const role = await RoleMod.findById(user.roleId).select('roleCode').lean().exec();
+      return role?.roleCode === 'ADMIN';
+    } catch {
+      return false;
+    }
+  }
+
   public async requestOtp(
     params: CreateOtpParams,
   ): Promise<{ message: string; cooldownSeconds: number }> {
@@ -77,21 +110,29 @@ class OtpService {
     if (normalizedEmail) filter.email = normalizedEmail;
     if (normalizedMobile) filter.mobileNumber = normalizedMobile;
 
-    // Check for existing pending OTP for cooldown
+    // Check for existing pending OTP for cooldown (bypassed for ADMIN)
+    const isAdmin = await this.isAdminRecipient({
+      userId: params.userId,
+      email: normalizedEmail,
+      mobileNumber: normalizedMobile,
+    });
+
     const model = OtpVerificationModel as unknown as OtpModelType;
     const existingOtp = await model.findOne(filter).sort({ createdAt: -1 }).exec();
 
     if (existingOtp) {
-      const secondsSinceLastSent = (Date.now() - existingOtp.lastSentAt.getTime()) / 1000;
-      if (secondsSinceLastSent < AUTH_CONSTANTS.OTP_RESEND_COOLDOWN_SECONDS) {
-        const remaining = Math.ceil(
-          AUTH_CONSTANTS.OTP_RESEND_COOLDOWN_SECONDS - secondsSinceLastSent,
-        );
-        throw new AppError(
-          `Please wait ${remaining} seconds before requesting a new OTP.`,
-          429,
-          'E030',
-        );
+      if (!isAdmin) {
+        const secondsSinceLastSent = (Date.now() - existingOtp.lastSentAt.getTime()) / 1000;
+        if (secondsSinceLastSent < AUTH_CONSTANTS.OTP_RESEND_COOLDOWN_SECONDS) {
+          const remaining = Math.ceil(
+            AUTH_CONSTANTS.OTP_RESEND_COOLDOWN_SECONDS - secondsSinceLastSent,
+          );
+          throw new AppError(
+            `Please wait ${remaining} seconds before requesting a new OTP.`,
+            429,
+            'E030',
+          );
+        }
       }
 
       // Invalidate previous active OTPs for the same recipient and purpose
@@ -135,7 +176,7 @@ class OtpService {
         deliveryMethod === 'SMS'
           ? 'Verification code sent to your registered mobile number.'
           : 'Verification code sent successfully.',
-      cooldownSeconds: AUTH_CONSTANTS.OTP_RESEND_COOLDOWN_SECONDS,
+      cooldownSeconds: isAdmin ? 0 : AUTH_CONSTANTS.OTP_RESEND_COOLDOWN_SECONDS,
     };
   }
 
@@ -180,8 +221,14 @@ class OtpService {
       return otpRecord;
     }
 
-    // Check maximum attempts
-    if (otpRecord.attemptCount >= otpRecord.maxAttempts) {
+    const isAdmin = await this.isAdminRecipient({
+      userId: otpRecord.userId,
+      email: normalizedEmail,
+      mobileNumber: normalizedMobile,
+    });
+
+    // Check maximum attempts (bypassed for ADMIN)
+    if (!isAdmin && otpRecord.attemptCount >= otpRecord.maxAttempts) {
       otpRecord.verificationStatus = 'Failed';
       await otpRecord.save();
       throw new AppError(
@@ -194,6 +241,10 @@ class OtpService {
     // Hash user input and compare
     const inputHash = this.hashOtp(params.otp);
     if (inputHash !== otpRecord.otpCodeHash) {
+      if (isAdmin) {
+        throw new AppError('Invalid verification code. Please try again.', 401, 'E003');
+      }
+
       otpRecord.attemptCount += 1;
       if (otpRecord.attemptCount >= otpRecord.maxAttempts) {
         otpRecord.verificationStatus = 'Failed';

@@ -31,15 +31,7 @@ import {
 } from '@/api/ownerSettings.api';
 import { cn } from '@/lib/utils';
 
-const DAYS_OF_WEEK = [
-  'Monday',
-  'Tuesday',
-  'Wednesday',
-  'Thursday',
-  'Friday',
-  'Saturday',
-  'Sunday',
-];
+const DAYS_OF_WEEK = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 
 export const OwnerSettingsPage: React.FC = () => {
   const queryClient = useQueryClient();
@@ -92,7 +84,9 @@ export const OwnerSettingsPage: React.FC = () => {
       setIsOpen24Hours(Boolean(selectedFacility.isOpen24Hours));
       setOpeningTime(selectedFacility.openingTime || '08:00');
       setClosingTime(selectedFacility.closingTime || '22:00');
-      setOperatingDays(selectedFacility.operatingDays?.length ? selectedFacility.operatingDays : DAYS_OF_WEEK);
+      setOperatingDays(
+        selectedFacility.operatingDays?.length ? selectedFacility.operatingDays : DAYS_OF_WEEK,
+      );
       setGracePeriodMinutes(selectedFacility.gracePeriodMinutes ?? 15);
       setExitGracePeriodMinutes(selectedFacility.exitGracePeriodMinutes ?? 15);
       setMaxBookingDurationHours(selectedFacility.maxBookingDurationHours ?? 24);
@@ -109,7 +103,9 @@ export const OwnerSettingsPage: React.FC = () => {
     mutationFn: (payload: UpdateOwnerBusinessSettingsInput) =>
       updateOwnerBusinessSettings(selectedLotId, payload),
     onSuccess: (updatedFacility) => {
-      toast.success(`Operational settings for "${updatedFacility.parkingName}" saved successfully.`);
+      toast.success(
+        `Operational settings for "${updatedFacility.parkingName}" saved successfully.`,
+      );
       void queryClient.invalidateQueries({ queryKey: ['owner-business-settings'] });
       void queryClient.invalidateQueries({ queryKey: ['owner-analytics-dashboard'] });
     },
@@ -174,7 +170,10 @@ export const OwnerSettingsPage: React.FC = () => {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-border/80 pb-6">
         <div>
           <div className="flex items-center gap-2 mb-1.5">
-            <Badge variant="outline" className="border-primary/40 text-primary bg-primary/10 font-bold text-xs">
+            <Badge
+              variant="outline"
+              className="border-primary/40 text-primary bg-primary/10 font-bold text-xs"
+            >
               Facility Governance
             </Badge>
             <Badge variant="secondary" className="font-mono text-xs font-bold">
@@ -186,7 +185,8 @@ export const OwnerSettingsPage: React.FC = () => {
             Business &amp; Facility Settings
           </h1>
           <p className="text-xs sm:text-sm font-medium text-muted-foreground mt-1">
-            Configure permitted business profile, operational schedules, booking parameters, and overstay rules.
+            Configure permitted business profile, operational schedules, booking parameters, and
+            overstay rules.
           </p>
         </div>
 
@@ -217,7 +217,11 @@ export const OwnerSettingsPage: React.FC = () => {
           <CardContent className="flex items-center justify-between py-3 px-4 text-rose-600 text-xs">
             <div className="flex items-center gap-2">
               <AlertCircle className="h-4 w-4 shrink-0" />
-              <span>{(error as any)?.response?.data?.message || (error as any)?.message || 'Failed to load business settings.'}</span>
+              <span>
+                {(error as any)?.response?.data?.message ||
+                  (error as any)?.message ||
+                  'Failed to load business settings.'}
+              </span>
             </div>
             <Button variant="outline" size="sm" onClick={() => refetch()} className="h-7 text-xs">
               Retry
@@ -306,7 +310,8 @@ export const OwnerSettingsPage: React.FC = () => {
                 Facility &amp; Business Profile
               </CardTitle>
               <CardDescription className="text-xs text-muted-foreground">
-                Public business contact info displayed to customers on booking receipts and confirmations.
+                Public business contact info displayed to customers on booking receipts and
+                confirmations.
               </CardDescription>
             </CardHeader>
             <CardContent className="p-5 space-y-4 text-xs">
@@ -318,7 +323,8 @@ export const OwnerSettingsPage: React.FC = () => {
                   className="bg-muted font-medium text-xs text-muted-foreground"
                 />
                 <span className="text-[10px] text-muted-foreground mt-0.5 block">
-                  Official name approved by Platform Governance. Contact admin to request name change.
+                  Official name approved by Platform Governance. Contact admin to request name
+                  change.
                 </span>
               </div>
 
@@ -365,13 +371,17 @@ export const OwnerSettingsPage: React.FC = () => {
 
               <div className="grid grid-cols-2 gap-3 pt-2">
                 <div className="p-3 rounded-lg bg-muted/40 border border-border/60">
-                  <span className="text-muted-foreground text-[10px] block font-bold uppercase">Time Zone</span>
+                  <span className="text-muted-foreground text-[10px] block font-bold uppercase">
+                    Time Zone
+                  </span>
                   <span className="font-mono font-bold text-foreground text-xs">
                     {selectedFacility?.timezone || businessProfile?.timezone || 'Asia/Kolkata'}
                   </span>
                 </div>
                 <div className="p-3 rounded-lg bg-muted/40 border border-border/60">
-                  <span className="text-muted-foreground text-[10px] block font-bold uppercase">Billing Currency</span>
+                  <span className="text-muted-foreground text-[10px] block font-bold uppercase">
+                    Billing Currency
+                  </span>
                   <span className="font-mono font-bold text-primary text-xs">
                     {selectedFacility?.currency || 'INR (₹)'}
                   </span>
@@ -421,7 +431,9 @@ export const OwnerSettingsPage: React.FC = () => {
               {!isOpen24Hours && (
                 <div className="grid grid-cols-2 gap-3 animate-in fade-in-50 duration-200">
                   <div>
-                    <label className="font-bold text-foreground block mb-1">Opening Time (24h)</label>
+                    <label className="font-bold text-foreground block mb-1">
+                      Opening Time (24h)
+                    </label>
                     <Input
                       type="time"
                       value={openingTime}
@@ -430,7 +442,9 @@ export const OwnerSettingsPage: React.FC = () => {
                     />
                   </div>
                   <div>
-                    <label className="font-bold text-foreground block mb-1">Closing Time (24h)</label>
+                    <label className="font-bold text-foreground block mb-1">
+                      Closing Time (24h)
+                    </label>
                     <Input
                       type="time"
                       value={closingTime}
@@ -560,7 +574,9 @@ export const OwnerSettingsPage: React.FC = () => {
                 <div className="p-3 rounded-lg border border-border/80 flex items-center justify-between">
                   <div>
                     <span className="font-bold text-foreground block">Online Bookings</span>
-                    <span className="text-[10px] text-muted-foreground">App &amp; website users</span>
+                    <span className="text-[10px] text-muted-foreground">
+                      App &amp; website users
+                    </span>
                   </div>
                   <input
                     type="checkbox"
@@ -574,7 +590,9 @@ export const OwnerSettingsPage: React.FC = () => {
                 <div className="p-3 rounded-lg border border-border/80 flex items-center justify-between">
                   <div>
                     <span className="font-bold text-foreground block">Walk-In Bookings</span>
-                    <span className="text-[10px] text-muted-foreground">Security gate drive-ins</span>
+                    <span className="text-[10px] text-muted-foreground">
+                      Security gate drive-ins
+                    </span>
                   </div>
                   <input
                     type="checkbox"
@@ -643,9 +661,13 @@ export const OwnerSettingsPage: React.FC = () => {
                   Live Billing Example
                 </div>
                 <p className="text-[11px] text-foreground/80 leading-relaxed font-medium">
-                  At base rate of <strong>₹{hourlyRate}/hr</strong> with a <strong>{overstayChargeMultiplier}x</strong> multiplier,
-                  vehicles overstaying beyond {overstayGracePeriodMinutes} mins are billed at{' '}
-                  <strong className="text-primary font-mono">₹{Math.round(hourlyRate * overstayChargeMultiplier)}/hr</strong> upon exit barcode verification.
+                  At base rate of <strong>₹{hourlyRate}/hr</strong> with a{' '}
+                  <strong>{overstayChargeMultiplier}x</strong> multiplier, vehicles overstaying
+                  beyond {overstayGracePeriodMinutes} mins are billed at{' '}
+                  <strong className="text-primary font-mono">
+                    ₹{Math.round(hourlyRate * overstayChargeMultiplier)}/hr
+                  </strong>{' '}
+                  upon exit barcode verification.
                 </p>
               </div>
             </CardContent>
@@ -661,36 +683,49 @@ export const OwnerSettingsPage: React.FC = () => {
                 Platform-Governed Policies (Non-Overridable)
               </CardTitle>
               <CardDescription className="text-xs text-muted-foreground mt-0.5">
-                Platform-wide consumer protection and compliance standards enforced by Platform Administration.
+                Platform-wide consumer protection and compliance standards enforced by Platform
+                Administration.
               </CardDescription>
             </div>
-            <Badge variant="outline" className="border-border text-muted-foreground text-xs font-mono">
+            <Badge
+              variant="outline"
+              className="border-border text-muted-foreground text-xs font-mono"
+            >
               Admin Governance
             </Badge>
           </CardHeader>
           <CardContent className="p-5 grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
             <div className="p-3.5 rounded-xl bg-muted/40 border border-border/60 space-y-1">
-              <span className="text-[10px] font-extrabold uppercase text-muted-foreground">Cancellation &amp; Refund</span>
+              <span className="text-[10px] font-extrabold uppercase text-muted-foreground">
+                Cancellation &amp; Refund
+              </span>
               <p className="font-semibold text-foreground text-[11px] leading-normal">
-                {platformGovernance?.refundPolicyDescription || 'Standard ParkEase cancellation policy applies.'}
+                {platformGovernance?.refundPolicyDescription ||
+                  'Standard ParkEase cancellation policy applies.'}
               </p>
             </div>
 
             <div className="p-3.5 rounded-xl bg-muted/40 border border-border/60 space-y-1">
-              <span className="text-[10px] font-extrabold uppercase text-muted-foreground">No-Show Penalty Rule</span>
+              <span className="text-[10px] font-extrabold uppercase text-muted-foreground">
+                No-Show Penalty Rule
+              </span>
               <p className="font-semibold text-foreground text-[11px] leading-normal">
-                If customer fails to check in after {platformGovernance?.noShowThresholdPercentage || 50}% of booking window,
-                eligible refund is capped at {platformGovernance?.noShowRefundPercentage || 40}%.
+                If customer fails to check in after{' '}
+                {platformGovernance?.noShowThresholdPercentage || 50}% of booking window, eligible
+                refund is capped at {platformGovernance?.noShowRefundPercentage || 40}%.
               </p>
             </div>
 
             <div className="p-3.5 rounded-xl bg-muted/40 border border-border/60 space-y-1">
-              <span className="text-[10px] font-extrabold uppercase text-muted-foreground">Platform Fee &amp; Tax</span>
+              <span className="text-[10px] font-extrabold uppercase text-muted-foreground">
+                Platform Fee &amp; Tax
+              </span>
               {isLoading ? (
                 <Skeleton className="h-4 w-36 mt-1" />
               ) : (
                 <p className="font-semibold text-foreground text-[11px] leading-normal">
-                  GST Tax: {platformGovernance?.taxRatePercentage ?? 18}% &bull; Platform Booking Fee: ₹{platformGovernance?.platformBookingFee ?? 0}
+                  GST Tax: {platformGovernance?.taxRatePercentage ?? 18}% &bull; Platform Booking
+                  Fee: ₹{platformGovernance?.platformBookingFee ?? 0}
                 </p>
               )}
             </div>

@@ -1,6 +1,9 @@
 import type { Response } from 'express';
 import type { AuthenticatedRequest } from '../middleware/auth.js';
-import { adminEmailCenterService, type RecipientCategory } from '../services/adminEmailCenter.service.js';
+import {
+  adminEmailCenterService,
+  type RecipientCategory,
+} from '../services/adminEmailCenter.service.js';
 import { generateParkEaseEmailHtml } from '../services/email.service.js';
 import { AppError } from '../utils/AppError.js';
 
@@ -15,10 +18,7 @@ export async function getEmailCenterOverview(
   });
 }
 
-export async function searchRecipients(
-  req: AuthenticatedRequest,
-  res: Response,
-): Promise<void> {
+export async function searchRecipients(req: AuthenticatedRequest, res: Response): Promise<void> {
   const category = (req.query.category as string) || 'ALL_CUSTOMERS';
   const search = req.query.search as string | undefined;
 
@@ -44,10 +44,7 @@ export async function searchRecipients(
   });
 }
 
-export async function sendAdminEmail(
-  req: AuthenticatedRequest,
-  res: Response,
-): Promise<void> {
+export async function sendAdminEmail(req: AuthenticatedRequest, res: Response): Promise<void> {
   const adminUserId = req.userId;
   if (!adminUserId) {
     throw new AppError('Authentication required to send administrative email.', 401, 'E007');
@@ -70,10 +67,7 @@ export async function sendAdminEmail(
   });
 }
 
-export async function getEmailHistory(
-  req: AuthenticatedRequest,
-  res: Response,
-): Promise<void> {
+export async function getEmailHistory(req: AuthenticatedRequest, res: Response): Promise<void> {
   const history = await adminEmailCenterService.getEmailHistory(req.query);
   res.status(200).json({
     success: true,
@@ -82,10 +76,7 @@ export async function getEmailHistory(
   });
 }
 
-export async function getEmailById(
-  req: AuthenticatedRequest,
-  res: Response,
-): Promise<void> {
+export async function getEmailById(req: AuthenticatedRequest, res: Response): Promise<void> {
   const id = req.params.id as string;
   const email = await adminEmailCenterService.getEmailById(id);
   res.status(200).json({
@@ -94,10 +85,7 @@ export async function getEmailById(
   });
 }
 
-export async function previewAdminEmail(
-  req: AuthenticatedRequest,
-  res: Response,
-): Promise<void> {
+export async function previewAdminEmail(req: AuthenticatedRequest, res: Response): Promise<void> {
   const { subject, content } = req.body;
   const sanitized = adminEmailCenterService.sanitizeHtml(content || '');
   const previewHtml = generateParkEaseEmailHtml({

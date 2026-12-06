@@ -152,7 +152,13 @@ async function runCustomerParkingDetailsTestSuite() {
         ],
       },
       supportedVehicleTypes: ['Car', 'Bike', 'SUV', 'EV'],
-      amenities: ['CCTV Surveillance', 'Covered Parking', 'EV Charging', 'Security Staff', 'Washroom'],
+      amenities: [
+        'CCTV Surveillance',
+        'Covered Parking',
+        'EV Charging',
+        'Security Staff',
+        'Washroom',
+      ],
     });
     cleanupIds.submissionIds.push(submission._id as mongoose.Types.ObjectId);
 
@@ -185,7 +191,13 @@ async function runCustomerParkingDetailsTestSuite() {
       occupancyPercentage: 40,
       averageRating: 4.5,
       totalReviews: 2,
-      amenities: ['CCTV Surveillance', 'Covered Parking', 'EV Charging', 'Security Staff', 'Washroom'],
+      amenities: [
+        'CCTV Surveillance',
+        'Covered Parking',
+        'EV Charging',
+        'Security Staff',
+        'Washroom',
+      ],
       parkingImages: ['uploads/submissions/photos/photo-central-exterior.png'],
       isVerified: true,
       parkingStatus: 'Active',
@@ -306,18 +318,26 @@ async function runCustomerParkingDetailsTestSuite() {
     console.log('[TEST 1] Facility Details Retrieval with Rich Enriched Fields');
     const details = await customerParkingService.getParkingLotDetails(
       lot._id.toString(),
-      23.0300,
-      72.5100,
+      23.03,
+      72.51,
     );
 
     if (details.parkingName !== 'ParkEase Grand Central Plaza') {
-      throw new Error(`Expected facility name ParkEase Grand Central Plaza, got ${details.parkingName}`);
+      throw new Error(
+        `Expected facility name ParkEase Grand Central Plaza, got ${details.parkingName}`,
+      );
     }
     if (details.facilityType !== 'Commercial Parking') {
       throw new Error(`Expected facilityType Commercial Parking, got ${details.facilityType}`);
     }
-    if (!details.pricing || details.pricing.carHourlyRate !== 50 || details.pricing.suvHourlyRate !== 70) {
-      throw new Error(`Expected car rate 50 and suv rate 70, got ${JSON.stringify(details.pricing)}`);
+    if (
+      !details.pricing ||
+      details.pricing.carHourlyRate !== 50 ||
+      details.pricing.suvHourlyRate !== 70
+    ) {
+      throw new Error(
+        `Expected car rate 50 and suv rate 70, got ${JSON.stringify(details.pricing)}`,
+      );
     }
     if (details.pricing.gracePeriodMinutes !== 20) {
       throw new Error(`Expected gracePeriodMinutes 20, got ${details.pricing.gracePeriodMinutes}`);
@@ -334,7 +354,9 @@ async function runCustomerParkingDetailsTestSuite() {
     if (details.distanceKm === null || details.distanceKm <= 0) {
       throw new Error(`Expected distance calculation from user coords, got ${details.distanceKm}`);
     }
-    console.log('✓ TEST 1 PASSED: Facility details, enriched pricing, rules, and floors verified!\n');
+    console.log(
+      '✓ TEST 1 PASSED: Facility details, enriched pricing, rules, and floors verified!\n',
+    );
 
     // -------------------------------------------------------------------------
     // TEST 2: Reconciled Operational Slot Counts & Maintenance Exclusion
@@ -362,13 +384,25 @@ async function runCustomerParkingDetailsTestSuite() {
       throw new Error(`Expected occupancyPercentage 33%, got ${details.occupancyPercentage}%`);
     }
     // Vehicle breakdown
-    if (details.vehicleAvailability.car.available !== 2 || details.vehicleAvailability.car.total !== 4) {
-      throw new Error(`Expected 2/4 Car availability, got ${JSON.stringify(details.vehicleAvailability.car)}`);
+    if (
+      details.vehicleAvailability.car.available !== 2 ||
+      details.vehicleAvailability.car.total !== 4
+    ) {
+      throw new Error(
+        `Expected 2/4 Car availability, got ${JSON.stringify(details.vehicleAvailability.car)}`,
+      );
     }
-    if (details.vehicleAvailability.bike.available !== 3 || details.vehicleAvailability.bike.total !== 3) {
-      throw new Error(`Expected 3/3 Bike availability (excluding maintenance), got ${JSON.stringify(details.vehicleAvailability.bike)}`);
+    if (
+      details.vehicleAvailability.bike.available !== 3 ||
+      details.vehicleAvailability.bike.total !== 3
+    ) {
+      throw new Error(
+        `Expected 3/3 Bike availability (excluding maintenance), got ${JSON.stringify(details.vehicleAvailability.bike)}`,
+      );
     }
-    console.log('✓ TEST 2 PASSED: Live slot reconciliation and maintenance exclusion verified 100%!\n');
+    console.log(
+      '✓ TEST 2 PASSED: Live slot reconciliation and maintenance exclusion verified 100%!\n',
+    );
 
     // -------------------------------------------------------------------------
     // TEST 3: Invalid ID & Inactive/Unpublished Facility Protection
@@ -399,7 +433,9 @@ async function runCustomerParkingDetailsTestSuite() {
     if (!notFoundCaught) {
       throw new Error('Expected non-existent facility to throw FACILITY_NOT_AVAILABLE 404.');
     }
-    console.log('✓ TEST 3 PASSED: Invalid ID format and unavailable facility protection verified!\n');
+    console.log(
+      '✓ TEST 3 PASSED: Invalid ID format and unavailable facility protection verified!\n',
+    );
 
     // -------------------------------------------------------------------------
     // TEST 4: Customer Reviews Endpoint & Privacy Masking
@@ -414,17 +450,23 @@ async function runCustomerParkingDetailsTestSuite() {
       throw new Error(`Expected average rating 5, got ${reviewsResult.averageRating}`);
     }
     if (reviewsResult.ratingDistribution[5] !== 1 || reviewsResult.ratingDistribution[4] !== 0) {
-      throw new Error(`Expected ratingDistribution {5: 1}, got ${JSON.stringify(reviewsResult.ratingDistribution)}`);
+      throw new Error(
+        `Expected ratingDistribution {5: 1}, got ${JSON.stringify(reviewsResult.ratingDistribution)}`,
+      );
     }
 
     const firstReview = reviewsResult.reviews[0]!;
     if (firstReview.customerName !== 'Rahul S.') {
-      throw new Error(`Expected masked customer name 'Rahul S.', got '${firstReview.customerName}'`);
+      throw new Error(
+        `Expected masked customer name 'Rahul S.', got '${firstReview.customerName}'`,
+      );
     }
     if (!firstReview.ownerReply || !firstReview.ownerReply.includes('Thank you')) {
       throw new Error(`Expected owner reply, got '${firstReview.ownerReply}'`);
     }
-    console.log('✓ TEST 4 PASSED: Customer reviews retrieval, privacy masking, and owner reply verified!\n');
+    console.log(
+      '✓ TEST 4 PASSED: Customer reviews retrieval, privacy masking, and owner reply verified!\n',
+    );
 
     // -------------------------------------------------------------------------
     // TEST 5: Customer Favourites Toggle & Persistent State
@@ -462,7 +504,9 @@ async function runCustomerParkingDetailsTestSuite() {
     if (check2.isFavourite !== false) {
       throw new Error(`Expected check2 to be false, got ${check2.isFavourite}`);
     }
-    console.log('✓ TEST 5 PASSED: Customer favourite toggle and MongoDB persistence verified 100%!\n');
+    console.log(
+      '✓ TEST 5 PASSED: Customer favourite toggle and MongoDB persistence verified 100%!\n',
+    );
 
     console.log('========================================================================');
     console.log('  ALL 5 CUSTOMER PARKING DETAILS TESTS PASSED! (100% SUCCESS)');

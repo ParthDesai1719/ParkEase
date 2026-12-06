@@ -20,7 +20,8 @@ import {
   type Booking,
 } from '../models/index.js';
 import { notificationService } from './notification.service.js';
-import { emailService } from './email.service.js';
+import { emailService, generateParkEaseEmailHtml, getActiveAdminEmails } from './email.service.js';
+import { env } from '../config/env.js';
 import { AppError } from '../utils/AppError.js';
 import { normalizeIp } from '../utils/ip.js';
 
@@ -78,12 +79,15 @@ export interface LayoutElementInput {
   autoPlaceOnTargetFloor?: boolean | undefined;
   buildingType?: string | null | undefined;
   connectedLaneIds?: string[] | null | undefined;
-  navPointers?: Array<{
-    id: string;
-    targetLaneId: string | null;
-    curbX?: number | null;
-    curbY?: number | null;
-  }> | null | undefined;
+  navPointers?:
+    | Array<{
+        id: string;
+        targetLaneId: string | null;
+        curbX?: number | null;
+        curbY?: number | null;
+      }>
+    | null
+    | undefined;
 }
 
 export interface SaveLayoutInput {
@@ -94,10 +98,7 @@ export interface SaveLayoutInput {
 /**
  * Calculates statistics for layout elements and floor slots.
  */
-function calculateLayoutStats(
-  elements: LayoutElementInput[],
-  totalFloorSlotsCount: number,
-) {
+function calculateLayoutStats(elements: LayoutElementInput[], totalFloorSlotsCount: number) {
   const placedSlots = elements.filter((el) => el.elementType === 'ParkingSlot');
   const placedSlotsCount = placedSlots.length;
   const lanesCount = elements.filter((el) => el.elementType === 'DrivingLane').length;
@@ -140,9 +141,7 @@ async function getUnplacedSlots(
 
   const placedSet = new Set(placedSlotIds.map((id) => id.toString()));
 
-  return (allSlots as Array<any>).filter(
-    (slot) => !placedSet.has(slot._id.toString()),
-  );
+  return (allSlots as Array<any>).filter((slot) => !placedSet.has(slot._id.toString()));
 }
 
 /**
@@ -250,9 +249,7 @@ export function isGroundFloorMatch(
  * Resolves the master canvas boundary configuration from Ground Floor (floorNumber === 0 or lowest floor).
  * In multi-level facilities, Ground Floor is the single physical boundary master of the entire structure.
  */
-async function getMasterCanvasConfig(
-  parkingLotId: string | mongoose.Types.ObjectId,
-): Promise<{
+async function getMasterCanvasConfig(parkingLotId: string | mongoose.Types.ObjectId): Promise<{
   width: number;
   height: number;
   gridSize: number;
@@ -593,7 +590,10 @@ export class ParkingLayoutService {
     adminUserId: string,
     ipAddress?: string,
   ) {
-    if (!mongoose.Types.ObjectId.isValid(parkingLotId) || !mongoose.Types.ObjectId.isValid(floorId)) {
+    if (
+      !mongoose.Types.ObjectId.isValid(parkingLotId) ||
+      !mongoose.Types.ObjectId.isValid(floorId)
+    ) {
       throw new AppError('Invalid parking lot ID or floor ID.', 400);
     }
 
@@ -692,7 +692,8 @@ export class ParkingLayoutService {
             ['Lift', 'Staircase', 'LiftStaircase', 'Pillar'].includes(el.elementType) &&
             (el.occupiesAllFloors || el.syncAcrossAllFloors)
           ) {
-            const key = el.shaftGroupId || `${el.elementType}-${Math.round(el.x)}-${Math.round(el.y)}`;
+            const key =
+              el.shaftGroupId || `${el.elementType}-${Math.round(el.x)}-${Math.round(el.y)}`;
             if (!seenShaftKeys.has(key)) {
               seenShaftKeys.add(key);
               presetElements.push({
@@ -729,18 +730,26 @@ export class ParkingLayoutService {
           .exec();
 
         for (const layoutDoc of existingRampLayouts) {
-          const otherFloorDoc = allLotFloors.find((f) => f._id.toString() === layoutDoc.floorId.toString());
+          const otherFloorDoc = allLotFloors.find(
+            (f) => f._id.toString() === layoutDoc.floorId.toString(),
+          );
           const otherFloorNumber = otherFloorDoc?.floorNumber ?? 0;
           const otherFloorName = otherFloorDoc?.floorName || 'Other Floor';
 
           for (const el of layoutDoc.elements || []) {
-            if (['Ramp', 'RampPortal'].includes(el.elementType) && el.autoPlaceOnTargetFloor !== false) {
+            if (
+              ['Ramp', 'RampPortal'].includes(el.elementType) &&
+              el.autoPlaceOnTargetFloor !== false
+            ) {
               const isTargeted =
                 el.targetFloorId?.toString() === floorId ||
                 (el.rampDirection === 'Up' && otherFloorNumber === currentFloorNumber - 1) ||
                 (el.rampDirection === 'Down' && otherFloorNumber === currentFloorNumber + 1) ||
-                (el.rampDirection === 'Two-Way' && Math.abs(otherFloorNumber - currentFloorNumber) === 1) ||
-                (el.elementType === 'RampPortal' && el.portalType === 'Exit' && Math.abs(otherFloorNumber - currentFloorNumber) === 1);
+                (el.rampDirection === 'Two-Way' &&
+                  Math.abs(otherFloorNumber - currentFloorNumber) === 1) ||
+                (el.elementType === 'RampPortal' &&
+                  el.portalType === 'Exit' &&
+                  Math.abs(otherFloorNumber - currentFloorNumber) === 1);
 
               if (isTargeted) {
                 const rKey = el.rampGroupId || `RAMP-${Math.round(el.x)}-${Math.round(el.y)}`;
@@ -788,7 +797,10 @@ export class ParkingLayoutService {
         status: 'Draft',
         canvasConfig: initialCanvasConfig,
         elements: presetElements,
-        stats: calculateLayoutStats(presetElements as unknown as LayoutElementInput[], totalFloorSlots),
+        stats: calculateLayoutStats(
+          presetElements as unknown as LayoutElementInput[],
+          totalFloorSlots,
+        ),
         isValidated: false,
         validationErrors: [],
         isPublished: false,
@@ -844,7 +856,10 @@ export class ParkingLayoutService {
     adminUserId: string,
     ipAddress?: string,
   ) {
-    if (!mongoose.Types.ObjectId.isValid(parkingLotId) || !mongoose.Types.ObjectId.isValid(floorId)) {
+    if (
+      !mongoose.Types.ObjectId.isValid(parkingLotId) ||
+      !mongoose.Types.ObjectId.isValid(floorId)
+    ) {
       throw new AppError('Invalid parking lot ID or floor ID.', 400);
     }
 
@@ -1008,7 +1023,9 @@ export class ParkingLayoutService {
 
     const computedStats = calculateLayoutStats(elements, totalFloorSlots);
 
-    const savedLayout = (await (ParkingLayoutModel as mongoose.Model<ParkingLayout>).findByIdAndUpdate(
+    const savedLayout = (await (
+      ParkingLayoutModel as mongoose.Model<ParkingLayout>
+    ).findByIdAndUpdate(
       draftLayout._id,
       {
         $set: {
@@ -1031,10 +1048,9 @@ export class ParkingLayoutService {
     // Synchronize isOverflow property to official ParkingSlot records
     for (const el of slotElements) {
       if (el.slotId && el.isOverflow !== undefined) {
-        await (ParkingSlotModel as mongoose.Model<ParkingSlot>).findByIdAndUpdate(
-          el.slotId,
-          { $set: { isOverflow: Boolean(el.isOverflow) } },
-        );
+        await (ParkingSlotModel as mongoose.Model<ParkingSlot>).findByIdAndUpdate(el.slotId, {
+          $set: { isOverflow: Boolean(el.isOverflow) },
+        });
       }
     }
 
@@ -1046,10 +1062,9 @@ export class ParkingLayoutService {
       })
       .exec();
 
-    await (ParkingLotModel as mongoose.Model<ParkingLot>).findByIdAndUpdate(
-      parkingLotId,
-      { $set: { overflowSlotCount: totalOverflowSlots } },
-    );
+    await (ParkingLotModel as mongoose.Model<ParkingLot>).findByIdAndUpdate(parkingLotId, {
+      $set: { overflowSlotCount: totalOverflowSlots },
+    });
 
     // Identify deleted linked props that previously existed in draftLayout before this save
     const prevStructuralElements = (draftLayout.elements || []).filter(
@@ -1059,8 +1074,7 @@ export class ParkingLayoutService {
     );
     const prevRampElements = (draftLayout.elements || []).filter(
       (el: any) =>
-        ['Ramp', 'RampPortal'].includes(el.elementType) &&
-        el.autoPlaceOnTargetFloor !== false,
+        ['Ramp', 'RampPortal'].includes(el.elementType) && el.autoPlaceOnTargetFloor !== false,
     );
 
     const currentStructuralGroupIds = new Set(
@@ -1173,8 +1187,7 @@ export class ParkingLayoutService {
     // Synchronize multi-level vehicular ramps & portals across floors
     const vehicularRamps = (elements || []).filter(
       (el) =>
-        ['Ramp', 'RampPortal'].includes(el.elementType) &&
-        el.autoPlaceOnTargetFloor !== false,
+        ['Ramp', 'RampPortal'].includes(el.elementType) && el.autoPlaceOnTargetFloor !== false,
     );
 
     if (vehicularRamps.length > 0 || deletedRampGroupIds.size > 0) {
@@ -1344,7 +1357,10 @@ export class ParkingLayoutService {
     adminUserId: string,
     ipAddress?: string,
   ) {
-    if (!mongoose.Types.ObjectId.isValid(parkingLotId) || !mongoose.Types.ObjectId.isValid(floorId)) {
+    if (
+      !mongoose.Types.ObjectId.isValid(parkingLotId) ||
+      !mongoose.Types.ObjectId.isValid(floorId)
+    ) {
       throw new AppError('Invalid parking lot ID or floor ID.', 400);
     }
 
@@ -1405,7 +1421,10 @@ export class ParkingLayoutService {
       isLocked: el.isLocked,
     }));
 
-    draftLayout.stats = calculateLayoutStats(currentElements, totalFloorSlots) as unknown as ParkingLayout['stats'];
+    draftLayout.stats = calculateLayoutStats(
+      currentElements,
+      totalFloorSlots,
+    ) as unknown as ParkingLayout['stats'];
     draftLayout.status = 'Draft';
     draftLayout.isValidated = false;
     draftLayout.validationErrors = [];
@@ -1457,7 +1476,10 @@ export class ParkingLayoutService {
     adminUserId: string,
     ipAddress?: string,
   ) {
-    if (!mongoose.Types.ObjectId.isValid(parkingLotId) || !mongoose.Types.ObjectId.isValid(floorId)) {
+    if (
+      !mongoose.Types.ObjectId.isValid(parkingLotId) ||
+      !mongoose.Types.ObjectId.isValid(floorId)
+    ) {
       throw new AppError('Invalid parking lot ID or floor ID.', 400);
     }
 
@@ -1484,9 +1506,8 @@ export class ParkingLayoutService {
       .findOne({ _id: floorId, parkingLotId })
       .exec();
 
-    const isGroundFloor = !floor ||
-      floor.floorNumber === 1 ||
-      floor.floorName.toLowerCase().includes('ground');
+    const isGroundFloor =
+      !floor || floor.floorNumber === 1 || floor.floorName.toLowerCase().includes('ground');
 
     const errors: string[] = [];
     const elements = draftLayout.elements || [];
@@ -1499,9 +1520,7 @@ export class ParkingLayoutService {
       (el) => el.elementType === 'Ramp' || el.elementType === 'RampPortal',
     );
     const hasRamps = rampElements.length > 0;
-    const hasTwoWayRamp = rampElements.some(
-      (el) => el.rampDirection === 'Two-Way',
-    );
+    const hasTwoWayRamp = rampElements.some((el) => el.rampDirection === 'Two-Way');
     const hasEntryRamp = rampElements.some(
       (el) => el.rampDirection === 'Up' || el.rampDirection === 'Two-Way' || !el.rampDirection,
     );
@@ -1514,7 +1533,9 @@ export class ParkingLayoutService {
       const hasEntrance = hasDirectEntrance || hasTwoWayRamp || hasEntryRamp;
       const hasExit = hasDirectExit || hasTwoWayRamp || hasExitRamp;
       if (!hasEntrance) {
-        errors.push('Ground floor layout must include at least one Entrance element (or access ramp).');
+        errors.push(
+          'Ground floor layout must include at least one Entrance element (or access ramp).',
+        );
       }
       if (!hasExit) {
         errors.push('Ground floor layout must include at least one Exit element (or access ramp).');
@@ -1582,7 +1603,9 @@ export class ParkingLayoutService {
       userId: new mongoose.Types.ObjectId(adminUserId),
       actionCode: isValid ? 'LAYOUT_VALIDATION_PASSED' : 'LAYOUT_VALIDATION_FAILED',
       module: 'Parking Management',
-      actionTitle: isValid ? 'Parking Layout Validation Passed' : 'Parking Layout Validation Failed',
+      actionTitle: isValid
+        ? 'Parking Layout Validation Passed'
+        : 'Parking Layout Validation Failed',
       description: isValid
         ? `Administrator validated layout for floor. All structural checks passed.`
         : `Administrator ran layout validation. Structural errors found: ${errors.join('; ')}`,
@@ -1622,7 +1645,10 @@ export class ParkingLayoutService {
     adminUserId: string,
     ipAddress?: string,
   ) {
-    if (!mongoose.Types.ObjectId.isValid(parkingLotId) || !mongoose.Types.ObjectId.isValid(floorId)) {
+    if (
+      !mongoose.Types.ObjectId.isValid(parkingLotId) ||
+      !mongoose.Types.ObjectId.isValid(floorId)
+    ) {
       throw new AppError('Invalid parking lot ID or floor ID.', 400);
     }
 
@@ -1703,10 +1729,9 @@ export class ParkingLayoutService {
     );
     for (const el of publishedSlotElements) {
       if (el.isOverflow !== undefined) {
-        await (ParkingSlotModel as mongoose.Model<ParkingSlot>).findByIdAndUpdate(
-          el.slotId,
-          { $set: { isOverflow: Boolean(el.isOverflow) } },
-        );
+        await (ParkingSlotModel as mongoose.Model<ParkingSlot>).findByIdAndUpdate(el.slotId, {
+          $set: { isOverflow: Boolean(el.isOverflow) },
+        });
       }
     }
     const finalOverflowCount = await (ParkingSlotModel as mongoose.Model<ParkingSlot>)
@@ -1727,7 +1752,10 @@ export class ParkingLayoutService {
 
     // Notify Parking Owner via In-App Notification and Email
     try {
-      const ownerUser = await (UserModel as mongoose.Model<User>).findById(parkingLot.ownerId).lean().exec();
+      const ownerUser = await (UserModel as mongoose.Model<User>)
+        .findById(parkingLot.ownerId)
+        .lean()
+        .exec();
       await notificationService.createNotification({
         userId: parkingLot.ownerId,
         senderId: adminUserId,
@@ -1745,21 +1773,53 @@ export class ParkingLayoutService {
         },
       });
 
+      const clientUrl = env.CLIENT_URL || 'http://localhost:5173';
+      const layoutReviewUrl = `${clientUrl}/owner/parking-lots/${parkingLot._id}/layout`;
+
       if (ownerUser && ownerUser.email) {
         await emailService.sendEmail({
           to: ownerUser.email,
           subject: `ParkEase — 2D Parking Layout Published for "${parkingLot.parkingName}"`,
-          text: `Dear ${ownerUser.fullName},\n\nThe official 2D visual layout for floor "${floor.floorName}" of your facility "${parkingLot.parkingName}" has been published by the administration team.\n\nPlease log in to review the interactive plan and confirm it to activate your facility.\n\nBest regards,\nThe ParkEase Team`,
-          html: `<div style="font-family: Arial, sans-serif; line-height: 1.6; color: #1e293b; max-width: 600px; margin: 0 auto; padding: 24px; border: 1px solid #e2e8f0; border-radius: 8px;">
-            <h2 style="color: #ea580c; margin-top: 0;">2D Layout Published for Review</h2>
-            <p>Dear <strong>${ownerUser.fullName}</strong>,</p>
-            <p>The official 2D visual layout for floor <strong>${floor.floorName}</strong> of your parking facility <strong>${parkingLot.parkingName}</strong> has been configured and published by the platform administration team.</p>
-            <p>Please review the interactive floor plan, slot arrangements, and navigation flow in your Owner Portal. Once confirmed, you can activate your facility and go live.</p>
-            <div style="margin: 24px 0;">
-              <a href="/owner/parking-lots/${parkingLot._id}/layout" style="background-color: #ea580c; color: #ffffff; text-decoration: none; padding: 12px 24px; border-radius: 6px; font-weight: bold; display: inline-block;">Review 2D Plan</a>
-            </div>
-            <p style="font-size: 13px; color: #64748b;">If you notice any adjustments needed, you can submit revision requests directly from the review page.</p>
-          </div>`,
+          text: `Dear ${ownerUser.fullName},\n\nThe official 2D visual layout for floor "${floor.floorName}" of your facility "${parkingLot.parkingName}" (v${draftLayout.version}) has been published by the administration team.\n\nReview it at: ${layoutReviewUrl}`,
+          html: generateParkEaseEmailHtml({
+            title: '2D Parking Layout Published',
+            subtitle: `${parkingLot.parkingName} • ${floor.floorName} (v${draftLayout.version})`,
+            badge: { text: 'Ready for Review', variant: 'info' },
+            bodyHtml: `
+              <p style="margin: 0 0 14px 0;">Hello <strong>${ownerUser.fullName}</strong>,</p>
+              <p style="margin: 0 0 14px 0;">The official 2D parking layout for floor <strong>${floor.floorName}</strong> of <strong>${parkingLot.parkingName}</strong> (v${draftLayout.version}) has been published by the administration team.</p>
+              <p style="margin: 0; font-size: 13px; color: #475569;">Please inspect the layout. You can confirm &amp; approve it to unlock Go-Live activation, or submit change requests if edits are needed.</p>
+            `,
+            ctaButton: {
+              text: 'Review 2D Plan',
+              url: layoutReviewUrl,
+              variant: 'primary',
+            },
+          }),
+          emailType: 'SYSTEM_NOTIFICATION',
+        });
+      }
+
+      const adminEmails = await getActiveAdminEmails();
+      if (adminEmails.length > 0) {
+        await emailService.sendEmail({
+          to: adminEmails,
+          subject: `[ParkEase Admin] 2D Layout Published: "${parkingLot.parkingName}" (${floor.floorName} v${draftLayout.version})`,
+          html: generateParkEaseEmailHtml({
+            title: '2D Layout Published & Sent to Owner',
+            subtitle: `${parkingLot.parkingName} • ${floor.floorName} (v${draftLayout.version})`,
+            badge: { text: 'Published', variant: 'success' },
+            bodyHtml: `
+              <p style="margin: 0 0 14px 0;">Hello Administrator,</p>
+              <p style="margin: 0;">The 2D layout for <strong>${parkingLot.parkingName}</strong> (${floor.floorName}, v${draftLayout.version}) has been published and sent to the parking owner${ownerUser?.fullName ? ` (<strong>${ownerUser.fullName}</strong>)` : ''} for review and confirmation.</p>
+            `,
+            ctaButton: {
+              text: 'Open 2D Layout Designer',
+              url: `${clientUrl}/admin/parking-lots/${parkingLot._id}/layout?floorId=${floor._id}`,
+              variant: 'primary',
+            },
+          }),
+          emailType: 'SYSTEM_NOTIFICATION',
         });
       }
     } catch (notifErr) {
@@ -1800,7 +1860,10 @@ export class ParkingLayoutService {
     adminUserId: string,
     ipAddress?: string,
   ) {
-    if (!mongoose.Types.ObjectId.isValid(parkingLotId) || !mongoose.Types.ObjectId.isValid(floorId)) {
+    if (
+      !mongoose.Types.ObjectId.isValid(parkingLotId) ||
+      !mongoose.Types.ObjectId.isValid(floorId)
+    ) {
       throw new AppError('Invalid parking lot ID or floor ID.', 400);
     }
 
@@ -1855,7 +1918,10 @@ export class ParkingLayoutService {
       ipAddress?: string | undefined;
     },
   ) {
-    if (!mongoose.Types.ObjectId.isValid(parkingLotId) || !mongoose.Types.ObjectId.isValid(sourceFloorId)) {
+    if (
+      !mongoose.Types.ObjectId.isValid(parkingLotId) ||
+      !mongoose.Types.ObjectId.isValid(sourceFloorId)
+    ) {
       throw new AppError('Invalid parking lot ID or source floor ID format.', 400);
     }
     if (!Array.isArray(targetFloorIds) || targetFloorIds.length === 0) {
@@ -1893,12 +1959,20 @@ export class ParkingLayoutService {
     }
 
     if (!sourceLayout) {
-      throw new AppError('Source floor does not have a layout with driving lanes to replicate.', 404);
+      throw new AppError(
+        'Source floor does not have a layout with driving lanes to replicate.',
+        404,
+      );
     }
 
-    const sourceLanes = (sourceLayout.elements || []).filter((el) => el.elementType === 'DrivingLane');
+    const sourceLanes = (sourceLayout.elements || []).filter(
+      (el) => el.elementType === 'DrivingLane',
+    );
     if (sourceLanes.length === 0) {
-      throw new AppError(`Source floor "${sourceFloorDoc.floorName}" has no driving lanes to replicate.`, 400);
+      throw new AppError(
+        `Source floor "${sourceFloorDoc.floorName}" has no driving lanes to replicate.`,
+        400,
+      );
     }
 
     const replicatedResults: Array<{ floorId: string; floorName: string; lanesCount: number }> = [];
@@ -1922,7 +1996,12 @@ export class ParkingLayoutService {
         .exec();
 
       if (!targetDraft) {
-        const initResult = await this.initDraftLayout(parkingLotId, tFloorId, adminUserId, ipAddress);
+        const initResult = await this.initDraftLayout(
+          parkingLotId,
+          tFloorId,
+          adminUserId,
+          ipAddress,
+        );
         targetDraft = initResult.layout as mongoose.HydratedDocument<ParkingLayout>;
       }
 
@@ -1959,7 +2038,10 @@ export class ParkingLayoutService {
         .exec();
 
       targetDraft.elements = newElements as unknown as ParkingLayout['elements'];
-      targetDraft.stats = calculateLayoutStats(newElements as unknown as LayoutElementInput[], totalSlots) as unknown as ParkingLayout['stats'];
+      targetDraft.stats = calculateLayoutStats(
+        newElements as unknown as LayoutElementInput[],
+        totalSlots,
+      ) as unknown as ParkingLayout['stats'];
       targetDraft.isValidated = false;
       targetDraft.validationErrors = [];
       targetDraft.lastModifiedBy = new mongoose.Types.ObjectId(adminUserId);
@@ -2058,6 +2140,29 @@ export class ParkingLayoutService {
       throw new AppError('Access denied: You do not own this parking facility.', 403);
     }
 
+    const hasPublishedLayout = await (ParkingLayoutModel as mongoose.Model<ParkingLayout>).exists({
+      parkingLotId: parkingLot._id,
+      status: 'Published',
+    });
+    if (!hasPublishedLayout) {
+      throw new AppError(
+        'Cannot confirm layout: Admin has not published a 2D parking layout for this facility yet.',
+        400,
+        'LAYOUT_NOT_PUBLISHED',
+      );
+    }
+
+    if (
+      parkingLot.layoutReviewStatus !== 'Pending Owner Review' &&
+      parkingLot.layoutReviewStatus !== 'Owner Confirmed'
+    ) {
+      throw new AppError(
+        'Layout cannot be confirmed while it is still in Draft or awaiting admin revisions.',
+        400,
+        'LAYOUT_NOT_READY_FOR_CONFIRMATION',
+      );
+    }
+
     // Set confirmed state
     parkingLot.layoutReviewStatus = 'Owner Confirmed';
     parkingLot.layoutConfirmedAt = new Date();
@@ -2084,7 +2189,7 @@ export class ParkingLayoutService {
       },
     });
 
-    // Notify Admins
+    // Notify Admins & Email both Owner and Admins
     try {
       await notificationService.notifyAdmins({
         title: 'Layout Confirmed by Owner',
@@ -2093,13 +2198,66 @@ export class ParkingLayoutService {
         eventType: 'Parking Facility Layout Confirmed',
         priority: 'Normal',
       });
+
+      const clientUrl = env.CLIENT_URL || 'http://localhost:5173';
+      const ownerUser = await (UserModel as mongoose.Model<User>)
+        .findById(parkingLot.ownerId)
+        .select('email fullName')
+        .lean()
+        .exec();
+      const adminEmails = await getActiveAdminEmails();
+
+      if (ownerUser?.email) {
+        await emailService.sendEmail({
+          to: ownerUser.email,
+          subject: `ParkEase — 2D Layout Confirmed for "${parkingLot.parkingName}"`,
+          html: generateParkEaseEmailHtml({
+            title: '2D Layout Confirmed',
+            subtitle: parkingLot.parkingName,
+            badge: { text: 'Layout Confirmed', variant: 'success' },
+            bodyHtml: `
+              <p style="margin: 0 0 14px 0;">Hello <strong>${ownerUser.fullName}</strong>,</p>
+              <p style="margin: 0;">You have confirmed the 2D layout for <strong>${parkingLot.parkingName}</strong>. Your facility is now ready for Go-Live activation whenever you are ready to accept driver bookings.</p>
+            `,
+            ctaButton: {
+              text: 'Go Live Now',
+              url: `${clientUrl}/owner/parking-lots/${parkingLot._id}/layout`,
+              variant: 'success',
+            },
+          }),
+          emailType: 'SYSTEM_NOTIFICATION',
+        });
+      }
+
+      if (adminEmails.length > 0) {
+        await emailService.sendEmail({
+          to: adminEmails,
+          subject: `[ParkEase Admin] Layout Confirmed by Owner: "${parkingLot.parkingName}"`,
+          html: generateParkEaseEmailHtml({
+            title: 'Owner Confirmed 2D Layout',
+            subtitle: parkingLot.parkingName,
+            badge: { text: 'Confirmed by Owner', variant: 'success' },
+            bodyHtml: `
+              <p style="margin: 0 0 14px 0;">Hello Administrator,</p>
+              <p style="margin: 0;">Parking Owner <strong>${ownerUser?.fullName || 'Owner'}</strong> has confirmed the 2D layout for <strong>${parkingLot.parkingName}</strong>. The facility is now eligible for Go-Live activation.</p>
+            `,
+            ctaButton: {
+              text: 'View Facility',
+              url: `${clientUrl}/admin/parking-lots/${parkingLot._id}/layout`,
+              variant: 'primary',
+            },
+          }),
+          emailType: 'SYSTEM_NOTIFICATION',
+        });
+      }
     } catch (notifErr) {
       console.error('Failed to notify admins of owner layout confirmation:', notifErr);
     }
 
     return {
       parkingLot,
-      message: 'Parking layout confirmed and approved successfully. Facility is ready for activation.',
+      message:
+        'Parking layout confirmed and approved successfully. Facility is ready for activation.',
     };
   }
 
@@ -2132,7 +2290,19 @@ export class ParkingLayoutService {
       throw new AppError('Access denied: You do not own this parking facility.', 403);
     }
 
-    let targetFloor: (mongoose.HydratedDocument<ParkingFloor>) | null = null;
+    const hasPublishedLayout = await (ParkingLayoutModel as mongoose.Model<ParkingLayout>).exists({
+      parkingLotId: parkingLot._id,
+      status: 'Published',
+    });
+    if (!hasPublishedLayout || parkingLot.layoutReviewStatus === 'Draft') {
+      throw new AppError(
+        'Cannot request changes before the admin publishes the initial 2D layout.',
+        400,
+        'LAYOUT_NOT_PUBLISHED',
+      );
+    }
+
+    let targetFloor: mongoose.HydratedDocument<ParkingFloor> | null = null;
     if (floorId && mongoose.Types.ObjectId.isValid(floorId)) {
       targetFloor = await (ParkingFloorModel as mongoose.Model<ParkingFloor>)
         .findOne({ _id: floorId, parkingLotId })
@@ -2165,7 +2335,7 @@ export class ParkingLayoutService {
       },
     });
 
-    // Notify Admins
+    // Notify Admins & Email both Owner and Admins
     try {
       const floorContext = targetFloor ? ` on floor "${targetFloor.floorName}"` : '';
       await notificationService.notifyAdmins({
@@ -2176,6 +2346,66 @@ export class ParkingLayoutService {
         priority: 'High',
         actionUrl: `/admin/parking-lots/${parkingLot._id}/layout${targetFloor ? `?floorId=${targetFloor._id}` : ''}`,
       });
+
+      const clientUrl = env.CLIENT_URL || 'http://localhost:5173';
+      const ownerUser = await (UserModel as mongoose.Model<User>)
+        .findById(parkingLot.ownerId)
+        .select('email fullName')
+        .lean()
+        .exec();
+      const adminEmails = await getActiveAdminEmails();
+      const adminDesignerUrl = `${clientUrl}/admin/parking-lots/${parkingLot._id}/layout${targetFloor ? `?floorId=${targetFloor._id}` : ''}`;
+
+      if (adminEmails.length > 0) {
+        await emailService.sendEmail({
+          to: adminEmails,
+          subject: `[ParkEase Admin] Layout Changes Requested: "${parkingLot.parkingName}"`,
+          html: generateParkEaseEmailHtml({
+            title: '2D Layout Revision Requested',
+            subtitle: `${parkingLot.parkingName}${targetFloor ? ` • ${targetFloor.floorName}` : ''}`,
+            badge: { text: 'Changes Requested', variant: 'warning' },
+            bodyHtml: `
+              <p style="margin: 0 0 14px 0;">Hello Administrator,</p>
+              <p style="margin: 0 0 14px 0;">Parking Owner <strong>${ownerUser?.fullName || 'Owner'}</strong> requested changes to the 2D layout for <strong>${parkingLot.parkingName}</strong>${floorContext}.</p>
+              <div style="background-color: #fffbeb; border-left: 4px solid #f59e0b; padding: 12px 16px; border-radius: 4px; color: #92400e; font-size: 13px;">
+                <strong>Owner Feedback:</strong><br/>${notes.trim()}
+              </div>
+            `,
+            ctaButton: {
+              text: 'Update 2D Layout',
+              url: adminDesignerUrl,
+              variant: 'primary',
+            },
+          }),
+          emailType: 'SYSTEM_NOTIFICATION',
+        });
+      }
+
+      if (ownerUser?.email) {
+        await emailService.sendEmail({
+          to: ownerUser.email,
+          subject: `ParkEase — Layout Change Request Sent for "${parkingLot.parkingName}"`,
+          html: generateParkEaseEmailHtml({
+            title: 'Layout Revision Request Sent',
+            subtitle: `${parkingLot.parkingName}${targetFloor ? ` • ${targetFloor.floorName}` : ''}`,
+            badge: { text: 'Changes Requested', variant: 'warning' },
+            bodyHtml: `
+              <p style="margin: 0 0 14px 0;">Hello <strong>${ownerUser.fullName}</strong>,</p>
+              <p style="margin: 0 0 14px 0;">Your layout change request for <strong>${parkingLot.parkingName}</strong>${floorContext} has been delivered to the ParkEase administration team.</p>
+              <div style="background-color: #fffbeb; border-left: 4px solid #f59e0b; padding: 12px 16px; border-radius: 4px; color: #92400e; font-size: 13px;">
+                <strong>Your Notes:</strong><br/>${notes.trim()}
+              </div>
+              <p style="margin: 14px 0 0 0; font-size: 13px; color: #475569;">We will notify you by email as soon as the updated 2D layout is published for your confirmation.</p>
+            `,
+            ctaButton: {
+              text: 'View Layout Status',
+              url: `${clientUrl}/owner/parking-lots/${parkingLot._id}/layout`,
+              variant: 'primary',
+            },
+          }),
+          emailType: 'SYSTEM_NOTIFICATION',
+        });
+      }
     } catch (notifErr) {
       console.error('Failed to notify admins of owner layout changes request:', notifErr);
     }
@@ -2219,13 +2449,29 @@ export class ParkingLayoutService {
     const isOwner = parkingLot.ownerId.toString() === userId.toString();
 
     if (!isAdmin && !isOwner) {
-      throw new AppError('Access denied: You do not have permission to activate this facility.', 403);
+      throw new AppError(
+        'Access denied: You do not have permission to activate this facility.',
+        403,
+      );
+    }
+
+    const hasPublishedLayout = await (ParkingLayoutModel as mongoose.Model<ParkingLayout>).exists({
+      parkingLotId: parkingLot._id,
+      status: 'Published',
+    });
+    if (!hasPublishedLayout) {
+      throw new AppError(
+        'Facility cannot be activated until the admin creates and publishes the 2D parking layout.',
+        400,
+        'LAYOUT_NOT_PUBLISHED',
+      );
     }
 
     if (parkingLot.layoutReviewStatus !== 'Owner Confirmed') {
       throw new AppError(
         'Facility cannot be activated until the parking layout is confirmed and approved by the owner.',
         400,
+        'LAYOUT_NOT_CONFIRMED',
       );
     }
 
@@ -2272,6 +2518,57 @@ export class ParkingLayoutService {
           notificationType: 'Parking Facility',
           eventType: 'Parking Facility Activated',
           priority: 'Normal',
+        });
+      }
+      const clientUrl = env.CLIENT_URL || 'http://localhost:5173';
+      const ownerUser = await (UserModel as mongoose.Model<User>)
+        .findById(parkingLot.ownerId)
+        .select('email fullName')
+        .lean()
+        .exec();
+      const adminEmails = await getActiveAdminEmails();
+
+      if (ownerUser?.email) {
+        await emailService.sendEmail({
+          to: ownerUser.email,
+          subject: `ParkEase — "${parkingLot.parkingName}" Is Now LIVE!`,
+          html: generateParkEaseEmailHtml({
+            title: 'Your Parking Facility Is Now Live',
+            subtitle: parkingLot.parkingName,
+            badge: { text: 'Live & Active', variant: 'success' },
+            bodyHtml: `
+              <p style="margin: 0 0 14px 0;">Hello <strong>${ownerUser.fullName}</strong>,</p>
+              <p style="margin: 0;">Congratulations! <strong>${parkingLot.parkingName}</strong> is now live on ParkEase and open for customer reservations and walk-in operations.</p>
+            `,
+            ctaButton: {
+              text: 'Open Facility Dashboard',
+              url: `${clientUrl}/owner/parking-lots/${parkingLot._id}`,
+              variant: 'success',
+            },
+          }),
+          emailType: 'SYSTEM_NOTIFICATION',
+        });
+      }
+
+      if (adminEmails.length > 0) {
+        await emailService.sendEmail({
+          to: adminEmails,
+          subject: `[ParkEase Admin] Facility Activated & Live: "${parkingLot.parkingName}"`,
+          html: generateParkEaseEmailHtml({
+            title: 'Parking Facility Activated (Live)',
+            subtitle: parkingLot.parkingName,
+            badge: { text: 'Live & Active', variant: 'success' },
+            bodyHtml: `
+              <p style="margin: 0 0 14px 0;">Hello Administrator,</p>
+              <p style="margin: 0;"><strong>${parkingLot.parkingName}</strong> (Owner: <strong>${ownerUser?.fullName || 'Owner'}</strong>) has been activated (${userRole}) and is now live for public driver bookings.</p>
+            `,
+            ctaButton: {
+              text: 'View in Admin Portal',
+              url: `${clientUrl}/admin/parking-lots/${parkingLot._id}/layout`,
+              variant: 'primary',
+            },
+          }),
+          emailType: 'SYSTEM_NOTIFICATION',
         });
       }
     } catch (notifErr) {

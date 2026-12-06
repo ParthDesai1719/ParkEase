@@ -25,7 +25,9 @@ async function run() {
 
   const ownerRole = await RoleModel.findOne({ roleCode: { $in: ['OWNER', 'PARKING_OWNER'] } });
   const customerRole = await RoleModel.findOne({ roleCode: 'CUSTOMER' });
-  const securityRole = await RoleModel.findOne({ roleCode: { $in: ['SECURITY', 'SECURITY_STAFF'] } });
+  const securityRole = await RoleModel.findOne({
+    roleCode: { $in: ['SECURITY', 'SECURITY_STAFF'] },
+  });
 
   assert(ownerRole, 'Owner role must exist in DB');
   assert(customerRole, 'Customer role must exist in DB');
@@ -216,9 +218,19 @@ async function run() {
   assert.strictEqual(consolidatedStats.occupancyPercentage, 20, 'Occupancy rate must be 20%');
   assert.strictEqual(consolidatedStats.todayBookingsCount, 1, 'Today bookings count must be 1');
   assert.strictEqual(consolidatedStats.todayRevenue, 100, 'Today revenue must be 100');
-  assert.strictEqual(consolidatedStats.activeSecurityStaffCount, 1, 'Active security staff count must be 1');
-  assert(consolidatedStats.recentBookings.length > 0, 'Recent bookings must include the newly created booking');
-  assert.strictEqual(consolidatedStats.recentBookings[0].bookingReference, booking1.bookingReference);
+  assert.strictEqual(
+    consolidatedStats.activeSecurityStaffCount,
+    1,
+    'Active security staff count must be 1',
+  );
+  assert(
+    consolidatedStats.recentBookings.length > 0,
+    'Recent bookings must include the newly created booking',
+  );
+  assert.strictEqual(
+    consolidatedStats.recentBookings[0].bookingReference,
+    booking1.bookingReference,
+  );
   assert.strictEqual(consolidatedStats.recentBookings[0].totalAmount, 100);
   assert.strictEqual(consolidatedStats.parkingLotsSummary.length, 1);
   assert.strictEqual(consolidatedStats.parkingLotsSummary[0].parkingName, lot1.parkingName);
@@ -242,7 +254,12 @@ async function run() {
     // Owner B attempts to view stats for Lot 1 (owned by Owner A)
     await ownerService.getOwnerDashboardStats(ownerB._id.toString(), lot1._id.toString());
   } catch (err: unknown) {
-    if (err && typeof err === 'object' && 'statusCode' in err && (err as { statusCode: number }).statusCode === 403) {
+    if (
+      err &&
+      typeof err === 'object' &&
+      'statusCode' in err &&
+      (err as { statusCode: number }).statusCode === 403
+    ) {
       forbiddenCaught = true;
     }
   }
@@ -268,7 +285,10 @@ async function run() {
     },
   );
 
-  assert.strictEqual(updatedLot.description, 'Updated Metro Hub description with full 24h support.');
+  assert.strictEqual(
+    updatedLot.description,
+    'Updated Metro Hub description with full 24h support.',
+  );
   assert.strictEqual(updatedLot.contactNumber, '+919999911111');
   assert.strictEqual(updatedLot.supportEmail, 'newsupport@metrohub.com');
   assert.strictEqual(updatedLot.isOpen24Hours, true);
@@ -293,7 +313,12 @@ async function run() {
       { hourlyRate: 10 },
     );
   } catch (err: unknown) {
-    if (err && typeof err === 'object' && 'statusCode' in err && (err as { statusCode: number }).statusCode === 403) {
+    if (
+      err &&
+      typeof err === 'object' &&
+      'statusCode' in err &&
+      (err as { statusCode: number }).statusCode === 403
+    ) {
       updateForbiddenCaught = true;
     }
   }
@@ -310,7 +335,12 @@ async function run() {
       { parkingStatus: 'NonExistentStatus' },
     );
   } catch (err: unknown) {
-    if (err && typeof err === 'object' && 'statusCode' in err && (err as { statusCode: number }).statusCode === 400) {
+    if (
+      err &&
+      typeof err === 'object' &&
+      'statusCode' in err &&
+      (err as { statusCode: number }).statusCode === 400
+    ) {
       invalidStatusCaught = true;
     }
   }
@@ -342,7 +372,9 @@ async function run() {
   await ParkingZoneModel.deleteMany({ parkingLotId: lot1._id });
   await ParkingFloorModel.deleteMany({ parkingLotId: lot1._id });
   await ParkingLotModel.deleteMany({ _id: lot1._id });
-  await UserModel.deleteMany({ _id: { $in: [ownerA._id, ownerB._id, customer._id, securityGuard._id] } });
+  await UserModel.deleteMany({
+    _id: { $in: [ownerA._id, ownerB._id, customer._id, securityGuard._id] },
+  });
   console.log('✓ Test fixtures cleaned up.');
 
   await mongoose.disconnect();

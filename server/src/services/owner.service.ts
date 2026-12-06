@@ -11,6 +11,10 @@ import { SystemSettingsModel, type SystemSettings } from '../models/SystemSettin
 import { SessionModel, type Session } from '../models/Session.js';
 import { NotificationModel } from '../models/Notification.js';
 import { ParkingLotModel, type ParkingLot } from '../models/ParkingLot.js';
+import {
+  ParkingFacilitySubmissionModel,
+  type ParkingFacilitySubmission,
+} from '../models/ParkingFacilitySubmission.js';
 import { ParkingFloorModel, type ParkingFloor } from '../models/ParkingFloor.js';
 import { ParkingLayoutModel, type ParkingLayout } from '../models/ParkingLayout.js';
 import { ParkingZoneModel, type ParkingZone } from '../models/ParkingZone.js';
@@ -20,7 +24,10 @@ import { BookingTimelineModel, type BookingTimeline } from '../models/BookingTim
 import { VehicleModel, type Vehicle } from '../models/Vehicle.js';
 import { VehicleMovementLogModel } from '../models/VehicleMovementLog.js';
 import { AuditLogModel } from '../models/AuditLog.js';
-import { SecurityStaffAssignmentModel, type SecurityStaffAssignment } from '../models/SecurityStaffAssignment.js';
+import {
+  SecurityStaffAssignmentModel,
+  type SecurityStaffAssignment,
+} from '../models/SecurityStaffAssignment.js';
 import { AppError } from '../utils/AppError.js';
 import { otpService } from './otp.service.js';
 import { emailService } from './email.service.js';
@@ -131,12 +138,18 @@ class OwnerService {
     }
 
     // 1. Check if an approved Parking Owner already exists with this email or mobile
-    const ownerRole = await (RoleModel as unknown as mongoose.Model<Role>).findOne({ roleCode: 'OWNER' }).lean().exec();
+    const ownerRole = await (RoleModel as unknown as mongoose.Model<Role>)
+      .findOne({ roleCode: 'OWNER' })
+      .lean()
+      .exec();
     if (ownerRole) {
-      const existingOwnerUser = await (UserModel as unknown as mongoose.Model<User>).findOne({
-        $or: [{ email }, { mobileNumber: phone }],
-        roleId: ownerRole._id,
-      }).lean().exec();
+      const existingOwnerUser = await (UserModel as unknown as mongoose.Model<User>)
+        .findOne({
+          $or: [{ email }, { mobileNumber: phone }],
+          roleId: ownerRole._id,
+        })
+        .lean()
+        .exec();
 
       if (existingOwnerUser) {
         throw new AppError(
@@ -148,14 +161,23 @@ class OwnerService {
     }
 
     // 2. Resolve or create Applicant User
-    let applicantUser = await (UserModel as unknown as mongoose.Model<User>).findOne({
-      $or: [{ email }, { mobileNumber: phone }],
-    }).exec();
+    let applicantUser = await (UserModel as unknown as mongoose.Model<User>)
+      .findOne({
+        $or: [{ email }, { mobileNumber: phone }],
+      })
+      .exec();
 
     if (!applicantUser) {
-      const customerRole = await (RoleModel as unknown as mongoose.Model<Role>).findOne({ roleCode: 'CUSTOMER' }).lean().exec();
+      const customerRole = await (RoleModel as unknown as mongoose.Model<Role>)
+        .findOne({ roleCode: 'CUSTOMER' })
+        .lean()
+        .exec();
       if (!customerRole) {
-        throw new AppError('Default applicant role was not found in system.', 500, 'ROLE_NOT_FOUND');
+        throw new AppError(
+          'Default applicant role was not found in system.',
+          500,
+          'ROLE_NOT_FOUND',
+        );
       }
 
       applicantUser = await (UserModel as unknown as mongoose.Model<User>).create({
@@ -181,7 +203,10 @@ class OwnerService {
     const config = await this.getRegistrationConfig();
 
     if (existingActiveApp) {
-      if (existingActiveApp.applicationStatus === 'Pending Review' || existingActiveApp.applicationStatus === 'Submitted') {
+      if (
+        existingActiveApp.applicationStatus === 'Pending Review' ||
+        existingActiveApp.applicationStatus === 'Submitted'
+      ) {
         throw new AppError(
           `You already have an active application (${existingActiveApp.applicationReference}) currently under review. Please track its status on the tracking portal.`,
           409,
@@ -201,12 +226,15 @@ class OwnerService {
       existingActiveApp.ownerName = input.ownerName.trim();
       existingActiveApp.businessEmail = email;
       existingActiveApp.businessPhone = phone;
-      existingActiveApp.governmentIdType = input.governmentIdType as OwnerApplication['governmentIdType'];
+      existingActiveApp.governmentIdType =
+        input.governmentIdType as OwnerApplication['governmentIdType'];
       existingActiveApp.governmentIdNumber = input.governmentIdNumber.trim();
       existingActiveApp.identityProofUrl = input.identityProofUrl.trim();
       existingActiveApp.businessLicenseUrl = input.businessLicenseUrl.trim();
       existingActiveApp.propertyProofUrl = input.propertyProofUrl.trim();
-      existingActiveApp.parkingImageUrls = Array.isArray(input.parkingImageUrls) ? input.parkingImageUrls : [];
+      existingActiveApp.parkingImageUrls = Array.isArray(input.parkingImageUrls)
+        ? input.parkingImageUrls
+        : [];
       existingActiveApp.termsAccepted = true;
       existingActiveApp.registrationFeeAmount = config.ownerRegistrationFee;
 
@@ -289,14 +317,20 @@ class OwnerService {
   /**
    * Request Email OTP challenge for existing draft application.
    */
-  public async requestEmailOtp(applicationReference: string): Promise<{ message: string; cooldownSeconds: number }> {
+  public async requestEmailOtp(
+    applicationReference: string,
+  ): Promise<{ message: string; cooldownSeconds: number }> {
     const app = await (OwnerApplicationModel as mongoose.Model<OwnerApplication>)
       .findOne({ applicationReference })
       .exec();
 
     if (!app) throw new AppError('Owner application not found.', 404, 'NOT_FOUND');
     if (app.applicationStatus !== 'Draft') {
-      throw new AppError('Application is already submitted and cannot be modified.', 400, 'INVALID_STATUS');
+      throw new AppError(
+        'Application is already submitted and cannot be modified.',
+        400,
+        'INVALID_STATUS',
+      );
     }
 
     return otpService.requestOtp({
@@ -354,7 +388,9 @@ class OwnerService {
   /**
    * Request Mobile OTP challenge for draft application. Requires Email OTP to be verified first.
    */
-  public async requestMobileOtp(applicationReference: string): Promise<{ message: string; cooldownSeconds: number }> {
+  public async requestMobileOtp(
+    applicationReference: string,
+  ): Promise<{ message: string; cooldownSeconds: number }> {
     const app = await (OwnerApplicationModel as mongoose.Model<OwnerApplication>)
       .findOne({ applicationReference })
       .exec();
@@ -365,7 +401,11 @@ class OwnerService {
     }
 
     if (!app.emailOtpVerified) {
-      throw new AppError('You must verify your email OTP before requesting mobile verification.', 400, 'EMAIL_NOT_VERIFIED');
+      throw new AppError(
+        'You must verify your email OTP before requesting mobile verification.',
+        400,
+        'EMAIL_NOT_VERIFIED',
+      );
     }
 
     return otpService.requestOtp({
@@ -409,7 +449,8 @@ class OwnerService {
     return {
       emailOtpVerified: true,
       mobileOtpVerified: true,
-      message: 'Mobile number verified successfully. Platform registration fee payment is now unlocked.',
+      message:
+        'Mobile number verified successfully. Platform registration fee payment is now unlocked.',
     };
   }
 
@@ -524,7 +565,9 @@ class OwnerService {
 
     // Idempotency: If already submitted and paid
     if (app.applicationStatus === 'Pending Review' && app.paymentId) {
-      const existingPayment = await (PaymentModel as mongoose.Model<Payment>).findById(app.paymentId).exec();
+      const existingPayment = await (PaymentModel as mongoose.Model<Payment>)
+        .findById(app.paymentId)
+        .exec();
       if (existingPayment && existingPayment.paymentStatus === 'SUCCESSFUL') {
         return {
           applicationReference: app.applicationReference,
@@ -675,7 +718,11 @@ class OwnerService {
       targetCollection: 'ownerApplications',
       targetDocumentId: app._id as mongoose.Types.ObjectId,
       beforeData: { applicationStatus: 'Draft' },
-      afterData: { applicationStatus: 'Pending Review', paymentStatus: 'SUCCESSFUL', paymentReference: payment.paymentReference },
+      afterData: {
+        applicationStatus: 'Pending Review',
+        paymentStatus: 'SUCCESSFUL',
+        paymentReference: payment.paymentReference,
+      },
       metadata: {
         applicationReference: app.applicationReference,
         paymentReference: payment.paymentReference,
@@ -704,7 +751,9 @@ class OwnerService {
    * Securely retrieve the authenticated owner's registration application documents,
    * verification status, canonical labels, and masked government identification.
    */
-  public async getOwnerRegistrationDocuments(userId: string): Promise<OwnerRegistrationDocumentsResult> {
+  public async getOwnerRegistrationDocuments(
+    userId: string,
+  ): Promise<OwnerRegistrationDocumentsResult> {
     if (!mongoose.Types.ObjectId.isValid(userId)) {
       throw new AppError('Invalid user ID format.', 400, 'INVALID_USER_ID');
     }
@@ -743,7 +792,10 @@ class OwnerService {
         verificationStatus,
         hasFile: !!application.identityProofUrl,
         governmentIdType: application.governmentIdType,
-        maskedIdNumber: maskGovernmentId(application.governmentIdType, application.governmentIdNumber),
+        maskedIdNumber: maskGovernmentId(
+          application.governmentIdType,
+          application.governmentIdNumber,
+        ),
       },
       {
         category: 'businessLicense',
@@ -820,7 +872,11 @@ class OwnerService {
       .exec();
 
     if (!application) {
-      throw new AppError('Owner registration application not found for this account.', 404, 'APPLICATION_NOT_FOUND');
+      throw new AppError(
+        'Owner registration application not found for this account.',
+        404,
+        'APPLICATION_NOT_FOUND',
+      );
     }
 
     let targetUrlOrPath: string | undefined;
@@ -950,9 +1006,15 @@ class OwnerService {
         throw new AppError('Parking facility not found.', 404, 'NOT_FOUND');
       }
 
-      const lotOwnerId = (targetLot.ownerId as { _id?: mongoose.Types.ObjectId })?._id?.toString() || targetLot.ownerId?.toString();
+      const lotOwnerId =
+        (targetLot.ownerId as { _id?: mongoose.Types.ObjectId })?._id?.toString() ||
+        targetLot.ownerId?.toString();
       if (lotOwnerId !== ownerId) {
-        throw new AppError('Access denied: You do not own this parking facility.', 403, 'FORBIDDEN');
+        throw new AppError(
+          'Access denied: You do not own this parking facility.',
+          403,
+          'FORBIDDEN',
+        );
       }
       targetLotIds = [new mongoose.Types.ObjectId(parkingLotId)];
     }
@@ -998,12 +1060,16 @@ class OwnerService {
           parkingLotsSummary: [],
         };
       }
-      targetLotIds = allOwnerLots.map((l) => (l as unknown as { _id: mongoose.Types.ObjectId })._id);
+      targetLotIds = allOwnerLots.map(
+        (l) => (l as unknown as { _id: mongoose.Types.ObjectId })._id,
+      );
     }
 
     // 4. Calculate total slot counts across target lots
     const activeTargetLots = allOwnerLots.filter((l) =>
-      targetLotIds.some((tid) => tid.equals((l as unknown as { _id: mongoose.Types.ObjectId })._id)),
+      targetLotIds.some((tid) =>
+        tid.equals((l as unknown as { _id: mongoose.Types.ObjectId })._id),
+      ),
     );
 
     let totalSlots = 0;
@@ -1087,10 +1153,13 @@ class OwnerService {
 
     const recentBookings = rawRecentBookings.map((b) => {
       const bObj = b as unknown as Record<string, unknown>;
-      const customer = bObj.customerId as { fullName?: string; email?: string; mobileNumber?: string } | undefined;
-      const vehicle = bObj.vehicleId as { vehicleNumber?: string; vehicleType?: string } | undefined;
+      const customer = bObj.customerId as
+        { fullName?: string; email?: string; mobileNumber?: string } | undefined;
+      const vehicle = bObj.vehicleId as
+        { vehicleNumber?: string; vehicleType?: string } | undefined;
       const slot = bObj.currentSlotId as { slotNumber?: string; slotLabel?: string } | undefined;
-      const lot = bObj.parkingLotId as { _id?: mongoose.Types.ObjectId; parkingName?: string; city?: string } | undefined;
+      const lot = bObj.parkingLotId as
+        { _id?: mongoose.Types.ObjectId; parkingName?: string; city?: string } | undefined;
 
       return {
         _id: (bObj._id as mongoose.Types.ObjectId).toString(),
@@ -1099,7 +1168,9 @@ class OwnerService {
         bookingType: String(bObj.bookingType || 'ONLINE'),
         scheduledEntryTime: new Date(bObj.scheduledEntryTime as string | Date),
         scheduledExitTime: new Date(bObj.scheduledExitTime as string | Date),
-        actualEntryTime: bObj.actualEntryTime ? new Date(bObj.actualEntryTime as string | Date) : null,
+        actualEntryTime: bObj.actualEntryTime
+          ? new Date(bObj.actualEntryTime as string | Date)
+          : null,
         actualExitTime: bObj.actualExitTime ? new Date(bObj.actualExitTime as string | Date) : null,
         totalAmount: Number(bObj.totalAmount || 0),
         createdAt: new Date(bObj.createdAt as string | Date),
@@ -1168,7 +1239,9 @@ class OwnerService {
     }
 
     // Ownership Enforcement
-    const lotOwnerId = (lot.ownerId as { _id?: mongoose.Types.ObjectId })?._id?.toString() || lot.ownerId?.toString();
+    const lotOwnerId =
+      (lot.ownerId as { _id?: mongoose.Types.ObjectId })?._id?.toString() ||
+      lot.ownerId?.toString();
     if (lotOwnerId !== ownerId) {
       throw new AppError('Access denied: You do not own this parking facility.', 403, 'FORBIDDEN');
     }
@@ -1178,7 +1251,11 @@ class OwnerService {
 
     if (updateData.description !== undefined) {
       if (typeof updateData.description === 'string' && updateData.description.length > 1000) {
-        throw new AppError('Description cannot exceed 1000 characters.', 400, 'INVALID_DESCRIPTION');
+        throw new AppError(
+          'Description cannot exceed 1000 characters.',
+          400,
+          'INVALID_DESCRIPTION',
+        );
       }
       updates.description = updateData.description;
     }
@@ -1205,7 +1282,11 @@ class OwnerService {
     if (updateData.openingTime !== undefined) {
       const timeRegex = /^([01]\d|2[0-3]):([0-5]\d)$/;
       if (!timeRegex.test(updateData.openingTime)) {
-        throw new AppError('Opening time must be in HH:mm format (00:00 to 23:59).', 400, 'INVALID_TIME');
+        throw new AppError(
+          'Opening time must be in HH:mm format (00:00 to 23:59).',
+          400,
+          'INVALID_TIME',
+        );
       }
       updates.openingTime = updateData.openingTime;
     }
@@ -1213,7 +1294,11 @@ class OwnerService {
     if (updateData.closingTime !== undefined) {
       const timeRegex = /^([01]\d|2[0-3]):([0-5]\d)$/;
       if (!timeRegex.test(updateData.closingTime)) {
-        throw new AppError('Closing time must be in HH:mm format (00:00 to 23:59).', 400, 'INVALID_TIME');
+        throw new AppError(
+          'Closing time must be in HH:mm format (00:00 to 23:59).',
+          400,
+          'INVALID_TIME',
+        );
       }
       updates.closingTime = updateData.closingTime;
     }
@@ -1229,15 +1314,61 @@ class OwnerService {
     if (updateData.hourlyRate !== undefined) {
       const rate = Number(updateData.hourlyRate);
       if (isNaN(rate) || rate < 0) {
-        throw new AppError('Hourly rate must be a non-negative number.', 400, 'INVALID_HOURLY_RATE');
+        throw new AppError(
+          'Hourly rate must be a non-negative number.',
+          400,
+          'INVALID_HOURLY_RATE',
+        );
       }
       updates.hourlyRate = rate;
+    }
+
+    const vehicleRateFields = [
+      ['carHourlyRate', 'Car hourly rate'],
+      ['suvHourlyRate', 'SUV hourly rate'],
+      ['bikeHourlyRate', 'Bike hourly rate'],
+      ['evChargingRatePerHour', 'EV charging hourly rate'],
+    ] as const;
+
+    const existingVp = (lot as any).vehiclePricing || {};
+    const nextVp: Record<string, number | null> = {
+      carHourlyRate: existingVp.carHourlyRate ?? null,
+      suvHourlyRate: existingVp.suvHourlyRate ?? null,
+      bikeHourlyRate: existingVp.bikeHourlyRate ?? null,
+      evChargingRatePerHour: existingVp.evChargingRatePerHour ?? null,
+    };
+    const submissionPricingUpdates: Record<string, number> = {};
+
+    for (const [key, label] of vehicleRateFields) {
+      if (updateData[key] !== undefined) {
+        const val = Number(updateData[key]);
+        if (isNaN(val) || val < 0) {
+          throw new AppError(
+            `${label} must be a non-negative number.`,
+            400,
+            'INVALID_VEHICLE_RATE',
+          );
+        }
+        nextVp[key] = val;
+        submissionPricingUpdates[`pricing.${key}`] = val;
+        if (key === 'carHourlyRate') {
+          updates.hourlyRate = val;
+        }
+      }
+    }
+
+    if (Object.keys(submissionPricingUpdates).length > 0) {
+      updates.vehiclePricing = nextVp;
     }
 
     if (updateData.gracePeriodMinutes !== undefined) {
       const grace = Number(updateData.gracePeriodMinutes);
       if (isNaN(grace) || grace < 0 || grace > 120) {
-        throw new AppError('Grace period must be between 0 and 120 minutes.', 400, 'INVALID_GRACE_PERIOD');
+        throw new AppError(
+          'Grace period must be between 0 and 120 minutes.',
+          400,
+          'INVALID_GRACE_PERIOD',
+        );
       }
       updates.gracePeriodMinutes = grace;
     }
@@ -1269,14 +1400,30 @@ class OwnerService {
     if (updateData.parkingStatus !== undefined) {
       const allowedStatuses = ['Active', 'Inactive', 'Under Maintenance', 'Temporarily Closed'];
       if (!allowedStatuses.includes(updateData.parkingStatus)) {
-        throw new AppError(`Invalid parking status: "${updateData.parkingStatus}".`, 400, 'INVALID_STATUS');
-      }
-      if (updateData.parkingStatus === 'Active' && lot.layoutReviewStatus !== 'Owner Confirmed') {
         throw new AppError(
-          'Facility cannot be activated until the parking layout is confirmed and approved by the owner.',
+          `Invalid parking status: "${updateData.parkingStatus}".`,
           400,
-          'LAYOUT_NOT_CONFIRMED',
+          'INVALID_STATUS',
         );
+      }
+      if (updateData.parkingStatus === 'Active') {
+        const hasPublishedLayout = await (
+          ParkingLayoutModel as mongoose.Model<ParkingLayout>
+        ).exists({ parkingLotId: lot._id, status: 'Published' });
+        if (!hasPublishedLayout) {
+          throw new AppError(
+            'Facility cannot be activated until the admin creates and publishes the 2D parking layout.',
+            400,
+            'LAYOUT_NOT_PUBLISHED',
+          );
+        }
+        if (lot.layoutReviewStatus !== 'Owner Confirmed') {
+          throw new AppError(
+            'Facility cannot be activated until the parking layout is confirmed and approved by the owner.',
+            400,
+            'LAYOUT_NOT_CONFIRMED',
+          );
+        }
       }
       updates.parkingStatus = updateData.parkingStatus;
     }
@@ -1290,6 +1437,12 @@ class OwnerService {
     // Apply permitted business updates only
     Object.assign(lot, updates);
     await lot.save();
+
+    if (Object.keys(submissionPricingUpdates).length > 0 && lot.submissionId) {
+      await (ParkingFacilitySubmissionModel as mongoose.Model<ParkingFacilitySubmission>)
+        .findByIdAndUpdate(lot.submissionId, { $set: submissionPricingUpdates })
+        .exec();
+    }
 
     // Audit Log
     try {
@@ -1365,7 +1518,11 @@ class OwnerService {
       }
       const isOwned = ownerLotIds.some((id) => id.toString() === params.parkingLotId);
       if (!isOwned) {
-        throw new AppError('Access denied: You do not own this parking facility.', 403, 'FORBIDDEN');
+        throw new AppError(
+          'Access denied: You do not own this parking facility.',
+          403,
+          'FORBIDDEN',
+        );
       }
       targetLotId = new mongoose.Types.ObjectId(params.parkingLotId);
     }
@@ -1427,7 +1584,8 @@ class OwnerService {
         .populate('zoneId', 'zoneName zoneCode vehicleType zoneStatus')
         .populate({
           path: 'currentBookingId',
-          select: 'bookingReference customerId vehicleId scheduledEntryTime scheduledExitTime actualEntryTime bookingStatus',
+          select:
+            'bookingReference customerId vehicleId scheduledEntryTime scheduledExitTime actualEntryTime bookingStatus',
           populate: [
             { path: 'customerId', select: 'fullName email mobileNumber' },
             { path: 'vehicleId', select: 'vehicleNumber vehicleType vehicleBrand vehicleModel' },
@@ -1494,7 +1652,8 @@ class OwnerService {
       .populate('zoneId', 'zoneName zoneCode vehicleType zoneStatus')
       .populate({
         path: 'currentBookingId',
-        select: 'bookingReference customerId vehicleId scheduledEntryTime scheduledExitTime actualEntryTime bookingStatus totalAmount',
+        select:
+          'bookingReference customerId vehicleId scheduledEntryTime scheduledExitTime actualEntryTime bookingStatus totalAmount',
         populate: [
           { path: 'customerId', select: 'fullName email mobileNumber' },
           { path: 'vehicleId', select: 'vehicleNumber vehicleType vehicleBrand vehicleModel' },
@@ -1506,7 +1665,10 @@ class OwnerService {
       throw new AppError('Parking slot not found.', 404, 'SLOT_NOT_FOUND');
     }
 
-    const lot = slot.parkingLotId as { _id?: mongoose.Types.ObjectId; ownerId?: mongoose.Types.ObjectId | string };
+    const lot = slot.parkingLotId as {
+      _id?: mongoose.Types.ObjectId;
+      ownerId?: mongoose.Types.ObjectId | string;
+    };
     const lotOwnerId = lot?.ownerId?.toString();
     if (lotOwnerId !== ownerId) {
       throw new AppError('Access denied: You do not own this parking facility.', 403, 'FORBIDDEN');
@@ -1557,7 +1719,11 @@ class OwnerService {
     }
 
     if (payload.slotStatus === undefined && payload.isOverflow === undefined) {
-      throw new AppError('Either slotStatus or isOverflow must be specified for update.', 400, 'MISSING_UPDATE_PAYLOAD');
+      throw new AppError(
+        'Either slotStatus or isOverflow must be specified for update.',
+        400,
+        'MISSING_UPDATE_PAYLOAD',
+      );
     }
 
     const slot = await (ParkingSlotModel as mongoose.Model<ParkingSlot>).findById(slotId);
@@ -1570,7 +1736,9 @@ class OwnerService {
       throw new AppError('Associated parking facility not found.', 404, 'PARKING_LOT_NOT_FOUND');
     }
 
-    const lotOwnerId = (lot.ownerId as { _id?: mongoose.Types.ObjectId })?._id?.toString() || lot.ownerId?.toString();
+    const lotOwnerId =
+      (lot.ownerId as { _id?: mongoose.Types.ObjectId })?._id?.toString() ||
+      lot.ownerId?.toString();
     if (lotOwnerId !== ownerId) {
       throw new AppError('Access denied: You do not own this parking facility.', 403, 'FORBIDDEN');
     }
@@ -1608,7 +1776,10 @@ class OwnerService {
         if (layout && layout.elements) {
           let layoutModified = false;
           for (const el of layout.elements as any[]) {
-            if (el.slotId?.toString() === slot._id.toString() || el.slotNumber === slot.slotNumber) {
+            if (
+              el.slotId?.toString() === slot._id.toString() ||
+              el.slotNumber === slot.slotNumber
+            ) {
               el.isOverflow = targetIsOverflow;
               layoutModified = true;
               break;
@@ -1636,7 +1807,11 @@ class OwnerService {
       const rawStatus = (payload.slotStatus || '').trim();
       if (rawStatus === 'Available') {
         targetStatus = 'Available';
-      } else if (rawStatus === 'Under Maintenance' || rawStatus === 'Maintenance' || rawStatus === 'Blocked') {
+      } else if (
+        rawStatus === 'Under Maintenance' ||
+        rawStatus === 'Maintenance' ||
+        rawStatus === 'Blocked'
+      ) {
         targetStatus = 'Under Maintenance';
       } else {
         throw new AppError(
@@ -1685,7 +1860,10 @@ class OwnerService {
       slot.slotStatus = targetStatus;
 
       if (payload.remarks !== undefined) {
-        slot.remarks = payload.remarks && payload.remarks.trim().length > 0 ? payload.remarks.trim().slice(0, 250) : null;
+        slot.remarks =
+          payload.remarks && payload.remarks.trim().length > 0
+            ? payload.remarks.trim().slice(0, 250)
+            : null;
       } else if (targetStatus === 'Available') {
         slot.remarks = null;
       }
@@ -1706,10 +1884,13 @@ class OwnerService {
 
     // 4. Record Immutable Audit Log
     try {
-      const ownerUser = await (UserModel as mongoose.Model<User>).findById(ownerId).select('roleId');
+      const ownerUser = await (UserModel as mongoose.Model<User>)
+        .findById(ownerId)
+        .select('roleId');
       const actionDetails = [];
       if (targetStatus) actionDetails.push(`Status: ${oldStatus} -> ${targetStatus}`);
-      if (payload.isOverflow !== undefined) actionDetails.push(`Overflow: ${oldIsOverflow} -> ${slot.isOverflow}`);
+      if (payload.isOverflow !== undefined)
+        actionDetails.push(`Overflow: ${oldIsOverflow} -> ${slot.isOverflow}`);
 
       await (AuditLogModel as mongoose.Model<any>).create({
         userId: new mongoose.Types.ObjectId(ownerId),
@@ -2044,7 +2225,10 @@ class OwnerService {
         parkingRateAtBooking: b.parkingRateAtBooking || 0,
         baseAmount: b.baseAmount || 0,
         additionalCharges: Math.max(b.additionalCharges || 0, liveOverstayCharge),
-        totalAmount: Math.max(b.totalAmount || 0, (b.baseAmount || 0) + (b.platformBookingFee || 0) + liveOverstayCharge),
+        totalAmount: Math.max(
+          b.totalAmount || 0,
+          (b.baseAmount || 0) + (b.platformBookingFee || 0) + liveOverstayCharge,
+        ),
         refundAmount: b.refundAmount || 0,
         noShowDetected: Boolean(b.noShowDetected),
         overstayDetected: Boolean(b.overstayDetected || isLiveOverstay),
@@ -2166,10 +2350,16 @@ class OwnerService {
       .findById(bookingId)
       .populate('customerId', 'fullName email mobileNumber avatarUrl')
       .populate('vehicleId', 'vehicleNumber vehicleType brand model color')
-      .populate('parkingLotId', 'name parkingName address contactNumber supportEmail hourlyRate gracePeriodMinutes')
+      .populate(
+        'parkingLotId',
+        'name parkingName address contactNumber supportEmail hourlyRate gracePeriodMinutes',
+      )
       .populate('floorId', 'floorName floorNumber')
       .populate('zoneId', 'zoneName zoneCode vehicleType')
-      .populate('currentSlotId', 'slotNumber slotLabel slotStatus isEVCharging isDisabledAccessible')
+      .populate(
+        'currentSlotId',
+        'slotNumber slotLabel slotStatus isEVCharging isDisabledAccessible',
+      )
       .lean();
 
     if (!rawBooking) {
@@ -2226,10 +2416,16 @@ class OwnerService {
           Math.ceil((Date.now() - new Date(rawBooking.scheduledExitTime).getTime()) / (60 * 1000)),
         )
       : rawBooking.overstayDurationMinutes || 0;
-    const detailOverstayHours = isLiveDetailOverstay ? Math.max(1, Math.ceil(detailOverstayMins / 60)) : 0;
-    const detailOverstayRate = rawBooking.overstayRateAtBooking || rawBooking.parkingRateAtBooking || 0;
+    const detailOverstayHours = isLiveDetailOverstay
+      ? Math.max(1, Math.ceil(detailOverstayMins / 60))
+      : 0;
+    const detailOverstayRate =
+      rawBooking.overstayRateAtBooking || rawBooking.parkingRateAtBooking || 0;
     const detailOverstayCharge = isLiveDetailOverstay
-      ? Math.max(rawBooking.overstayCharge || 0, Math.round(detailOverstayHours * detailOverstayRate))
+      ? Math.max(
+          rawBooking.overstayCharge || 0,
+          Math.round(detailOverstayHours * detailOverstayRate),
+        )
       : rawBooking.overstayCharge || 0;
 
     return {
@@ -2820,7 +3016,9 @@ class OwnerService {
     }
 
     // 2. Find all assignments (active and inactive) scoped to target lots or owner
-    const assignments = await (SecurityStaffAssignmentModel as mongoose.Model<SecurityStaffAssignment>)
+    const assignments = await (
+      SecurityStaffAssignmentModel as mongoose.Model<SecurityStaffAssignment>
+    )
       .find({
         $or: [
           { ownerId: ownerObjectId, parkingLotId: { $in: targetLotObjectIds } },
@@ -2842,25 +3040,25 @@ class OwnerService {
     });
 
     // 3. Calculate summary KPIs across ALL owner staff (unfiltered by page or search)
-    const allOwnerAssignments = await (SecurityStaffAssignmentModel as mongoose.Model<SecurityStaffAssignment>)
+    const allOwnerAssignments = await (
+      SecurityStaffAssignmentModel as mongoose.Model<SecurityStaffAssignment>
+    )
       .find({
-        $or: [
-          { ownerId: ownerObjectId },
-          { parkingLotId: { $in: allOwnerLotObjectIds } },
-        ],
+        $or: [{ ownerId: ownerObjectId }, { parkingLotId: { $in: allOwnerLotObjectIds } }],
       })
       .lean();
 
-    const distinctStaffIds = Array.from(new Set(allOwnerAssignments.map((a) => a.securityStaffId.toString()))).map(
-      (id) => new mongoose.Types.ObjectId(id),
-    );
+    const distinctStaffIds = Array.from(
+      new Set(allOwnerAssignments.map((a) => a.securityStaffId.toString())),
+    ).map((id) => new mongoose.Types.ObjectId(id));
 
-    const allStaffUsers = distinctStaffIds.length > 0
-      ? await (UserModel as mongoose.Model<User>)
-          .find({ _id: { $in: distinctStaffIds } })
-          .select('_id accountStatus invitationStatus createdAt')
-          .lean()
-      : [];
+    const allStaffUsers =
+      distinctStaffIds.length > 0
+        ? await (UserModel as mongoose.Model<User>)
+            .find({ _id: { $in: distinctStaffIds } })
+            .select('_id accountStatus invitationStatus createdAt')
+            .lean()
+        : [];
 
     const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
     const totalStaff = allStaffUsers.length;
@@ -2869,7 +3067,9 @@ class OwnerService {
     const pendingInvitations = allStaffUsers.filter(
       (u) => u.accountStatus === 'Pending Verification' || (u as any).invitationStatus === 'Sent',
     ).length;
-    const recentlyAdded = allStaffUsers.filter((u) => new Date(u.createdAt) >= thirtyDaysAgo).length;
+    const recentlyAdded = allStaffUsers.filter(
+      (u) => new Date(u.createdAt) >= thirtyDaysAgo,
+    ).length;
 
     const summary: OwnerStaffSummary = {
       totalStaff,
@@ -2880,7 +3080,9 @@ class OwnerService {
     };
 
     // 4. Query staff users for the current view
-    const currentStaffObjectIds = Array.from(staffAssignmentsMap.keys()).map((id) => new mongoose.Types.ObjectId(id));
+    const currentStaffObjectIds = Array.from(staffAssignmentsMap.keys()).map(
+      (id) => new mongoose.Types.ObjectId(id),
+    );
 
     if (currentStaffObjectIds.length === 0) {
       return {
@@ -2951,7 +3153,8 @@ class OwnerService {
         mobileNumber: u.mobileNumber,
         role: u.roleId?.roleName || 'Security Staff',
         accountStatus: u.accountStatus,
-        invitationStatus: u.invitationStatus || (u.accountStatus === 'Pending Verification' ? 'Sent' : 'Accepted'),
+        invitationStatus:
+          u.invitationStatus || (u.accountStatus === 'Pending Verification' ? 'Sent' : 'Accepted'),
         invitationSentAt: u.invitationSentAt || null,
         lastLogin: u.lastLogin || null,
         createdAt: u.createdAt,
@@ -2960,7 +3163,8 @@ class OwnerService {
           _id: a._id.toString(),
           parkingLotId: (a.parkingLotId?._id || a.parkingLotId).toString(),
           lotName: a.parkingLotId?.parkingName || a.parkingLotId?.lotName || 'Parking Facility',
-          physicalAddress: a.parkingLotId?.address || a.parkingLotId?.physicalAddress?.streetAddress || '',
+          physicalAddress:
+            a.parkingLotId?.address || a.parkingLotId?.physicalAddress?.streetAddress || '',
           assignedAt: a.assignedAt,
           employeeId: a.employeeId || null,
           assignmentReason: a.assignmentReason || null,
@@ -3005,13 +3209,12 @@ class OwnerService {
       .lean();
     const ownerLotIds = ownerLots.map((l) => l._id);
 
-    const assignments = await (SecurityStaffAssignmentModel as mongoose.Model<SecurityStaffAssignment>)
+    const assignments = await (
+      SecurityStaffAssignmentModel as mongoose.Model<SecurityStaffAssignment>
+    )
       .find({
         securityStaffId: staffObjectId,
-        $or: [
-          { ownerId: ownerObjectId },
-          { parkingLotId: { $in: ownerLotIds } },
-        ],
+        $or: [{ ownerId: ownerObjectId }, { parkingLotId: { $in: ownerLotIds } }],
       })
       .populate('parkingLotId', 'parkingName address city state')
       .populate('assignedBy', 'fullName email')
@@ -3035,20 +3238,25 @@ class OwnerService {
       mobileNumber: staffUser.mobileNumber,
       role: (staffUser.roleId as any)?.roleName || 'Security Staff',
       accountStatus: staffUser.accountStatus,
-      invitationStatus: (staffUser as any).invitationStatus || (staffUser.accountStatus === 'Pending Verification' ? 'Sent' : 'Accepted'),
+      invitationStatus:
+        (staffUser as any).invitationStatus ||
+        (staffUser.accountStatus === 'Pending Verification' ? 'Sent' : 'Accepted'),
       invitationSentAt: (staffUser as any).invitationSentAt || null,
       lastLogin: staffUser.lastLogin || null,
       createdAt: staffUser.createdAt,
-      assignedParkingLot: lotInfo ? {
-        _id: lotInfo._id.toString(),
-        lotName: lotInfo.parkingName || lotInfo.lotName || 'Parking Facility',
-        city: lotInfo.city || lotInfo.physicalAddress?.city || '',
-      } : null,
+      assignedParkingLot: lotInfo
+        ? {
+            _id: lotInfo._id.toString(),
+            lotName: lotInfo.parkingName || lotInfo.lotName || 'Parking Facility',
+            city: lotInfo.city || lotInfo.physicalAddress?.city || '',
+          }
+        : null,
       activeAssignments: activeAsgs.map((a: any) => ({
         _id: a._id.toString(),
         parkingLotId: (a.parkingLotId?._id || a.parkingLotId).toString(),
         lotName: a.parkingLotId?.parkingName || a.parkingLotId?.lotName || 'Parking Facility',
-        physicalAddress: a.parkingLotId?.address || a.parkingLotId?.physicalAddress?.streetAddress || '',
+        physicalAddress:
+          a.parkingLotId?.address || a.parkingLotId?.physicalAddress?.streetAddress || '',
         assignedAt: a.assignedAt,
         employeeId: a.employeeId || null,
         assignmentReason: a.assignmentReason || null,
@@ -3061,17 +3269,21 @@ class OwnerService {
       lotName: a.parkingLotId?.parkingName || a.parkingLotId?.lotName || 'Parking Facility',
       assignmentStatus: a.assignmentStatus as 'Active' | 'Inactive',
       assignedAt: a.assignedAt,
-      assignedBy: a.assignedBy ? {
-        _id: (a.assignedBy as any)._id.toString(),
-        fullName: (a.assignedBy as any).fullName,
-        email: (a.assignedBy as any).email,
-      } : undefined,
+      assignedBy: a.assignedBy
+        ? {
+            _id: (a.assignedBy as any)._id.toString(),
+            fullName: (a.assignedBy as any).fullName,
+            email: (a.assignedBy as any).email,
+          }
+        : undefined,
       unassignedAt: a.unassignedAt || null,
-      unassignedBy: a.unassignedBy ? {
-        _id: (a.unassignedBy as any)._id.toString(),
-        fullName: (a.unassignedBy as any).fullName,
-        email: (a.unassignedBy as any).email,
-      } : undefined,
+      unassignedBy: a.unassignedBy
+        ? {
+            _id: (a.unassignedBy as any)._id.toString(),
+            fullName: (a.unassignedBy as any).fullName,
+            email: (a.unassignedBy as any).email,
+          }
+        : undefined,
       assignmentReason: a.assignmentReason || null,
       employeeId: a.employeeId || null,
     }));
@@ -3401,14 +3613,22 @@ class OwnerService {
     // 1. If updating accountStatus ('Active' | 'Suspended')
     if (input.accountStatus) {
       if (!['Active', 'Suspended'].includes(input.accountStatus)) {
-        throw new AppError('Invalid account status. Allowed values: Active, Suspended.', 400, 'E001');
+        throw new AppError(
+          'Invalid account status. Allowed values: Active, Suspended.',
+          400,
+          'E001',
+        );
       }
 
       staffUser.accountStatus = input.accountStatus;
       await staffUser.save();
 
-      const actionCode = input.accountStatus === 'Suspended' ? 'STAFF_SUSPENDED' : 'STAFF_ACTIVATED';
-      const actionTitle = input.accountStatus === 'Suspended' ? 'Security Staff Suspended' : 'Security Staff Activated';
+      const actionCode =
+        input.accountStatus === 'Suspended' ? 'STAFF_SUSPENDED' : 'STAFF_ACTIVATED';
+      const actionTitle =
+        input.accountStatus === 'Suspended'
+          ? 'Security Staff Suspended'
+          : 'Security Staff Activated';
 
       await auditService.log({
         userId: ownerObjectId,
@@ -3534,7 +3754,11 @@ class OwnerService {
           _id: { $ne: staffObjectId },
         });
         if (existing) {
-          throw new AppError('This mobile number is already in use by another account.', 409, 'E008');
+          throw new AppError(
+            'This mobile number is already in use by another account.',
+            409,
+            'E008',
+          );
         }
         staffUser.mobileNumber = mobile;
         staffUser.mobileVerified = false;
@@ -3837,11 +4061,14 @@ export interface OwnerBookingDetailResult extends OwnerBookingItem {
     eventDescription?: string | null | undefined;
     eventSource: string;
     eventTime: Date;
-    performedBy?: {
-      _id: string;
-      fullName: string;
-      role?: string | undefined;
-    } | null | undefined;
+    performedBy?:
+      | {
+          _id: string;
+          fullName: string;
+          role?: string | undefined;
+        }
+      | null
+      | undefined;
     metadata?: Record<string, unknown> | undefined;
   }>;
   payments: Array<{
@@ -3856,15 +4083,17 @@ export interface OwnerBookingDetailResult extends OwnerBookingItem {
     gatewayPaymentId?: string | null | undefined;
     refundAmount?: number | undefined;
     refundDate?: Date | null | undefined;
-    refunds?: Array<{
-      refundReference: string;
-      refundAmount: number;
-      refundStatus: string;
-      refundReason: string;
-      initiatedAt: Date;
-      completedAt?: Date | null | undefined;
-      remarks?: string | null | undefined;
-    }> | undefined;
+    refunds?:
+      | Array<{
+          refundReference: string;
+          refundAmount: number;
+          refundStatus: string;
+          refundReason: string;
+          initiatedAt: Date;
+          completedAt?: Date | null | undefined;
+          remarks?: string | null | undefined;
+        }>
+      | undefined;
     createdAt: Date;
   }>;
   canCancel: boolean;
@@ -3984,6 +4213,10 @@ export interface OwnerParkingLotBusinessUpdate {
   closingTime?: string;
   isOpen24Hours?: boolean;
   hourlyRate?: number;
+  carHourlyRate?: number;
+  suvHourlyRate?: number;
+  bikeHourlyRate?: number;
+  evChargingRatePerHour?: number;
   gracePeriodMinutes?: number;
   amenities?: string[];
   parkingStatus?: 'Active' | 'Inactive' | 'Under Maintenance' | 'Temporarily Closed';

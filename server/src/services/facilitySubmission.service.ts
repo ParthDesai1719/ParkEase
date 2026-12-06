@@ -12,7 +12,7 @@ import {
 import { UserModel, type User } from '../models/User.js';
 import { RoleModel, type Role } from '../models/Role.js';
 import { AppError } from '../utils/AppError.js';
-import { emailService } from './email.service.js';
+import { emailService, generateParkEaseEmailHtml, getActiveAdminEmails } from './email.service.js';
 import { normalizeIp } from '../utils/ip.js';
 import { emitFacilityStatusUpdate } from '../socket.js';
 import { notificationService } from './notification.service.js';
@@ -385,10 +385,7 @@ class FacilitySubmissionService {
       );
     }
 
-    if (
-      submission.submissionStatus === 'Approved' ||
-      submission.submissionStatus === 'Rejected'
-    ) {
+    if (submission.submissionStatus === 'Approved' || submission.submissionStatus === 'Rejected') {
       throw new AppError(
         `Submissions with status "${submission.submissionStatus}" cannot be modified.`,
         400,
@@ -407,7 +404,8 @@ class FacilitySubmissionService {
     if (input.contactEmail !== undefined) submission.contactEmail = input.contactEmail;
 
     if (input.location) {
-      if (input.location.address !== undefined) submission.location.address = input.location.address;
+      if (input.location.address !== undefined)
+        submission.location.address = input.location.address;
       if (input.location.addressLine1 !== undefined)
         submission.location.addressLine1 = input.location.addressLine1;
       if (input.location.addressLine2 !== undefined)
@@ -456,7 +454,8 @@ class FacilitySubmissionService {
       if (input.operatingInfo.scheduleType !== undefined)
         submission.operatingInfo.scheduleType = input.operatingInfo.scheduleType;
       if (input.operatingInfo.dailySchedules !== undefined)
-        submission.operatingInfo.dailySchedules = input.operatingInfo.dailySchedules as typeof submission.operatingInfo.dailySchedules;
+        submission.operatingInfo.dailySchedules = input.operatingInfo
+          .dailySchedules as typeof submission.operatingInfo.dailySchedules;
     }
 
     if (input.pricing) {
@@ -512,7 +511,9 @@ class FacilitySubmissionService {
       (!submission.primaryImageUrl || submission.primaryImageUrl === '') &&
       submission.photos.length > 0
     ) {
-      const p = submission.photos.find((item: { isPrimary: boolean; url: string }) => item.isPrimary);
+      const p = submission.photos.find(
+        (item: { isPrimary: boolean; url: string }) => item.isPrimary,
+      );
       submission.primaryImageUrl = p ? p.url : (submission.photos[0]?.url ?? '');
     }
 
@@ -535,8 +536,7 @@ class FacilitySubmissionService {
 
     // If submission is already submitted or under review, record history and notify administrators
     const wasAlreadySubmitted =
-      submission.submissionStatus === 'Submitted' ||
-      submission.submissionStatus === 'Under Review';
+      submission.submissionStatus === 'Submitted' || submission.submissionStatus === 'Under Review';
 
     if (wasAlreadySubmitted) {
       const ownerName = (owner as any).fullName || 'Owner';
@@ -734,7 +734,9 @@ class FacilitySubmissionService {
           errors.push('Every floor must have a valid Floor Name.');
         }
         if (!Number.isInteger(f.slotCount) || f.slotCount < 0) {
-          errors.push(`Floor "${f.floorName}" has an invalid slot count. Must be a non-negative integer.`);
+          errors.push(
+            `Floor "${f.floorName}" has an invalid slot count. Must be a non-negative integer.`,
+          );
         }
       }
 
@@ -752,7 +754,9 @@ class FacilitySubmissionService {
     // Zone validation
     if (submission.zones && submission.zones.length > 0) {
       const validFloorNames = new Set(
-        (submission.floors || []).map((f: { floorName: string }) => f.floorName.trim().toLowerCase()),
+        (submission.floors || []).map((f: { floorName: string }) =>
+          f.floorName.trim().toLowerCase(),
+        ),
       );
       const zoneKeys = new Set<string>();
       const floorZoneSums: Record<string, number> = {};
@@ -779,7 +783,9 @@ class FacilitySubmissionService {
         zoneKeys.add(zoneKey);
 
         if (!Number.isInteger(z.slotCount) || z.slotCount < 0) {
-          errors.push(`Zone "${z.zoneName}" has an invalid slot count. Must be a non-negative integer.`);
+          errors.push(
+            `Zone "${z.zoneName}" has an invalid slot count. Must be a non-negative integer.`,
+          );
         } else {
           floorZoneSums[trimmedFloorName.toLowerCase()] =
             (floorZoneSums[trimmedFloorName.toLowerCase()] || 0) + z.slotCount;
@@ -885,9 +891,7 @@ class FacilitySubmissionService {
       reviewedAt: null,
     });
 
-    const actionCode = isResubmission
-      ? 'FACILITY_RESUBMITTED'
-      : 'FACILITY_SUBMITTED';
+    const actionCode = isResubmission ? 'FACILITY_RESUBMITTED' : 'FACILITY_SUBMITTED';
 
     const actionTitle = isResubmission
       ? 'Parking Facility Submission Resubmitted'
@@ -964,56 +968,29 @@ class FacilitySubmissionService {
       console.warn('Failed to dispatch admin facility submission notifications:', adminNotifErr);
     }
 
-    // Dispatch "Parking Facility Submission Received" Email to Owner (Nodemailer / Mailpit)
+    // Dispatch "Parking Facility Submission Received" Email to Owner & Admin (ParkEase Template)
+    const clientUrl = env.CLIENT_URL || 'http://localhost:5173';
     const emailSubject = `ParkEase — Parking Facility Submission Received [${submission.submissionReference}]`;
-    const emailHtml = `
-      <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 24px; color: #1e293b; background-color: #ffffff; border: 1px solid #e2e8f0; border-radius: 8px;">
-        <div style="text-align: center; margin-bottom: 24px;">
-          <h2 style="color: #ea580c; margin: 0; font-size: 24px;">ParkEase</h2>
-          <p style="color: #64748b; margin-top: 4px; font-size: 13px;">Smart Parking Mobility Platform</p>
-        </div>
-
-        <div style="background-color: #fff7ed; border-left: 4px solid #ea580c; padding: 16px; margin-bottom: 24px; border-radius: 4px;">
-          <h3 style="margin: 0 0 8px 0; color: #9a3412; font-size: 16px;">Parking Facility Setup Request Received</h3>
-          <p style="margin: 0; font-size: 14px; line-height: 1.5; color: #7c2d12;">
-            Hello <strong>${owner.fullName}</strong>, your parking facility submission for <strong>${submission.facilityName}</strong> has been successfully received by our administration team.
-          </p>
-        </div>
-
-        <table style="width: 100%; border-collapse: collapse; margin-bottom: 24px; font-size: 14px;">
-          <tr style="border-bottom: 1px solid #e2e8f0;">
-            <td style="padding: 10px 0; color: #64748b;">Submission ID:</td>
-            <td style="padding: 10px 0; font-weight: 600; text-align: right; color: #0f172a;">${submission.submissionReference}</td>
-          </tr>
-          <tr style="border-bottom: 1px solid #e2e8f0;">
-            <td style="padding: 10px 0; color: #64748b;">Facility Name:</td>
-            <td style="padding: 10px 0; font-weight: 600; text-align: right; color: #0f172a;">${submission.facilityName}</td>
-          </tr>
-          <tr style="border-bottom: 1px solid #e2e8f0;">
-            <td style="padding: 10px 0; color: #64748b;">Submitted Capacity:</td>
-            <td style="padding: 10px 0; font-weight: 600; text-align: right; color: #0f172a;">${submission.capacity.totalSlots} Slots</td>
-          </tr>
-          <tr style="border-bottom: 1px solid #e2e8f0;">
-            <td style="padding: 10px 0; color: #64748b;">Status:</td>
-            <td style="padding: 10px 0; font-weight: 600; text-align: right; color: #ea580c;">Submitted (Under Administrator Survey)</td>
-          </tr>
+    const emailHtml = generateParkEaseEmailHtml({
+      title: 'Parking Facility Submission Received',
+      subtitle: `${submission.facilityName} (${submission.submissionReference})`,
+      badge: { text: 'Submission Received', variant: 'info' },
+      bodyHtml: `
+        <p style="margin: 0 0 14px 0;">Hello <strong>${owner.fullName}</strong>,</p>
+        <p style="margin: 0 0 16px 0;">Your parking facility submission for <strong>${submission.facilityName}</strong> has been received by our administration team.</p>
+        <table style="width: 100%; border-collapse: collapse; margin-bottom: 18px; font-size: 13px;">
+          <tr style="border-bottom: 1px solid #e2e8f0;"><td style="padding: 8px 0; color: #64748b;">Submission Reference</td><td style="padding: 8px 0; font-weight: 700; text-align: right; color: #0f172a;">${submission.submissionReference}</td></tr>
+          <tr style="border-bottom: 1px solid #e2e8f0;"><td style="padding: 8px 0; color: #64748b;">Submitted Capacity</td><td style="padding: 8px 0; font-weight: 700; text-align: right; color: #0f172a;">${submission.capacity.totalSlots} Slots</td></tr>
+          <tr><td style="padding: 8px 0; color: #64748b;">Current Status</td><td style="padding: 8px 0; font-weight: 700; text-align: right; color: #ea580c;">Submitted (Under Admin Review)</td></tr>
         </table>
-
-        <div style="background-color: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; padding: 16px; margin-bottom: 24px;">
-          <h4 style="margin: 0 0 8px 0; font-size: 13px; color: #334155; text-transform: uppercase; letter-spacing: 0.5px;">Next Steps in the Facility Workflow</h4>
-          <ol style="margin: 0; padding-left: 20px; font-size: 13px; color: #475569; line-height: 1.6;">
-            <li>Our Administrator will review your submitted facility reference data, capacity counts, and photos.</li>
-            <li>If changes are needed, you will receive feedback and an opportunity to update your submission.</li>
-            <li>Once approved, the Administrator creates the official Parking Lot, Floors, Zones, and exact Slots in the 2D Layout Designer.</li>
-            <li>After official layout publication and activation, your facility will become bookable by drivers.</li>
-          </ol>
-        </div>
-
-        <p style="font-size: 12px; color: #94a3b8; text-align: center; margin-top: 32px; border-top: 1px solid #e2e8f0; padding-top: 16px;">
-          Note: This submission contains reference information only. Official parking layouts and customer activation are administered exclusively by the platform.
-        </p>
-      </div>
-    `;
+        <p style="margin: 0; font-size: 13px; color: #475569;">Next: Admin reviews &amp; approves your facility → Admin designs &amp; publishes the 2D layout → You review/confirm → Facility goes live.</p>
+      `,
+      ctaButton: {
+        text: 'Track Submission',
+        url: `${clientUrl}/owner/submissions/${submission._id}`,
+        variant: 'primary',
+      },
+    });
 
     void emailService.sendEmail({
       to: owner.email,
@@ -1021,6 +998,39 @@ class FacilitySubmissionService {
       html: emailHtml,
       emailType: 'SYSTEM_NOTIFICATION',
     });
+
+    void getActiveAdminEmails()
+      .then((adminEmails) => {
+        if (!adminEmails.length) return;
+        const adminHtml = generateParkEaseEmailHtml({
+          title: 'New Parking Facility Submission',
+          subtitle: `${submission.facilityName} (${submission.submissionReference})`,
+          badge: {
+            text: isResubmission ? 'Resubmission Received' : 'New Submission',
+            variant: 'warning',
+          },
+          bodyHtml: `
+            <p style="margin: 0 0 14px 0;">Hello Administrator,</p>
+            <p style="margin: 0 0 16px 0;">Parking Owner <strong>${owner.fullName}</strong> (${owner.email}) has submitted <strong>${submission.facilityName}</strong> for review.</p>
+            <table style="width: 100%; border-collapse: collapse; margin-bottom: 16px; font-size: 13px;">
+              <tr style="border-bottom: 1px solid #e2e8f0;"><td style="padding: 8px 0; color: #64748b;">Submission Ref</td><td style="padding: 8px 0; font-weight: 700; text-align: right; color: #0f172a;">${submission.submissionReference}</td></tr>
+              <tr><td style="padding: 8px 0; color: #64748b;">Total Capacity</td><td style="padding: 8px 0; font-weight: 700; text-align: right; color: #0f172a;">${submission.capacity.totalSlots} Slots</td></tr>
+            </table>
+          `,
+          ctaButton: {
+            text: 'Review Submission',
+            url: `${clientUrl}/admin/facilities/${submission._id}`,
+            variant: 'primary',
+          },
+        });
+        return emailService.sendEmail({
+          to: adminEmails,
+          subject: `[ParkEase Admin] New Facility Submission: ${submission.facilityName} [${submission.submissionReference}]`,
+          html: adminHtml,
+          emailType: 'SYSTEM_NOTIFICATION',
+        });
+      })
+      .catch((e) => console.warn('Failed to email admins on submission:', e));
 
     return submission.toObject();
   }
@@ -1054,9 +1064,9 @@ class FacilitySubmissionService {
       );
     }
 
-    await (
-      ParkingFacilitySubmissionModel as mongoose.Model<ParkingFacilitySubmission>
-    ).deleteOne({ _id: new mongoose.Types.ObjectId(submissionId) });
+    await (ParkingFacilitySubmissionModel as mongoose.Model<ParkingFacilitySubmission>).deleteOne({
+      _id: new mongoose.Types.ObjectId(submissionId),
+    });
 
     // Audit log
     await AuditLogModel.create({
@@ -1110,8 +1120,7 @@ class FacilitySubmissionService {
     // If not Admin, ensure this file is referenced in a submission owned by this user OR has the owner's userId prefix in filename
     if (roleCode !== 'ADMIN') {
       const isOwnerByPrefix =
-        safeFilename.startsWith(`photo-${userId}-`) ||
-        safeFilename.startsWith(`plan-${userId}-`);
+        safeFilename.startsWith(`photo-${userId}-`) || safeFilename.startsWith(`plan-${userId}-`);
 
       let isAuthorized = isOwnerByPrefix;
       if (!isAuthorized) {
@@ -1197,7 +1206,9 @@ class FacilitySubmissionService {
         .limit(limit)
         .lean()
         .exec(),
-      (ParkingFacilitySubmissionModel as mongoose.Model<ParkingFacilitySubmission>).countDocuments(query),
+      (ParkingFacilitySubmissionModel as mongoose.Model<ParkingFacilitySubmission>).countDocuments(
+        query,
+      ),
       (ParkingFacilitySubmissionModel as mongoose.Model<ParkingFacilitySubmission>).aggregate([
         {
           $group: {
@@ -1341,7 +1352,9 @@ class FacilitySubmissionService {
     }
 
     // Email Dispatch to Owner
-    const owner = await (UserModel as mongoose.Model<User>).findById(submission.ownerId).select('email fullName');
+    const owner = await (UserModel as mongoose.Model<User>)
+      .findById(submission.ownerId)
+      .select('email fullName');
     if (owner?.email) {
       const emailSubject = `ParkEase — Facility Setup Under Review [${submission.submissionReference}]`;
       const emailHtml = `
@@ -1359,12 +1372,14 @@ class FacilitySubmissionService {
           <p style="font-size: 14px; color: #475569; line-height: 1.6;">Our team is reviewing the submitted capacity counts, floor/zone declarations, and photos. You will receive an update once the review is completed.</p>
         </div>
       `;
-      void emailService.sendEmail({
-        to: owner.email,
-        subject: emailSubject,
-        html: emailHtml,
-        emailType: 'SYSTEM_NOTIFICATION',
-      }).catch((e) => console.warn('Failed to send review email:', e));
+      void emailService
+        .sendEmail({
+          to: owner.email,
+          subject: emailSubject,
+          html: emailHtml,
+          emailType: 'SYSTEM_NOTIFICATION',
+        })
+        .catch((e) => console.warn('Failed to send review email:', e));
     }
 
     return submission.toObject ? submission.toObject() : submission;
@@ -1402,15 +1417,27 @@ class FacilitySubmissionService {
     }
 
     if (submission.submissionStatus === 'Draft') {
-      throw new AppError('Cannot request changes on a Draft submission.', 400, 'INVALID_STATUS_TRANSITION');
+      throw new AppError(
+        'Cannot request changes on a Draft submission.',
+        400,
+        'INVALID_STATUS_TRANSITION',
+      );
     }
 
     if (submission.submissionStatus === 'Approved') {
-      throw new AppError('Cannot request changes on an already Approved submission.', 400, 'ALREADY_APPROVED');
+      throw new AppError(
+        'Cannot request changes on an already Approved submission.',
+        400,
+        'ALREADY_APPROVED',
+      );
     }
 
     if (submission.submissionStatus === 'Rejected') {
-      throw new AppError('Cannot request changes on a Rejected submission.', 400, 'ALREADY_REJECTED');
+      throw new AppError(
+        'Cannot request changes on a Rejected submission.',
+        400,
+        'ALREADY_REJECTED',
+      );
     }
 
     submission.submissionStatus = 'Changes Requested';
@@ -1472,7 +1499,9 @@ class FacilitySubmissionService {
     }
 
     // Email to Owner
-    const owner = await (UserModel as mongoose.Model<User>).findById(submission.ownerId).select('email fullName');
+    const owner = await (UserModel as mongoose.Model<User>)
+      .findById(submission.ownerId)
+      .select('email fullName');
     if (owner?.email) {
       const emailSubject = `ParkEase — Action Required: Changes Requested [${submission.submissionReference}]`;
       const emailHtml = `
@@ -1494,12 +1523,14 @@ class FacilitySubmissionService {
           <p style="font-size: 14px; color: #475569;">Please log in to your Owner Dashboard, review the details, update the requested fields, and resubmit your application.</p>
         </div>
       `;
-      void emailService.sendEmail({
-        to: owner.email,
-        subject: emailSubject,
-        html: emailHtml,
-        emailType: 'SYSTEM_NOTIFICATION',
-      }).catch((e) => console.warn('Failed to send changes requested email:', e));
+      void emailService
+        .sendEmail({
+          to: owner.email,
+          subject: emailSubject,
+          html: emailHtml,
+          emailType: 'SYSTEM_NOTIFICATION',
+        })
+        .catch((e) => console.warn('Failed to send changes requested email:', e));
     }
 
     return submission.toObject ? submission.toObject() : submission;
@@ -1603,33 +1634,36 @@ class FacilitySubmissionService {
       console.warn('Failed to send approval notification:', notifErr);
     }
 
-    // Email to Owner
-    const owner = await (UserModel as mongoose.Model<User>).findById(submission.ownerId).select('email fullName');
+    // Email to Owner (ParkEase Template)
+    const owner = await (UserModel as mongoose.Model<User>)
+      .findById(submission.ownerId)
+      .select('email fullName');
     if (owner?.email) {
+      const clientUrl = env.CLIENT_URL || 'http://localhost:5173';
       const emailSubject = `ParkEase — Facility Setup Approved [${submission.submissionReference}]`;
-      const emailHtml = `
-        <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 24px; color: #1e293b; background-color: #ffffff; border: 1px solid #e2e8f0; border-radius: 8px;">
-          <div style="text-align: center; margin-bottom: 24px;">
-            <h2 style="color: #ea580c; margin: 0; font-size: 24px;">ParkEase</h2>
-            <p style="color: #64748b; margin-top: 4px; font-size: 13px;">Smart Parking Mobility Platform</p>
-          </div>
-          <div style="background-color: #f0fdf4; border-left: 4px solid #16a34a; padding: 16px; margin-bottom: 24px; border-radius: 4px;">
-            <h3 style="margin: 0 0 8px 0; color: #15803d; font-size: 16px;">Facility Setup Request Approved!</h3>
-            <p style="margin: 0; font-size: 14px; line-height: 1.5; color: #166534;">
-              Hello <strong>${owner.fullName}</strong>, your parking facility survey and setup details for <strong>${submission.facilityName}</strong> (${submission.submissionReference}) have been reviewed and approved by the platform administration.
-            </p>
-          </div>
-          <p style="font-size: 14px; color: #475569; line-height: 1.6;">
-            <strong>Next Steps:</strong> Approval completes Stage 1. Platform Administrators will independently configure the official parking lot records, map physical floors and slots in the 2D layout designer, and activate driver bookings.
-          </p>
-        </div>
-      `;
-      void emailService.sendEmail({
-        to: owner.email,
-        subject: emailSubject,
-        html: emailHtml,
-        emailType: 'SYSTEM_NOTIFICATION',
-      }).catch((e) => console.warn('Failed to send approval email:', e));
+      const emailHtml = generateParkEaseEmailHtml({
+        title: 'Facility Setup Approved',
+        subtitle: `${submission.facilityName} (${submission.submissionReference})`,
+        badge: { text: 'Submission Approved', variant: 'success' },
+        bodyHtml: `
+          <p style="margin: 0 0 14px 0;">Hello <strong>${owner.fullName}</strong>,</p>
+          <p style="margin: 0 0 16px 0;">Your parking facility setup submission for <strong>${submission.facilityName}</strong> (Ref: <strong>${submission.submissionReference}</strong>) has been reviewed and approved by the ParkEase administration team.</p>
+          <p style="margin: 0; font-size: 13px; color: #475569;"><strong>Next Steps:</strong> Our team will now create your official parking lot structure and publish the interactive 2D layout for your review and confirmation before going live.</p>
+        `,
+        ctaButton: {
+          text: 'View Facility Status',
+          url: `${clientUrl}/owner/submissions/${submission._id}`,
+          variant: 'success',
+        },
+      });
+      void emailService
+        .sendEmail({
+          to: owner.email,
+          subject: emailSubject,
+          html: emailHtml,
+          emailType: 'SYSTEM_NOTIFICATION',
+        })
+        .catch((e) => console.warn('Failed to send approval email:', e));
     }
 
     return submission.toObject ? submission.toObject() : submission;
@@ -1672,7 +1706,11 @@ class FacilitySubmissionService {
     }
 
     if (submission.submissionStatus === 'Approved') {
-      throw new AppError('Cannot reject an already Approved facility submission.', 400, 'ALREADY_APPROVED');
+      throw new AppError(
+        'Cannot reject an already Approved facility submission.',
+        400,
+        'ALREADY_APPROVED',
+      );
     }
 
     submission.submissionStatus = 'Rejected';
@@ -1737,7 +1775,9 @@ class FacilitySubmissionService {
     }
 
     // Email to Owner
-    const owner = await (UserModel as mongoose.Model<User>).findById(submission.ownerId).select('email fullName');
+    const owner = await (UserModel as mongoose.Model<User>)
+      .findById(submission.ownerId)
+      .select('email fullName');
     if (owner?.email) {
       const emailSubject = `ParkEase — Facility Setup Rejected [${submission.submissionReference}]`;
       const emailHtml = `
@@ -1758,12 +1798,14 @@ class FacilitySubmissionService {
           </div>
         </div>
       `;
-      void emailService.sendEmail({
-        to: owner.email,
-        subject: emailSubject,
-        html: emailHtml,
-        emailType: 'SYSTEM_NOTIFICATION',
-      }).catch((e) => console.warn('Failed to send rejection email:', e));
+      void emailService
+        .sendEmail({
+          to: owner.email,
+          subject: emailSubject,
+          html: emailHtml,
+          emailType: 'SYSTEM_NOTIFICATION',
+        })
+        .catch((e) => console.warn('Failed to send rejection email:', e));
     }
 
     return submission.toObject ? submission.toObject() : submission;

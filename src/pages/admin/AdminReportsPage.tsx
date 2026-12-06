@@ -34,14 +34,16 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import {
-  createPdfManifestTable,
-  openParkEasePdfPrintWindow,
-} from '@/lib/pdfThemeHelper';
+import { createPdfManifestTable, openParkEasePdfPrintWindow } from '@/lib/pdfThemeHelper';
 
 type ReportType = 'revenue' | 'occupancy' | 'parking_usage' | 'customer' | 'booking';
 
-const REPORT_TABS: Array<{ id: ReportType; label: string; icon: React.ElementType; description: string }> = [
+const REPORT_TABS: Array<{
+  id: ReportType;
+  label: string;
+  icon: React.ElementType;
+  description: string;
+}> = [
   {
     id: 'revenue',
     label: 'Revenue Report',
@@ -84,10 +86,16 @@ export const AdminReportsPage: React.FC = () => {
   // Filter States
   const [dateFrom, setDateFrom] = useState<string>(searchParams.get('dateFrom') || '');
   const [dateTo, setDateTo] = useState<string>(searchParams.get('dateTo') || '');
-  const [parkingLotId, setParkingLotId] = useState<string>(searchParams.get('parkingLotId') || 'ALL');
+  const [parkingLotId, setParkingLotId] = useState<string>(
+    searchParams.get('parkingLotId') || 'ALL',
+  );
   const [ownerId, setOwnerId] = useState<string>(searchParams.get('ownerId') || 'ALL');
-  const [bookingStatus, setBookingStatus] = useState<string>(searchParams.get('bookingStatus') || 'ALL');
-  const [paymentStatus, setPaymentStatus] = useState<string>(searchParams.get('paymentStatus') || 'ALL');
+  const [bookingStatus, setBookingStatus] = useState<string>(
+    searchParams.get('bookingStatus') || 'ALL',
+  );
+  const [paymentStatus, setPaymentStatus] = useState<string>(
+    searchParams.get('paymentStatus') || 'ALL',
+  );
   const [bookingType, setBookingType] = useState<string>(searchParams.get('bookingType') || 'ALL');
   const [vehicleType, setVehicleType] = useState<string>(searchParams.get('vehicleType') || 'ALL');
 
@@ -146,53 +154,56 @@ export const AdminReportsPage: React.FC = () => {
   ]);
 
   // Fetch Report Data from Authoritative Backend
-  const generateReport = useCallback(async (isSilent = false) => {
-    if (!isSilent) {
-      setLoading(true);
-      setError(null);
-    }
-    try {
-      const queryParams: AdminReportQueryParams = {
-        reportType: selectedReport,
-        dateFrom: dateFrom || undefined,
-        dateTo: dateTo || undefined,
-        parkingLotId: parkingLotId !== 'ALL' ? parkingLotId : undefined,
-        ownerId: ownerId !== 'ALL' ? ownerId : undefined,
-        bookingStatus: bookingStatus !== 'ALL' ? bookingStatus : undefined,
-        paymentStatus: paymentStatus !== 'ALL' ? paymentStatus : undefined,
-        bookingType: bookingType !== 'ALL' ? bookingType : undefined,
-        vehicleType: vehicleType !== 'ALL' ? vehicleType : undefined,
-        page,
-        limit,
-      };
+  const generateReport = useCallback(
+    async (isSilent = false) => {
+      if (!isSilent) {
+        setLoading(true);
+        setError(null);
+      }
+      try {
+        const queryParams: AdminReportQueryParams = {
+          reportType: selectedReport,
+          dateFrom: dateFrom || undefined,
+          dateTo: dateTo || undefined,
+          parkingLotId: parkingLotId !== 'ALL' ? parkingLotId : undefined,
+          ownerId: ownerId !== 'ALL' ? ownerId : undefined,
+          bookingStatus: bookingStatus !== 'ALL' ? bookingStatus : undefined,
+          paymentStatus: paymentStatus !== 'ALL' ? paymentStatus : undefined,
+          bookingType: bookingType !== 'ALL' ? bookingType : undefined,
+          vehicleType: vehicleType !== 'ALL' ? vehicleType : undefined,
+          page,
+          limit,
+        };
 
-      const result = await adminInsightsApi.getReportData(queryParams);
-      setReportResult(result);
-    } catch (err: any) {
-      console.error('Failed to generate report:', err);
-      if (!isSilent) {
-        const msg = err.response?.data?.message || 'Report generation failed.';
-        setError(msg);
-        toast.error(msg);
+        const result = await adminInsightsApi.getReportData(queryParams);
+        setReportResult(result);
+      } catch (err: any) {
+        console.error('Failed to generate report:', err);
+        if (!isSilent) {
+          const msg = err.response?.data?.message || 'Report generation failed.';
+          setError(msg);
+          toast.error(msg);
+        }
+      } finally {
+        if (!isSilent) {
+          setLoading(false);
+        }
       }
-    } finally {
-      if (!isSilent) {
-        setLoading(false);
-      }
-    }
-  }, [
-    selectedReport,
-    dateFrom,
-    dateTo,
-    parkingLotId,
-    ownerId,
-    bookingStatus,
-    paymentStatus,
-    bookingType,
-    vehicleType,
-    page,
-    limit,
-  ]);
+    },
+    [
+      selectedReport,
+      dateFrom,
+      dateTo,
+      parkingLotId,
+      ownerId,
+      bookingStatus,
+      paymentStatus,
+      bookingType,
+      vehicleType,
+      page,
+      limit,
+    ],
+  );
 
   useEffect(() => {
     generateReport();
@@ -264,14 +275,17 @@ export const AdminReportsPage: React.FC = () => {
         reportResult.columns.map((c) => ({
           content: String(row[c.key] ?? 'N/A'),
           align: (c.align as 'left' | 'center' | 'right') || 'left',
-        }))
+        })),
       ),
     );
 
     // Format metadata summary cards
     const summaryCards = Object.entries(reportResult.summary).map(([k, v]) => ({
       label: k.replace(/([A-Z])/g, ' $1').replace(/^./, (str) => str.toUpperCase()),
-      value: typeof v === 'number' && k.toLowerCase().includes('revenue') ? `₹${v.toLocaleString()}` : String(v),
+      value:
+        typeof v === 'number' && k.toLowerCase().includes('revenue')
+          ? `₹${v.toLocaleString()}`
+          : String(v),
     }));
 
     openParkEasePdfPrintWindow({
@@ -303,7 +317,8 @@ export const AdminReportsPage: React.FC = () => {
             Platform Reports Center
           </h1>
           <p className="text-xs sm:text-sm text-muted-foreground mt-0.5">
-            Generate and export operational, financial, occupancy, and customer reports from authoritative records.
+            Generate and export operational, financial, occupancy, and customer reports from
+            authoritative records.
           </p>
         </div>
 
@@ -330,11 +345,15 @@ export const AdminReportsPage: React.FC = () => {
               }`}
             >
               <div className="flex items-center justify-between mb-2">
-                <Icon className={`h-5 w-5 ${isSelected ? 'text-primary' : 'text-muted-foreground'}`} />
+                <Icon
+                  className={`h-5 w-5 ${isSelected ? 'text-primary' : 'text-muted-foreground'}`}
+                />
                 {isSelected && <Badge className="text-[9px] px-1 py-0 bg-primary">Active</Badge>}
               </div>
               <div>
-                <p className={`text-xs font-bold ${isSelected ? 'text-foreground' : 'text-foreground/90'}`}>
+                <p
+                  className={`text-xs font-bold ${isSelected ? 'text-foreground' : 'text-foreground/90'}`}
+                >
                   {tab.label}
                 </p>
                 <p className="text-[10px] text-muted-foreground line-clamp-2 mt-0.5 leading-tight">
@@ -374,7 +393,10 @@ export const AdminReportsPage: React.FC = () => {
               <Input
                 type="date"
                 value={dateFrom}
-                onChange={(e) => { setDateFrom(e.target.value); setPage(1); }}
+                onChange={(e) => {
+                  setDateFrom(e.target.value);
+                  setPage(1);
+                }}
                 className="h-8 text-xs"
               />
             </div>
@@ -385,7 +407,10 @@ export const AdminReportsPage: React.FC = () => {
               <Input
                 type="date"
                 value={dateTo}
-                onChange={(e) => { setDateTo(e.target.value); setPage(1); }}
+                onChange={(e) => {
+                  setDateTo(e.target.value);
+                  setPage(1);
+                }}
                 className="h-8 text-xs"
               />
             </div>
@@ -396,8 +421,16 @@ export const AdminReportsPage: React.FC = () => {
               selectedReport === 'parking_usage' ||
               selectedReport === 'booking') && (
               <div className="space-y-1">
-                <label className="text-[11px] font-semibold text-muted-foreground">Parking Facility</label>
-                <Select value={parkingLotId} onValueChange={(val) => { setParkingLotId(val); setPage(1); }}>
+                <label className="text-[11px] font-semibold text-muted-foreground">
+                  Parking Facility
+                </label>
+                <Select
+                  value={parkingLotId}
+                  onValueChange={(val) => {
+                    setParkingLotId(val);
+                    setPage(1);
+                  }}
+                >
                   <SelectTrigger className="h-8 text-xs">
                     <SelectValue placeholder="All Facilities" />
                   </SelectTrigger>
@@ -414,10 +447,20 @@ export const AdminReportsPage: React.FC = () => {
             )}
 
             {/* Parking Owner (Revenue, Occupancy, Booking) */}
-            {(selectedReport === 'revenue' || selectedReport === 'occupancy' || selectedReport === 'booking') && (
+            {(selectedReport === 'revenue' ||
+              selectedReport === 'occupancy' ||
+              selectedReport === 'booking') && (
               <div className="space-y-1">
-                <label className="text-[11px] font-semibold text-muted-foreground">Parking Owner</label>
-                <Select value={ownerId} onValueChange={(val) => { setOwnerId(val); setPage(1); }}>
+                <label className="text-[11px] font-semibold text-muted-foreground">
+                  Parking Owner
+                </label>
+                <Select
+                  value={ownerId}
+                  onValueChange={(val) => {
+                    setOwnerId(val);
+                    setPage(1);
+                  }}
+                >
                   <SelectTrigger className="h-8 text-xs">
                     <SelectValue placeholder="All Owners" />
                   </SelectTrigger>
@@ -436,8 +479,16 @@ export const AdminReportsPage: React.FC = () => {
             {/* Payment Status (Revenue, Booking) */}
             {(selectedReport === 'revenue' || selectedReport === 'booking') && (
               <div className="space-y-1">
-                <label className="text-[11px] font-semibold text-muted-foreground">Payment Status</label>
-                <Select value={paymentStatus} onValueChange={(val) => { setPaymentStatus(val); setPage(1); }}>
+                <label className="text-[11px] font-semibold text-muted-foreground">
+                  Payment Status
+                </label>
+                <Select
+                  value={paymentStatus}
+                  onValueChange={(val) => {
+                    setPaymentStatus(val);
+                    setPage(1);
+                  }}
+                >
                   <SelectTrigger className="h-8 text-xs">
                     <SelectValue placeholder="All Payment Statuses" />
                   </SelectTrigger>
@@ -455,8 +506,16 @@ export const AdminReportsPage: React.FC = () => {
             {/* Booking Status (Booking) */}
             {selectedReport === 'booking' && (
               <div className="space-y-1">
-                <label className="text-[11px] font-semibold text-muted-foreground">Booking Status</label>
-                <Select value={bookingStatus} onValueChange={(val) => { setBookingStatus(val); setPage(1); }}>
+                <label className="text-[11px] font-semibold text-muted-foreground">
+                  Booking Status
+                </label>
+                <Select
+                  value={bookingStatus}
+                  onValueChange={(val) => {
+                    setBookingStatus(val);
+                    setPage(1);
+                  }}
+                >
                   <SelectTrigger className="h-8 text-xs">
                     <SelectValue placeholder="All Booking Statuses" />
                   </SelectTrigger>
@@ -474,10 +533,20 @@ export const AdminReportsPage: React.FC = () => {
             )}
 
             {/* Booking Type (Revenue, Usage, Booking) */}
-            {(selectedReport === 'revenue' || selectedReport === 'parking_usage' || selectedReport === 'booking') && (
+            {(selectedReport === 'revenue' ||
+              selectedReport === 'parking_usage' ||
+              selectedReport === 'booking') && (
               <div className="space-y-1">
-                <label className="text-[11px] font-semibold text-muted-foreground">Booking Type</label>
-                <Select value={bookingType} onValueChange={(val) => { setBookingType(val); setPage(1); }}>
+                <label className="text-[11px] font-semibold text-muted-foreground">
+                  Booking Type
+                </label>
+                <Select
+                  value={bookingType}
+                  onValueChange={(val) => {
+                    setBookingType(val);
+                    setPage(1);
+                  }}
+                >
                   <SelectTrigger className="h-8 text-xs">
                     <SelectValue placeholder="All Booking Types" />
                   </SelectTrigger>
@@ -506,13 +575,20 @@ export const AdminReportsPage: React.FC = () => {
       {reportResult && (
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
           {Object.entries(reportResult.summary).map(([key, value]) => {
-            const formattedLabel = key.replace(/([A-Z])/g, ' $1').replace(/^./, (str) => str.toUpperCase());
-            const isRevenue = key.toLowerCase().includes('revenue') || key.toLowerCase().includes('fees') || key.toLowerCase().includes('spent');
+            const formattedLabel = key
+              .replace(/([A-Z])/g, ' $1')
+              .replace(/^./, (str) => str.toUpperCase());
+            const isRevenue =
+              key.toLowerCase().includes('revenue') ||
+              key.toLowerCase().includes('fees') ||
+              key.toLowerCase().includes('spent');
             return (
               <Card key={key} className="p-3 border-border/80 bg-card shadow-xs">
                 <p className="text-[11px] font-semibold text-muted-foreground">{formattedLabel}</p>
                 <p className="text-xl font-bold text-foreground mt-0.5">
-                  {typeof value === 'number' && isRevenue ? `₹${value.toLocaleString()}` : String(value)}
+                  {typeof value === 'number' && isRevenue
+                    ? `₹${value.toLocaleString()}`
+                    : String(value)}
                 </p>
               </Card>
             );
@@ -531,7 +607,8 @@ export const AdminReportsPage: React.FC = () => {
               {reportResult?.reportType || 'Report Ledger'}
             </h3>
             <p className="text-xs text-muted-foreground">
-              Authoritative records generated {reportResult ? new Date(reportResult.generatedAt).toLocaleTimeString() : ''}
+              Authoritative records generated{' '}
+              {reportResult ? new Date(reportResult.generatedAt).toLocaleTimeString() : ''}
             </p>
           </div>
 
@@ -577,16 +654,24 @@ export const AdminReportsPage: React.FC = () => {
             <tbody className="divide-y divide-border text-foreground">
               {loading ? (
                 <tr>
-                  <td colSpan={reportResult?.columns.length || 8} className="py-12 text-center text-muted-foreground">
+                  <td
+                    colSpan={reportResult?.columns.length || 8}
+                    className="py-12 text-center text-muted-foreground"
+                  >
                     <RefreshCw className="h-6 w-6 animate-spin mx-auto mb-2 text-primary" />
                     Generating authoritative backend report...
                   </td>
                 </tr>
               ) : !reportResult || reportResult.rows.length === 0 ? (
                 <tr>
-                  <td colSpan={reportResult?.columns.length || 8} className="py-12 text-center text-muted-foreground">
+                  <td
+                    colSpan={reportResult?.columns.length || 8}
+                    className="py-12 text-center text-muted-foreground"
+                  >
                     <FileText className="h-8 w-8 mx-auto mb-2 opacity-40" />
-                    <p className="font-medium text-foreground">No records matched the selected criteria</p>
+                    <p className="font-medium text-foreground">
+                      No records matched the selected criteria
+                    </p>
                     <p className="text-[11px] text-muted-foreground mt-0.5">
                       Try clearing filters or selecting a broader date range.
                     </p>
@@ -597,7 +682,11 @@ export const AdminReportsPage: React.FC = () => {
                   <tr key={idx} className="hover:bg-muted/30 transition-colors">
                     {reportResult.columns.map((col) => {
                       const val = row[col.key];
-                      const isAmount = col.key.toLowerCase().includes('amount') || col.key.toLowerCase().includes('gross') || col.key.toLowerCase().includes('fee') || col.key.toLowerCase().includes('spent');
+                      const isAmount =
+                        col.key.toLowerCase().includes('amount') ||
+                        col.key.toLowerCase().includes('gross') ||
+                        col.key.toLowerCase().includes('fee') ||
+                        col.key.toLowerCase().includes('spent');
 
                       return (
                         <td
@@ -606,8 +695,8 @@ export const AdminReportsPage: React.FC = () => {
                             col.align === 'right'
                               ? 'text-right font-medium'
                               : col.align === 'center'
-                              ? 'text-center'
-                              : 'text-left'
+                                ? 'text-center'
+                                : 'text-left'
                           }`}
                         >
                           {col.key.toLowerCase().includes('status') ? (
@@ -636,7 +725,8 @@ export const AdminReportsPage: React.FC = () => {
           <div className="p-3 border-t border-border flex flex-col sm:flex-row items-center justify-between gap-3 bg-muted/20 text-xs text-muted-foreground">
             <div>
               Showing {reportResult.pagination.total === 0 ? 0 : (page - 1) * limit + 1} to{' '}
-              {Math.min(page * limit, reportResult.pagination.total)} of {reportResult.pagination.total} records
+              {Math.min(page * limit, reportResult.pagination.total)} of{' '}
+              {reportResult.pagination.total} records
             </div>
 
             <div className="flex items-center gap-2">

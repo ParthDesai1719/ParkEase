@@ -121,6 +121,10 @@ export const OwnerParkingLotDetailPage: React.FC = () => {
     closingTime: '23:59',
     isOpen24Hours: false,
     hourlyRate: 0,
+    carHourlyRate: 0,
+    suvHourlyRate: 0,
+    bikeHourlyRate: 0,
+    evChargingRatePerHour: 0,
     gracePeriodMinutes: 15,
     amenities: [],
     parkingStatus: 'Active',
@@ -139,7 +143,8 @@ export const OwnerParkingLotDetailPage: React.FC = () => {
 
   // Status Change Dialog State
   const [showStatusModal, setShowStatusModal] = useState(false);
-  const [selectedNewStatus, setSelectedNewStatus] = useState<OwnerParkingLotBusinessUpdatePayload['parkingStatus']>('Active');
+  const [selectedNewStatus, setSelectedNewStatus] =
+    useState<OwnerParkingLotBusinessUpdatePayload['parkingStatus']>('Active');
   const [isUpdatingStatus, setIsUpdatingStatus] = useState(false);
 
   // ==========================================================================
@@ -165,7 +170,9 @@ export const OwnerParkingLotDetailPage: React.FC = () => {
   // ==========================================================================
   // TAB 4: ANALYTICS STATE
   // ==========================================================================
-  const [analyticsPreset, setAnalyticsPreset] = useState<'today' | 'this_week' | 'this_month' | 'this_year'>('this_month');
+  const [analyticsPreset, setAnalyticsPreset] = useState<
+    'today' | 'this_week' | 'this_month' | 'this_year'
+  >('this_month');
   const [analyticsData, setAnalyticsData] = useState<OwnerDashboardAnalyticsData | null>(null);
   const [isLoadingAnalytics, setIsLoadingAnalytics] = useState(false);
 
@@ -186,78 +193,109 @@ export const OwnerParkingLotDetailPage: React.FC = () => {
   };
 
   // Fetch Core Facility Details
-  const fetchFacilityData = useCallback(async (isManual = false) => {
-    if (!id) return;
-    try {
-      if (isManual) setIsRefreshing(true);
-      const [lotRes, hierRes] = await Promise.all([
-        getOwnerParkingLotById(id),
-        getOwnerParkingLotHierarchy(id),
-      ]);
+  const fetchFacilityData = useCallback(
+    async (isManual = false) => {
+      if (!id) return;
+      try {
+        if (isManual) setIsRefreshing(true);
+        const [lotRes, hierRes] = await Promise.all([
+          getOwnerParkingLotById(id),
+          getOwnerParkingLotHierarchy(id),
+        ]);
 
-      if (lotRes.success && lotRes.data) {
-        const lotData = lotRes.data;
-        setLot(lotData);
-        setFormData({
-          description: lotData.description || '',
-          contactNumber: lotData.contactNumber || '',
-          supportEmail: lotData.supportEmail || '',
-          openingTime: lotData.openingTime || '00:00',
-          closingTime: lotData.closingTime || '23:59',
-          isOpen24Hours: Boolean(lotData.isOpen24Hours),
-          hourlyRate: Number(lotData.hourlyRate || 0),
-          gracePeriodMinutes: Number(lotData.gracePeriodMinutes ?? 15),
-          amenities: lotData.amenities || [],
-          parkingStatus: (lotData.parkingStatus as OwnerParkingLotBusinessUpdatePayload['parkingStatus']) || 'Active',
-        });
-      }
+        if (lotRes.success && lotRes.data) {
+          const lotData = lotRes.data;
+          setLot(lotData);
+          setFormData({
+            description: lotData.description || '',
+            contactNumber: lotData.contactNumber || '',
+            supportEmail: lotData.supportEmail || '',
+            openingTime: lotData.openingTime || '00:00',
+            closingTime: lotData.closingTime || '23:59',
+            isOpen24Hours: Boolean(lotData.isOpen24Hours),
+            hourlyRate: Number(lotData.hourlyRate || 0),
+            carHourlyRate: Number(lotData.vehiclePricing?.carHourlyRate ?? lotData.hourlyRate ?? 0),
+            suvHourlyRate: Number(
+              lotData.vehiclePricing?.suvHourlyRate ??
+                lotData.vehiclePricing?.carHourlyRate ??
+                lotData.hourlyRate ??
+                0,
+            ),
+            bikeHourlyRate: Number(
+              lotData.vehiclePricing?.bikeHourlyRate ??
+                Math.max(0, Math.round(Number(lotData.hourlyRate || 0) * 0.5)),
+            ),
+            evChargingRatePerHour: Number(
+              lotData.vehiclePricing?.evChargingRatePerHour ??
+                lotData.vehiclePricing?.carHourlyRate ??
+                lotData.hourlyRate ??
+                0,
+            ),
+            gracePeriodMinutes: Number(lotData.gracePeriodMinutes ?? 15),
+            amenities: lotData.amenities || [],
+            parkingStatus:
+              (lotData.parkingStatus as OwnerParkingLotBusinessUpdatePayload['parkingStatus']) ||
+              'Active',
+          });
+        }
 
-      if (hierRes.success && hierRes.data) {
-        setHierarchy(hierRes.data);
-      }
+        if (hierRes.success && hierRes.data) {
+          setHierarchy(hierRes.data);
+        }
 
-      if (isManual) {
-        toast.success('Facility details refreshed.');
+        if (isManual) {
+          setIsRefreshing(false);
+        }
+      } catch (err: unknown) {
+        const msg = err instanceof Error ? err.message : 'Failed to load parking lot details';
+        toast.error(msg);
+      } finally {
+        setIsLoading(false);
+        setIsRefreshing(false);
       }
-    } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Failed to load parking lot details';
-      toast.error(msg);
-    } finally {
-      setIsLoading(false);
-      setIsRefreshing(false);
-    }
-  }, [id]);
+    },
+    [id],
+  );
 
   useEffect(() => {
     void fetchFacilityData();
   }, [fetchFacilityData]);
 
   useLiveSync(() => {
-    void fetchFacilityData(true);
-    void fetchSlotsData();
+    void fetchFacilityData(false);
+    void fetchSlotsData(true);
   });
 
   // Fetch Slots when Slots tab is active
-  const fetchSlotsData = useCallback(async () => {
-    if (!id) return;
-    try {
-      setIsLoadingSlots(true);
-      const res = await getOwnerSlots({
-        parkingLotId: id,
-        status: slotStatusFilter !== 'all' ? slotStatusFilter : undefined,
-        floorId: slotFloorFilter !== 'all' ? slotFloorFilter : undefined,
-        vehicleType: slotVehicleFilter !== 'all' ? slotVehicleFilter : undefined,
-        limit: 100,
-      });
-      if (res.slots) {
-        setSlots(res.slots);
+  const fetchSlotsData = useCallback(
+    async (isSilent = false) => {
+      if (!id) return;
+      try {
+        if (!isSilent) {
+          setIsLoadingSlots(true);
+        }
+        const res = await getOwnerSlots({
+          parkingLotId: id,
+          status: slotStatusFilter !== 'all' ? slotStatusFilter : undefined,
+          floorId: slotFloorFilter !== 'all' ? slotFloorFilter : undefined,
+          vehicleType: slotVehicleFilter !== 'all' ? slotVehicleFilter : undefined,
+          limit: 100,
+        });
+        if (res.slots) {
+          setSlots(res.slots);
+        }
+      } catch {
+        if (!isSilent) {
+          toast.error('Failed to load slots.');
+        }
+      } finally {
+        if (!isSilent) {
+          setIsLoadingSlots(false);
+        }
       }
-    } catch {
-      toast.error('Failed to load slots.');
-    } finally {
-      setIsLoadingSlots(false);
-    }
-  }, [id, slotStatusFilter, slotFloorFilter, slotVehicleFilter]);
+    },
+    [id, slotStatusFilter, slotFloorFilter, slotVehicleFilter],
+  );
 
   useEffect(() => {
     if (activeTab === 'slots') {
@@ -462,13 +500,27 @@ export const OwnerParkingLotDetailPage: React.FC = () => {
   const getFacilityStatusBadge = (status: string) => {
     switch (status) {
       case 'Active':
-        return <Badge className="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold">Active (Live)</Badge>;
+        return (
+          <Badge className="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold">
+            Active (Live)
+          </Badge>
+        );
       case 'Under Maintenance':
-        return <Badge className="bg-amber-600 hover:bg-amber-700 text-white font-semibold">Under Maintenance</Badge>;
+        return (
+          <Badge className="bg-amber-600 hover:bg-amber-700 text-white font-semibold">
+            Under Maintenance
+          </Badge>
+        );
       case 'Temporarily Closed':
-        return <Badge className="bg-rose-600 hover:bg-rose-700 text-white font-semibold">Temporarily Closed</Badge>;
+        return (
+          <Badge className="bg-rose-600 hover:bg-rose-700 text-white font-semibold">
+            Temporarily Closed
+          </Badge>
+        );
       case 'Inactive':
-        return <Badge className="bg-slate-600 text-white font-semibold">Inactive (Draft / Setup)</Badge>;
+        return (
+          <Badge className="bg-slate-600 text-white font-semibold">Inactive (Draft / Setup)</Badge>
+        );
       default:
         return <Badge variant="secondary">{status}</Badge>;
     }
@@ -499,7 +551,8 @@ export const OwnerParkingLotDetailPage: React.FC = () => {
         </div>
         <h2 className="text-xl font-bold text-foreground">Facility Not Found</h2>
         <p className="text-sm text-muted-foreground">
-          The requested parking facility does not exist or you do not have authorized owner access to it.
+          The requested parking facility does not exist or you do not have authorized owner access
+          to it.
         </p>
         <Button asChild variant="outline">
           <Link to="/owner/parking-lots">Back to My Facilities</Link>
@@ -516,11 +569,16 @@ export const OwnerParkingLotDetailPage: React.FC = () => {
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <div className="flex items-center gap-2 text-xs text-muted-foreground mb-1">
-            <Link to="/owner/parking-lots" className="hover:text-primary transition-colors flex items-center gap-1">
+            <Link
+              to="/owner/parking-lots"
+              className="hover:text-primary transition-colors flex items-center gap-1"
+            >
               <ArrowLeft className="w-3.5 h-3.5" /> Back to Parking Lots
             </Link>
             <span>/</span>
-            <span className="text-foreground font-semibold truncate max-w-xs">{lot.parkingName}</span>
+            <span className="text-foreground font-semibold truncate max-w-xs">
+              {lot.parkingName}
+            </span>
           </div>
 
           <div className="flex flex-wrap items-center gap-3">
@@ -528,7 +586,10 @@ export const OwnerParkingLotDetailPage: React.FC = () => {
               {lot.parkingName}
             </h1>
             {getFacilityStatusBadge(lot.parkingStatus)}
-            <Badge variant="outline" className="border-border text-muted-foreground font-mono text-xs">
+            <Badge
+              variant="outline"
+              className="border-border text-muted-foreground font-mono text-xs"
+            >
               {lot.totalSlots} Bays • {lot.totalFloors} Floors
             </Badge>
           </div>
@@ -536,7 +597,7 @@ export const OwnerParkingLotDetailPage: React.FC = () => {
 
         {/* Action Buttons */}
         <div className="flex flex-wrap items-center gap-2">
-          {lot.parkingStatus === 'Inactive' && (
+          {lot.parkingStatus === 'Inactive' && lot.layoutReviewStatus === 'Owner Confirmed' && (
             <Button
               size="sm"
               onClick={() => setShowGoLiveModal(true)}
@@ -565,47 +626,85 @@ export const OwnerParkingLotDetailPage: React.FC = () => {
                 Facility Setup Notice ({lot.parkingStatus})
               </span>
               <p className="text-amber-800/90 dark:text-amber-300">
-                This facility is not currently active for driver bookings. Official slots, live occupancy, and booking intake
-                will activate once verified layout is published and Go-Live activation is confirmed.
+                {lot.layoutReviewStatus === 'Owner Confirmed'
+                  ? '2D layout is confirmed! Click Go-Live Activation to open this facility for public driver bookings.'
+                  : lot.layoutReviewStatus === 'Pending Owner Review'
+                    ? 'Admin has published your 2D parking layout. Please review and confirm it in the 2D Layout Viewer to unlock Go-Live activation.'
+                    : lot.layoutReviewStatus === 'Owner Changes Requested'
+                      ? 'Your layout revision request is with the Admin team. Go-Live activation will unlock after re-publication and your confirmation.'
+                      : 'Waiting for Admin to create and publish the official 2D parking layout. Go-Live activation unlocks after publication and your confirmation.'}
               </p>
             </div>
           </div>
-          <Button
-            size="sm"
-            onClick={() => setShowGoLiveModal(true)}
-            className="bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs shrink-0 cursor-pointer"
-          >
-            Review & Go-Live
-          </Button>
+          {lot.layoutReviewStatus === 'Owner Confirmed' ? (
+            <Button
+              size="sm"
+              onClick={() => setShowGoLiveModal(true)}
+              className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shrink-0 cursor-pointer"
+            >
+              Go-Live Activation
+            </Button>
+          ) : lot.layoutReviewStatus === 'Pending Owner Review' ? (
+            <Button
+              asChild
+              size="sm"
+              className="bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs shrink-0 cursor-pointer"
+            >
+              <Link to={`/owner/parking-lots/${lot._id}/layout`}>Review 2D Layout</Link>
+            </Button>
+          ) : null}
         </div>
       )}
 
       {/* 3. QUICK STATS ROW */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
         <Card className="shadow-2xs border-border/80 p-4 bg-card">
-          <div className="text-[11px] font-extrabold uppercase tracking-wider text-muted-foreground">Total Bays</div>
-          <div className="text-2xl font-black text-foreground mt-1">{lot.totalSlots}</div>
-          <div className="text-[11px] text-muted-foreground mt-0.5">{lot.totalFloors} {lot.totalFloors === 1 ? 'Floor' : 'Floors'} official</div>
-        </Card>
-
-        <Card className="shadow-2xs border-border/80 p-4 bg-card">
-          <div className="text-[11px] font-extrabold uppercase tracking-wider text-muted-foreground">Live Available</div>
-          <div className="text-2xl font-black text-emerald-600 dark:text-emerald-400 mt-1">{isFacilityActive ? lot.availableSlots : '-'}</div>
-          <div className="text-[11px] text-muted-foreground mt-0.5">{isFacilityActive ? `${lot.occupiedSlots ?? 0} Parked` : 'Setup Pending'}</div>
-        </Card>
-
-        <Card className="shadow-2xs border-border/80 p-4 bg-card">
-          <div className="text-[11px] font-extrabold uppercase tracking-wider text-muted-foreground">Base Pricing</div>
-          <div className="text-2xl font-black text-foreground mt-1">₹{lot.hourlyRate}<span className="text-xs font-normal text-muted-foreground">/hr</span></div>
-          <div className="text-[11px] text-muted-foreground mt-0.5">{lot.gracePeriodMinutes ?? 15} mins grace period</div>
-        </Card>
-
-        <Card className="shadow-2xs border-border/80 p-4 bg-card">
-          <div className="text-[11px] font-extrabold uppercase tracking-wider text-muted-foreground">Operating Window</div>
-          <div className="text-2xl font-black text-foreground mt-1">
-            {lot.isOpen24Hours ? '24/7' : `${lot.openingTime || '00:00'} - ${lot.closingTime || '23:59'}`}
+          <div className="text-[11px] font-extrabold uppercase tracking-wider text-muted-foreground">
+            Total Bays
           </div>
-          <div className="text-[11px] text-muted-foreground mt-0.5">{lot.isOpen24Hours ? 'All-Day Access' : 'Scheduled Hours'}</div>
+          <div className="text-2xl font-black text-foreground mt-1">{lot.totalSlots}</div>
+          <div className="text-[11px] text-muted-foreground mt-0.5">
+            {lot.totalFloors} {lot.totalFloors === 1 ? 'Floor' : 'Floors'} official
+          </div>
+        </Card>
+
+        <Card className="shadow-2xs border-border/80 p-4 bg-card">
+          <div className="text-[11px] font-extrabold uppercase tracking-wider text-muted-foreground">
+            Live Available
+          </div>
+          <div className="text-2xl font-black text-emerald-600 dark:text-emerald-400 mt-1">
+            {isFacilityActive ? lot.availableSlots : '-'}
+          </div>
+          <div className="text-[11px] text-muted-foreground mt-0.5">
+            {isFacilityActive ? `${lot.occupiedSlots ?? 0} Parked` : 'Setup Pending'}
+          </div>
+        </Card>
+
+        <Card className="shadow-2xs border-border/80 p-4 bg-card">
+          <div className="text-[11px] font-extrabold uppercase tracking-wider text-muted-foreground">
+            Base Pricing
+          </div>
+          <div className="text-2xl font-black text-foreground mt-1">
+            ₹{lot.hourlyRate}
+            <span className="text-xs font-normal text-muted-foreground">/hr</span>
+          </div>
+          <div className="text-[11px] text-muted-foreground mt-0.5">
+            {lot.gracePeriodMinutes ?? 15} mins grace period
+          </div>
+        </Card>
+
+        <Card className="shadow-2xs border-border/80 p-4 bg-card">
+          <div className="text-[11px] font-extrabold uppercase tracking-wider text-muted-foreground">
+            Operating Window
+          </div>
+          <div className="text-2xl font-black text-foreground mt-1">
+            {lot.isOpen24Hours
+              ? '24/7'
+              : `${lot.openingTime || '00:00'} - ${lot.closingTime || '23:59'}`}
+          </div>
+          <div className="text-[11px] text-muted-foreground mt-0.5">
+            {lot.isOpen24Hours ? 'All-Day Access' : 'Scheduled Hours'}
+          </div>
         </Card>
       </div>
 
@@ -649,7 +748,9 @@ export const OwnerParkingLotDetailPage: React.FC = () => {
                 <span className="text-[11px] font-extrabold uppercase tracking-wider text-muted-foreground block">
                   Public Facility Information
                 </span>
-                <h3 className="text-base font-bold text-foreground mt-1">About This Parking Facility</h3>
+                <h3 className="text-base font-bold text-foreground mt-1">
+                  About This Parking Facility
+                </h3>
                 <p className="text-xs text-muted-foreground mt-2 leading-relaxed whitespace-pre-wrap">
                   {lot.description || 'No detailed facility description provided.'}
                 </p>
@@ -671,7 +772,9 @@ export const OwnerParkingLotDetailPage: React.FC = () => {
                     Open in Maps &rarr;
                   </a>
                 </div>
-                <p className="text-muted-foreground leading-relaxed">{formatAddress(lot.address)}</p>
+                <p className="text-muted-foreground leading-relaxed">
+                  {formatAddress(lot.address)}
+                </p>
               </div>
 
               {/* Supported Vehicle Types */}
@@ -680,7 +783,10 @@ export const OwnerParkingLotDetailPage: React.FC = () => {
                   Supported Vehicle Types
                 </span>
                 <div className="flex flex-wrap gap-2">
-                  {(((lot as unknown as { supportedVehicleTypes?: string[] }).supportedVehicleTypes) || ['Bike', 'Car', 'SUV', 'EV']).map((vt: string) => (
+                  {(
+                    (lot as unknown as { supportedVehicleTypes?: string[] })
+                      .supportedVehicleTypes || ['Bike', 'Car', 'SUV', 'EV']
+                  ).map((vt: string) => (
                     <Badge key={vt} variant="secondary" className="gap-1.5 px-2.5 py-1 text-xs">
                       <Car className="w-3 h-3 text-primary" />
                       {vt}
@@ -707,7 +813,12 @@ export const OwnerParkingLotDetailPage: React.FC = () => {
                             : 'bg-muted/20 border-border/60 text-muted-foreground/60',
                         )}
                       >
-                        <Check className={cn('w-3.5 h-3.5', hasAmenity ? 'text-emerald-600' : 'opacity-20')} />
+                        <Check
+                          className={cn(
+                            'w-3.5 h-3.5',
+                            hasAmenity ? 'text-emerald-600' : 'opacity-20',
+                          )}
+                        />
                         <span className="truncate">{amenity}</span>
                       </div>
                     );
@@ -772,15 +883,21 @@ export const OwnerParkingLotDetailPage: React.FC = () => {
                 <div className="space-y-2 pt-1 text-muted-foreground">
                   <div className="flex items-center justify-between">
                     <span>Gate Phone:</span>
-                    <strong className="text-foreground font-mono">{lot.contactNumber || 'Not specified'}</strong>
+                    <strong className="text-foreground font-mono">
+                      {lot.contactNumber || 'Not specified'}
+                    </strong>
                   </div>
                   <div className="flex items-center justify-between">
                     <span>Gate Email:</span>
-                    <strong className="text-foreground">{lot.supportEmail || 'Not specified'}</strong>
+                    <strong className="text-foreground">
+                      {lot.supportEmail || 'Not specified'}
+                    </strong>
                   </div>
                   <div className="flex items-center justify-between">
                     <span>Grace Period:</span>
-                    <strong className="text-foreground">{lot.gracePeriodMinutes || 15} minutes</strong>
+                    <strong className="text-foreground">
+                      {lot.gracePeriodMinutes || 15} minutes
+                    </strong>
                   </div>
                 </div>
               </Card>
@@ -797,7 +914,9 @@ export const OwnerParkingLotDetailPage: React.FC = () => {
             <div className="flex items-center gap-2 text-muted-foreground">
               <Info className="w-4 h-4 text-primary shrink-0" />
               <span>
-                <strong>Administrator Governance:</strong> Official slot layout, numbering, and physical CAD coordinates are managed by system administrators. Owners may toggle operational availability (Available / Under Maintenance) for temporary inspection.
+                <strong>Administrator Governance:</strong> Official slot layout, numbering, and
+                physical CAD coordinates are managed by system administrators. Owners may toggle
+                operational availability (Available / Under Maintenance) for temporary inspection.
               </span>
             </div>
           </div>
@@ -806,7 +925,9 @@ export const OwnerParkingLotDetailPage: React.FC = () => {
           <Card className="rounded-xl border border-border/80 p-3 bg-card shadow-2xs">
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
               <div>
-                <Label className="text-[11px] font-semibold text-muted-foreground mb-1 block">Slot Status</Label>
+                <Label className="text-[11px] font-semibold text-muted-foreground mb-1 block">
+                  Slot Status
+                </Label>
                 <Select value={slotStatusFilter} onValueChange={setSlotStatusFilter}>
                   <SelectTrigger className="h-8 text-xs">
                     <SelectValue placeholder="All Statuses" />
@@ -822,7 +943,9 @@ export const OwnerParkingLotDetailPage: React.FC = () => {
               </div>
 
               <div>
-                <Label className="text-[11px] font-semibold text-muted-foreground mb-1 block">Vehicle Type</Label>
+                <Label className="text-[11px] font-semibold text-muted-foreground mb-1 block">
+                  Vehicle Type
+                </Label>
                 <Select value={slotVehicleFilter} onValueChange={setSlotVehicleFilter}>
                   <SelectTrigger className="h-8 text-xs">
                     <SelectValue placeholder="All Vehicles" />
@@ -838,7 +961,9 @@ export const OwnerParkingLotDetailPage: React.FC = () => {
               </div>
 
               <div>
-                <Label className="text-[11px] font-semibold text-muted-foreground mb-1 block">Floor</Label>
+                <Label className="text-[11px] font-semibold text-muted-foreground mb-1 block">
+                  Floor
+                </Label>
                 <Select value={slotFloorFilter} onValueChange={setSlotFloorFilter}>
                   <SelectTrigger className="h-8 text-xs">
                     <SelectValue placeholder="All Floors" />
@@ -887,13 +1012,20 @@ export const OwnerParkingLotDetailPage: React.FC = () => {
                     <tbody className="divide-y divide-border/60">
                       {slots.map((slot) => (
                         <tr key={slot._id} className="hover:bg-muted/30 transition-colors">
-                          <td className="py-3 px-4 font-mono font-bold text-foreground">{slot.slotNumber}</td>
-                          <td className="py-3 px-4 font-medium text-foreground">{slot.slotLabel}</td>
+                          <td className="py-3 px-4 font-mono font-bold text-foreground">
+                            {slot.slotNumber}
+                          </td>
+                          <td className="py-3 px-4 font-medium text-foreground">
+                            {slot.slotLabel}
+                          </td>
                           <td className="py-3 px-4 text-muted-foreground">
                             {slot.floorId?.floorName || 'Floor'} • {slot.zoneId?.zoneName || 'Zone'}
                           </td>
                           <td className="py-3 px-4">
-                            <Badge variant="outline" className="text-[10px] px-1.5 py-0 h-4 font-medium">
+                            <Badge
+                              variant="outline"
+                              className="text-[10px] px-1.5 py-0 h-4 font-medium"
+                            >
                               {slot.supportedVehicleType || 'Car'}
                             </Badge>
                           </td>
@@ -917,7 +1049,11 @@ export const OwnerParkingLotDetailPage: React.FC = () => {
                             <Button
                               variant="ghost"
                               size="sm"
-                              disabled={updatingSlotId === slot._id || slot.slotStatus === 'Occupied' || slot.slotStatus === 'Reserved'}
+                              disabled={
+                                updatingSlotId === slot._id ||
+                                slot.slotStatus === 'Occupied' ||
+                                slot.slotStatus === 'Reserved'
+                              }
                               onClick={() => handleToggleSlotStatus(slot)}
                               className="text-xs h-7 px-2 font-semibold text-primary cursor-pointer"
                               title={
@@ -956,7 +1092,10 @@ export const OwnerParkingLotDetailPage: React.FC = () => {
                     key={st}
                     variant={bookingStatusFilter === st ? 'default' : 'outline'}
                     size="sm"
-                    onClick={() => { setBookingStatusFilter(st); setBookingPage(1); }}
+                    onClick={() => {
+                      setBookingStatusFilter(st);
+                      setBookingPage(1);
+                    }}
                     className="h-8 text-xs font-semibold capitalize cursor-pointer"
                   >
                     {st}
@@ -969,7 +1108,10 @@ export const OwnerParkingLotDetailPage: React.FC = () => {
                 <Input
                   placeholder="Booking ref, vehicle, customer..."
                   value={bookingSearch}
-                  onChange={(e) => { setBookingSearch(e.target.value); setBookingPage(1); }}
+                  onChange={(e) => {
+                    setBookingSearch(e.target.value);
+                    setBookingPage(1);
+                  }}
                   className="h-8 pl-8 text-xs"
                 />
               </div>
@@ -1012,8 +1154,12 @@ export const OwnerParkingLotDetailPage: React.FC = () => {
                             {b.bookingReference}
                           </td>
                           <td className="py-3.5 px-4">
-                            <span className="font-bold text-foreground block">{b.customer?.fullName || 'Walk-In Guest'}</span>
-                            <span className="text-[11px] text-muted-foreground">{b.customer?.mobileNumber || 'Direct App'}</span>
+                            <span className="font-bold text-foreground block">
+                              {b.customer?.fullName || 'Walk-In Guest'}
+                            </span>
+                            <span className="text-[11px] text-muted-foreground">
+                              {b.customer?.mobileNumber || 'Direct App'}
+                            </span>
                           </td>
                           <td className="py-3.5 px-4 font-mono font-bold text-foreground">
                             {b.vehicle?.vehicleNumber || 'Unassigned'}
@@ -1022,8 +1168,14 @@ export const OwnerParkingLotDetailPage: React.FC = () => {
                             {b.slot?.slotNumber || 'Assigned Bay'}
                           </td>
                           <td className="py-3.5 px-4 text-muted-foreground text-[11px]">
-                            {new Date(b.scheduledEntryTime).toLocaleString('en-IN', { dateStyle: 'short', timeStyle: 'short' })} &rarr;{' '}
-                            {new Date(b.scheduledExitTime).toLocaleString('en-IN', { timeStyle: 'short' })}
+                            {new Date(b.scheduledEntryTime).toLocaleString('en-IN', {
+                              dateStyle: 'short',
+                              timeStyle: 'short',
+                            })}{' '}
+                            &rarr;{' '}
+                            {new Date(b.scheduledExitTime).toLocaleString('en-IN', {
+                              timeStyle: 'short',
+                            })}
                           </td>
                           <td className="py-3.5 px-4 font-bold text-foreground">
                             ₹{b.totalAmount}
@@ -1057,7 +1209,8 @@ export const OwnerParkingLotDetailPage: React.FC = () => {
               {bookingPagination.totalPages > 1 && (
                 <div className="p-3 border-t border-border/60 flex items-center justify-between text-xs">
                   <span className="text-muted-foreground">
-                    Page {bookingPage} of {bookingPagination.totalPages} ({bookingPagination.totalCount} records)
+                    Page {bookingPage} of {bookingPagination.totalPages} (
+                    {bookingPagination.totalCount} records)
                   </span>
                   <div className="flex gap-2">
                     <Button
@@ -1149,7 +1302,8 @@ export const OwnerParkingLotDetailPage: React.FC = () => {
                     {analyticsData.kpis.occupancyRate || 0}%
                   </div>
                   <span className="text-[11px] text-muted-foreground block mt-0.5">
-                    {analyticsData.kpis.occupiedSlots || 0} / {analyticsData.kpis.totalSlots || 0} Bays Parked
+                    {analyticsData.kpis.occupiedSlots || 0} / {analyticsData.kpis.totalSlots || 0}{' '}
+                    Bays Parked
                   </span>
                 </Card>
 
@@ -1161,7 +1315,9 @@ export const OwnerParkingLotDetailPage: React.FC = () => {
                     {analyticsData.kpis.overstayCount || 0}
                   </div>
                   <span className="text-[11px] text-muted-foreground block mt-0.5">
-                    {analyticsData.kpis.overstayCount ? 'Exceeded Grace Period' : 'All Clear — 0 Overstays'}
+                    {analyticsData.kpis.overstayCount
+                      ? 'Exceeded Grace Period'
+                      : 'All Clear — 0 Overstays'}
                   </span>
                 </Card>
               </div>
@@ -1180,16 +1336,22 @@ export const OwnerParkingLotDetailPage: React.FC = () => {
 
                 {analyticsData.revenueTrends.length === 0 ? (
                   <div className="p-8 text-center text-xs text-muted-foreground">
-                    No payment transactions recorded for this facility during the selected timeframe.
+                    No payment transactions recorded for this facility during the selected
+                    timeframe.
                   </div>
                 ) : (
                   <div className="space-y-2">
                     {analyticsData.revenueTrends.map((t) => (
-                      <div key={t.date} className="flex items-center justify-between text-xs p-2 rounded-lg bg-muted/20 border border-border/60">
+                      <div
+                        key={t.date}
+                        className="flex items-center justify-between text-xs p-2 rounded-lg bg-muted/20 border border-border/60"
+                      >
                         <span className="font-mono font-bold text-foreground">{t.date}</span>
                         <div className="flex items-center gap-4">
                           <span className="text-muted-foreground">{t.transactions} Txns</span>
-                          <span className="font-black text-emerald-600">₹{t.revenue.toLocaleString('en-IN')}</span>
+                          <span className="font-black text-emerald-600">
+                            ₹{t.revenue.toLocaleString('en-IN')}
+                          </span>
                         </div>
                       </div>
                     ))}
@@ -1206,11 +1368,17 @@ export const OwnerParkingLotDetailPage: React.FC = () => {
                   </h3>
                   <div className="divide-y divide-border/60">
                     {analyticsData.floorOccupancy.map((fl) => (
-                      <div key={fl.floorId} className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+                      <div
+                        key={fl.floorId}
+                        className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs"
+                      >
                         <div>
-                          <span className="font-extrabold text-foreground block">{fl.floorName}</span>
+                          <span className="font-extrabold text-foreground block">
+                            {fl.floorName}
+                          </span>
                           <span className="text-[11px] text-muted-foreground">
-                            {fl.occupiedSlots} Occupied • {fl.availableSlots} Available of {fl.totalSlots} Bays
+                            {fl.occupiedSlots} Occupied • {fl.availableSlots} Available of{' '}
+                            {fl.totalSlots} Bays
                           </span>
                         </div>
                         <div className="flex items-center gap-3">
@@ -1220,7 +1388,9 @@ export const OwnerParkingLotDetailPage: React.FC = () => {
                               style={{ width: `${fl.occupancyPercentage}%` }}
                             />
                           </div>
-                          <span className="font-mono font-bold text-xs">{fl.occupancyPercentage}%</span>
+                          <span className="font-mono font-bold text-xs">
+                            {fl.occupancyPercentage}%
+                          </span>
                         </div>
                       </div>
                     ))}
@@ -1257,7 +1427,9 @@ export const OwnerParkingLotDetailPage: React.FC = () => {
               <div className="text-2xl font-black text-foreground mt-1">
                 {reviewsSummary?.totalReviews || reviews.length}
               </div>
-              <span className="text-[11px] text-muted-foreground mt-0.5">Verified driver ratings</span>
+              <span className="text-[11px] text-muted-foreground mt-0.5">
+                Verified driver ratings
+              </span>
             </Card>
 
             <Card className="rounded-xl border border-border/80 p-4 bg-card shadow-2xs">
@@ -1267,7 +1439,9 @@ export const OwnerParkingLotDetailPage: React.FC = () => {
               <div className="text-2xl font-black text-foreground mt-1">
                 {reviewsSummary?.awaitingReplyCount || 0}
               </div>
-              <span className="text-[11px] text-muted-foreground mt-0.5">Reviews requiring reply</span>
+              <span className="text-[11px] text-muted-foreground mt-0.5">
+                Reviews requiring reply
+              </span>
             </Card>
           </div>
 
@@ -1285,7 +1459,10 @@ export const OwnerParkingLotDetailPage: React.FC = () => {
               <div className="p-8 text-center text-xs text-muted-foreground space-y-2">
                 <MessageSquareQuote className="w-8 h-8 text-muted-foreground mx-auto opacity-50" />
                 <p className="font-semibold text-foreground">No Customer Reviews Yet</p>
-                <p>When verified customer drivers review this facility after parking, their feedback will appear here.</p>
+                <p>
+                  When verified customer drivers review this facility after parking, their feedback
+                  will appear here.
+                </p>
               </div>
             ) : (
               <div className="space-y-4 divide-y divide-border/60">
@@ -1300,18 +1477,24 @@ export const OwnerParkingLotDetailPage: React.FC = () => {
                               key={i}
                               className={cn(
                                 'w-3.5 h-3.5',
-                                i < rev.overallRating ? 'fill-amber-500' : 'text-muted-foreground/30',
+                                i < rev.overallRating
+                                  ? 'fill-amber-500'
+                                  : 'text-muted-foreground/30',
                               )}
                             />
                           ))}
                         </div>
                       </div>
                       <span className="text-muted-foreground text-[10px]">
-                        {new Date(rev.createdAt).toLocaleDateString('en-IN', { dateStyle: 'medium' })}
+                        {new Date(rev.createdAt).toLocaleDateString('en-IN', {
+                          dateStyle: 'medium',
+                        })}
                       </span>
                     </div>
 
-                    <p className="text-foreground leading-relaxed">{rev.comment || 'No written commentary provided.'}</p>
+                    <p className="text-foreground leading-relaxed">
+                      {rev.comment || 'No written commentary provided.'}
+                    </p>
 
                     {/* Owner Response */}
                     {rev.ownerReply ? (
@@ -1346,7 +1529,10 @@ export const OwnerParkingLotDetailPage: React.FC = () => {
                             type="button"
                             variant="outline"
                             size="sm"
-                            onClick={() => { setReplyReviewId(null); setReplyText(''); }}
+                            onClick={() => {
+                              setReplyReviewId(null);
+                              setReplyText('');
+                            }}
                             className="h-7 text-xs"
                           >
                             Cancel
@@ -1393,7 +1579,9 @@ export const OwnerParkingLotDetailPage: React.FC = () => {
             <Card className="rounded-xl border border-border/80 shadow-2xs bg-card p-5 space-y-5">
               <div className="border-b border-border/60 pb-3 flex items-center justify-between">
                 <div>
-                  <h3 className="text-base font-bold text-foreground">Facility Business Configuration</h3>
+                  <h3 className="text-base font-bold text-foreground">
+                    Facility Business Configuration
+                  </h3>
                   <p className="text-xs text-muted-foreground mt-0.5">
                     Authorized pricing, operational timings, contact points, and amenities
                   </p>
@@ -1412,11 +1600,15 @@ export const OwnerParkingLotDetailPage: React.FC = () => {
               {/* Status Row */}
               <div className="p-4 rounded-xl border border-border/80 bg-muted/20 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
                 <div>
-                  <span className="text-muted-foreground font-semibold block text-[11px]">Current Operational Status</span>
+                  <span className="text-muted-foreground font-semibold block text-[11px]">
+                    Current Operational Status
+                  </span>
                   <div className="flex items-center gap-2 mt-1">
                     {getFacilityStatusBadge(lot.parkingStatus)}
                     <span className="text-muted-foreground text-[11px]">
-                      {lot.parkingStatus === 'Active' ? 'Facility is live and accepting bookings.' : 'Public bookings paused.'}
+                      {lot.parkingStatus === 'Active'
+                        ? 'Facility is live and accepting bookings.'
+                        : 'Public bookings paused.'}
                     </span>
                   </div>
                 </div>
@@ -1425,7 +1617,10 @@ export const OwnerParkingLotDetailPage: React.FC = () => {
                   variant="outline"
                   size="sm"
                   onClick={() => {
-                    setSelectedNewStatus((lot.parkingStatus as OwnerParkingLotBusinessUpdatePayload['parkingStatus']) || 'Active');
+                    setSelectedNewStatus(
+                      (lot.parkingStatus as OwnerParkingLotBusinessUpdatePayload['parkingStatus']) ||
+                        'Active',
+                    );
                     setShowStatusModal(true);
                   }}
                   className="h-8 text-xs font-bold gap-1.5 cursor-pointer shrink-0"
@@ -1435,24 +1630,92 @@ export const OwnerParkingLotDetailPage: React.FC = () => {
                 </Button>
               </div>
 
-              {/* Pricing & Grace Period */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div className="space-y-1.5">
-                  <Label htmlFor="hourlyRate" className="text-xs font-semibold">
-                    Base Hourly Rate (₹) <span className="text-rose-500">*</span>
+              {/* Vehicle-Type Hourly Rates & Grace Period */}
+              <div className="space-y-3">
+                <div>
+                  <Label className="text-xs font-semibold">
+                    Vehicle-Type Hourly Rates (₹/hr) <span className="text-rose-500">*</span>
                   </Label>
-                  <Input
-                    id="hourlyRate"
-                    type="number"
-                    min="1"
-                    value={formData.hourlyRate}
-                    onChange={(e) => setFormData({ ...formData, hourlyRate: Number(e.target.value) })}
-                    className="text-xs h-9"
-                    required
-                  />
-                  <span className="text-[10px] text-muted-foreground">Standard rate charged per booked hour.</span>
+                  <p className="text-[10px] text-muted-foreground mt-0.5">
+                    Set per-hour pricing for each vehicle type supported at this parking facility.
+                  </p>
                 </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                  <div className="space-y-1.5">
+                    <Label htmlFor="carHourlyRate" className="text-xs font-semibold">
+                      Car (Standard 4W)
+                    </Label>
+                    <Input
+                      id="carHourlyRate"
+                      type="number"
+                      min="0"
+                      value={formData.carHourlyRate ?? formData.hourlyRate ?? 0}
+                      onChange={(e) => {
+                        const val = Math.max(0, Number(e.target.value));
+                        setFormData({ ...formData, carHourlyRate: val, hourlyRate: val });
+                      }}
+                      className="text-xs h-9"
+                      required
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="suvHourlyRate" className="text-xs font-semibold">
+                      SUV / Large Vehicle
+                    </Label>
+                    <Input
+                      id="suvHourlyRate"
+                      type="number"
+                      min="0"
+                      value={formData.suvHourlyRate ?? 0}
+                      onChange={(e) =>
+                        setFormData({
+                          ...formData,
+                          suvHourlyRate: Math.max(0, Number(e.target.value)),
+                        })
+                      }
+                      className="text-xs h-9"
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="bikeHourlyRate" className="text-xs font-semibold">
+                      Bike / Two-Wheeler
+                    </Label>
+                    <Input
+                      id="bikeHourlyRate"
+                      type="number"
+                      min="0"
+                      value={formData.bikeHourlyRate ?? 0}
+                      onChange={(e) =>
+                        setFormData({
+                          ...formData,
+                          bikeHourlyRate: Math.max(0, Number(e.target.value)),
+                        })
+                      }
+                      className="text-xs h-9"
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="evChargingRatePerHour" className="text-xs font-semibold">
+                      EV Charging Bay
+                    </Label>
+                    <Input
+                      id="evChargingRatePerHour"
+                      type="number"
+                      min="0"
+                      value={formData.evChargingRatePerHour ?? 0}
+                      onChange={(e) =>
+                        setFormData({
+                          ...formData,
+                          evChargingRatePerHour: Math.max(0, Number(e.target.value)),
+                        })
+                      }
+                      className="text-xs h-9"
+                    />
+                  </div>
+                </div>
+              </div>
 
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="space-y-1.5">
                   <Label htmlFor="gracePeriod" className="text-xs font-semibold">
                     Grace Period (Minutes)
@@ -1463,10 +1726,14 @@ export const OwnerParkingLotDetailPage: React.FC = () => {
                     min="0"
                     max="60"
                     value={formData.gracePeriodMinutes}
-                    onChange={(e) => setFormData({ ...formData, gracePeriodMinutes: Number(e.target.value) })}
+                    onChange={(e) =>
+                      setFormData({ ...formData, gracePeriodMinutes: Number(e.target.value) })
+                    }
                     className="text-xs h-9"
                   />
-                  <span className="text-[10px] text-muted-foreground">Buffer duration before overstay penalties trigger.</span>
+                  <span className="text-[10px] text-muted-foreground">
+                    Buffer duration before overstay penalties trigger.
+                  </span>
                 </div>
               </div>
 
@@ -1475,7 +1742,9 @@ export const OwnerParkingLotDetailPage: React.FC = () => {
                 <div className="flex items-center justify-between">
                   <div>
                     <Label className="text-xs font-semibold">24/7 All-Day Operation</Label>
-                    <p className="text-[11px] text-muted-foreground">Facility never closes and accepts reservations round the clock</p>
+                    <p className="text-[11px] text-muted-foreground">
+                      Facility never closes and accepts reservations round the clock
+                    </p>
                   </div>
                   <input
                     type="checkbox"
@@ -1488,7 +1757,9 @@ export const OwnerParkingLotDetailPage: React.FC = () => {
                 {!formData.isOpen24Hours && (
                   <div className="grid grid-cols-2 gap-4 pt-1">
                     <div className="space-y-1.5">
-                      <Label htmlFor="openTime" className="text-xs font-semibold">Opening Time</Label>
+                      <Label htmlFor="openTime" className="text-xs font-semibold">
+                        Opening Time
+                      </Label>
                       <Input
                         id="openTime"
                         type="time"
@@ -1498,7 +1769,9 @@ export const OwnerParkingLotDetailPage: React.FC = () => {
                       />
                     </div>
                     <div className="space-y-1.5">
-                      <Label htmlFor="closeTime" className="text-xs font-semibold">Closing Time</Label>
+                      <Label htmlFor="closeTime" className="text-xs font-semibold">
+                        Closing Time
+                      </Label>
                       <Input
                         id="closeTime"
                         type="time"
@@ -1514,7 +1787,9 @@ export const OwnerParkingLotDetailPage: React.FC = () => {
               {/* Contacts */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-border/60">
                 <div className="space-y-1.5">
-                  <Label htmlFor="contactNumber" className="text-xs font-semibold">Gate Phone (Guard Booth / Entrance)</Label>
+                  <Label htmlFor="contactNumber" className="text-xs font-semibold">
+                    Gate Phone (Guard Booth / Entrance)
+                  </Label>
                   <Input
                     id="contactNumber"
                     type="tel"
@@ -1523,10 +1798,14 @@ export const OwnerParkingLotDetailPage: React.FC = () => {
                     onChange={(e) => setFormData({ ...formData, contactNumber: e.target.value })}
                     className="text-xs h-9 font-mono"
                   />
-                  <span className="text-[10px] text-muted-foreground block">Phone line connected to the facility entrance barrier and guard post.</span>
+                  <span className="text-[10px] text-muted-foreground block">
+                    Phone line connected to the facility entrance barrier and guard post.
+                  </span>
                 </div>
                 <div className="space-y-1.5">
-                  <Label htmlFor="supportEmail" className="text-xs font-semibold">Gate Email (Operations Desk)</Label>
+                  <Label htmlFor="supportEmail" className="text-xs font-semibold">
+                    Gate Email (Operations Desk)
+                  </Label>
                   <Input
                     id="supportEmail"
                     type="email"
@@ -1535,13 +1814,17 @@ export const OwnerParkingLotDetailPage: React.FC = () => {
                     onChange={(e) => setFormData({ ...formData, supportEmail: e.target.value })}
                     className="text-xs h-9"
                   />
-                  <span className="text-[10px] text-muted-foreground block">Direct operational email for customer assistance and incident reports.</span>
+                  <span className="text-[10px] text-muted-foreground block">
+                    Direct operational email for customer assistance and incident reports.
+                  </span>
                 </div>
               </div>
 
               {/* Description */}
               <div className="space-y-1.5 pt-2 border-t border-border/60">
-                <Label htmlFor="description" className="text-xs font-semibold">Public Facility Description</Label>
+                <Label htmlFor="description" className="text-xs font-semibold">
+                  Public Facility Description
+                </Label>
                 <Textarea
                   id="description"
                   value={formData.description ?? ''}
@@ -1562,7 +1845,9 @@ export const OwnerParkingLotDetailPage: React.FC = () => {
                         key={amenity}
                         className={cn(
                           'flex items-center gap-2 p-2.5 rounded-lg border text-xs cursor-pointer transition-colors',
-                          isChecked ? 'bg-primary/10 border-primary/30 font-semibold text-foreground' : 'bg-muted/20 border-border/60 text-muted-foreground',
+                          isChecked
+                            ? 'bg-primary/10 border-primary/30 font-semibold text-foreground'
+                            : 'bg-muted/20 border-border/60 text-muted-foreground',
                         )}
                       >
                         <input
@@ -1608,7 +1893,8 @@ export const OwnerParkingLotDetailPage: React.FC = () => {
               Go-Live Facility Activation
             </DialogTitle>
             <DialogDescription className="text-xs text-muted-foreground">
-              Activating <strong>{lot.parkingName}</strong> will transition its official status to Active and open booking intake to public drivers.
+              Activating <strong>{lot.parkingName}</strong> will transition its official status to
+              Active and open booking intake to public drivers.
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-3 py-2 text-xs">
@@ -1627,11 +1913,17 @@ export const OwnerParkingLotDetailPage: React.FC = () => {
               </div>
             </div>
             <p className="text-[11px] text-muted-foreground">
-              By confirming, you certify that physical facility signage, barrier gates, and security staff are ready on site.
+              By confirming, you certify that physical facility signage, barrier gates, and security
+              staff are ready on site.
             </p>
           </div>
           <DialogFooter className="gap-2">
-            <Button variant="outline" size="sm" onClick={() => setShowGoLiveModal(false)} className="text-xs">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setShowGoLiveModal(false)}
+              className="text-xs"
+            >
               Cancel
             </Button>
             <Button
@@ -1655,7 +1947,8 @@ export const OwnerParkingLotDetailPage: React.FC = () => {
               Assign Gate Operational Contacts
             </DialogTitle>
             <DialogDescription className="text-xs text-muted-foreground">
-              Configure the direct contact numbers and email address accessible by customers, drivers, and on-site security for {lot?.parkingName}.
+              Configure the direct contact numbers and email address accessible by customers,
+              drivers, and on-site security for {lot?.parkingName}.
             </DialogDescription>
           </DialogHeader>
 
@@ -1721,7 +2014,9 @@ export const OwnerParkingLotDetailPage: React.FC = () => {
       <Dialog open={showStatusModal} onOpenChange={setShowStatusModal}>
         <DialogContent className="max-w-md">
           <DialogHeader>
-            <DialogTitle className="text-base font-bold">Change Facility Operational Status</DialogTitle>
+            <DialogTitle className="text-base font-bold">
+              Change Facility Operational Status
+            </DialogTitle>
             <DialogDescription className="text-xs text-muted-foreground">
               Select the operational availability for <strong>{lot.parkingName}</strong>.
             </DialogDescription>
@@ -1730,26 +2025,59 @@ export const OwnerParkingLotDetailPage: React.FC = () => {
             <Label className="text-xs font-semibold">Select Operational Status</Label>
             <Select
               value={selectedNewStatus}
-              onValueChange={(val) => setSelectedNewStatus(val as OwnerParkingLotBusinessUpdatePayload['parkingStatus'])}
+              onValueChange={(val) =>
+                setSelectedNewStatus(val as OwnerParkingLotBusinessUpdatePayload['parkingStatus'])
+              }
             >
               <SelectTrigger className="text-xs h-9">
                 <SelectValue placeholder="Select Status" />
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="Active">Active (Accepting Reservations)</SelectItem>
-                <SelectItem value="Under Maintenance">Under Maintenance (Temporarily Paused)</SelectItem>
-                <SelectItem value="Temporarily Closed">Temporarily Closed (Off-Season / Maintenance)</SelectItem>
+                <SelectItem value="Under Maintenance">
+                  Under Maintenance (Temporarily Paused)
+                </SelectItem>
+                <SelectItem value="Temporarily Closed">
+                  Temporarily Closed (Off-Season / Maintenance)
+                </SelectItem>
               </SelectContent>
             </Select>
+            {selectedNewStatus === 'Active' && lot.layoutReviewStatus !== 'Owner Confirmed' && (
+              <div className="p-2.5 rounded-lg border border-rose-500/40 bg-rose-500/10 text-[11px] text-rose-600 dark:text-rose-300 font-medium">
+                {lot.layoutReviewStatus === 'Draft' || !lot.layoutReviewStatus
+                  ? 'Cannot make facility live: Admin has not created and published the 2D layout yet.'
+                  : lot.layoutReviewStatus === 'Owner Changes Requested'
+                    ? 'Cannot make facility live: Layout revisions are pending Admin re-publication and your confirmation.'
+                    : 'Cannot make facility live: Please review and confirm the published 2D layout before activating.'}
+              </div>
+            )}
           </div>
           <DialogFooter className="gap-2">
-            <Button variant="outline" size="sm" onClick={() => setShowStatusModal(false)} className="text-xs">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setShowStatusModal(false)}
+              className="text-xs"
+            >
               Cancel
             </Button>
             <Button
               size="sm"
               onClick={async () => {
                 if (!id) return;
+                if (
+                  selectedNewStatus === 'Active' &&
+                  lot.layoutReviewStatus !== 'Owner Confirmed'
+                ) {
+                  const errMsg =
+                    lot.layoutReviewStatus === 'Draft' || !lot.layoutReviewStatus
+                      ? 'Cannot make facility live: Admin has not published the 2D layout yet.'
+                      : lot.layoutReviewStatus === 'Owner Changes Requested'
+                        ? 'Cannot make facility live: Waiting for Admin to publish updated 2D layout and your confirmation.'
+                        : 'Cannot make facility live: Please review and confirm the published 2D layout first.';
+                  toast.error(errMsg);
+                  return;
+                }
                 setIsUpdatingStatus(true);
                 try {
                   const res = await updateOwnerParkingLot(id, { parkingStatus: selectedNewStatus });
@@ -1758,8 +2086,12 @@ export const OwnerParkingLotDetailPage: React.FC = () => {
                     setShowStatusModal(false);
                     toast.success(`Facility status updated to ${selectedNewStatus}.`);
                   }
-                } catch {
-                  toast.error('Failed to update status.');
+                } catch (err: unknown) {
+                  const msg =
+                    (err as { response?: { data?: { message?: string } }; message?: string })
+                      ?.response?.data?.message ||
+                    (err instanceof Error ? err.message : 'Failed to update status.');
+                  toast.error(msg);
                 } finally {
                   setIsUpdatingStatus(false);
                 }

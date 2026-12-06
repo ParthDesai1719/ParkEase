@@ -1,12 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import {
-  AlertCircle,
-  RotateCw,
-  Search,
-  Building2,
-  ChevronLeft,
-} from 'lucide-react';
+import { AlertCircle, RotateCw, Search, Building2, ChevronLeft } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -134,7 +128,9 @@ export const CustomerParkingDetailPage: React.FC = () => {
     getCustomerParkingFacilityDetails(id, userCoords.lat, userCoords.lng)
       .then((data) => {
         setFacility(data);
-        getFacilityFavouriteStatus(id).then(setIsFavourite).catch(() => {});
+        getFacilityFavouriteStatus(id)
+          .then(setIsFavourite)
+          .catch(() => {});
       })
       .catch((err: unknown) => {
         const statusCode = (err as { response?: { status?: number } })?.response?.status;
@@ -156,7 +152,7 @@ export const CustomerParkingDetailPage: React.FC = () => {
   // Missing ID early return
   if (!id) {
     return (
-      <div className="min-h-screen bg-background flex items-center justify-center p-6">
+      <div className="min-h-screen bg-transparent flex items-center justify-center p-6">
         <Card className="max-w-md w-full rounded-2xl border-border/70 shadow-lg text-center p-6 sm:p-8 space-y-4">
           <div className="h-16 w-16 rounded-2xl bg-orange-50 text-primary flex items-center justify-center mx-auto border border-orange-200/60 shadow-xs">
             <Building2 className="h-8 w-8" />
@@ -183,7 +179,7 @@ export const CustomerParkingDetailPage: React.FC = () => {
   // Loading Skeleton State
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-background">
+      <div className="min-h-screen bg-transparent">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
           {/* Breadcrumbs Skeleton */}
           <div className="flex items-center justify-between pb-3 border-b border-border/40">
@@ -230,7 +226,7 @@ export const CustomerParkingDetailPage: React.FC = () => {
   // Not Found State (404 / Facility Inactive)
   if (errorStatus === 'not-found') {
     return (
-      <div className="min-h-screen bg-background flex items-center justify-center p-6">
+      <div className="min-h-screen bg-transparent flex items-center justify-center p-6">
         <Card className="max-w-md w-full rounded-2xl border-border/70 shadow-lg text-center p-6 sm:p-8 space-y-4">
           <div className="h-16 w-16 rounded-2xl bg-orange-50 text-primary flex items-center justify-center mx-auto border border-orange-200/60 shadow-xs">
             <Building2 className="h-8 w-8" />
@@ -270,7 +266,7 @@ export const CustomerParkingDetailPage: React.FC = () => {
   // Generic Error State
   if (errorStatus === 'error' || !facility) {
     return (
-      <div className="min-h-screen bg-background flex items-center justify-center p-6">
+      <div className="min-h-screen bg-transparent flex items-center justify-center p-6">
         <Card className="max-w-md w-full rounded-2xl border-rose-200 shadow-lg text-center p-6 sm:p-8 space-y-4">
           <div className="h-16 w-16 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center mx-auto border border-rose-200 shadow-xs">
             <AlertCircle className="h-8 w-8" />
@@ -281,15 +277,13 @@ export const CustomerParkingDetailPage: React.FC = () => {
               Failed to Load Parking Details
             </h2>
             <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
-              {errorMessage || 'A network or server communication error occurred. Please verify your connection.'}
+              {errorMessage ||
+                'A network or server communication error occurred. Please verify your connection.'}
             </p>
           </div>
 
           <div className="pt-2 flex flex-col sm:flex-row gap-2.5 justify-center">
-            <Button
-              onClick={handleRetry}
-              className="rounded-xl font-bold gap-2"
-            >
+            <Button onClick={handleRetry} className="rounded-xl font-bold gap-2">
               <RotateCw className="h-4 w-4" />
               <span>Retry Request</span>
             </Button>
@@ -306,7 +300,7 @@ export const CustomerParkingDetailPage: React.FC = () => {
   }
 
   return (
-    <div className="min-h-screen bg-background pb-24 lg:pb-16">
+    <div className="min-h-screen bg-transparent pb-24 lg:pb-16">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 space-y-6">
         {/* 1. Breadcrumbs Navigation */}
         <FacilityBreadcrumbs

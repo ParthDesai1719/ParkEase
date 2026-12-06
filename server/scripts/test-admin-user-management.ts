@@ -34,7 +34,9 @@ async function runTests() {
     const timestamp = Date.now();
 
     // 1. Setup Roles
-    const customerRole = await (RoleModel as mongoose.Model<Role>).findOne({ roleCode: 'CUSTOMER' });
+    const customerRole = await (RoleModel as mongoose.Model<Role>).findOne({
+      roleCode: 'CUSTOMER',
+    });
     const adminRole = await (RoleModel as mongoose.Model<Role>).findOne({ roleCode: 'ADMIN' });
     const ownerRole = await (RoleModel as mongoose.Model<Role>).findOne({ roleCode: 'OWNER' });
 
@@ -224,7 +226,9 @@ async function runTests() {
     const foundAdmin = listResult.users.find((u) => u._id.toString() === adminUser._id.toString());
     const foundOwner = listResult.users.find((u) => u._id.toString() === ownerUser._id.toString());
     if (foundAdmin || foundOwner) {
-      throw new Error('Role isolation failed: Admin or Owner account appeared in Customer Directory.');
+      throw new Error(
+        'Role isolation failed: Admin or Owner account appeared in Customer Directory.',
+      );
     }
 
     console.log('  -> Directory count returned:', listResult.users.length);
@@ -245,9 +249,15 @@ async function runTests() {
       bookingActivity: 'NO_BOOKINGS',
     });
 
-    const aliceInHas = hasBookingsResult.users.some((u) => u._id.toString() === customer1._id.toString());
-    const bobInHas = hasBookingsResult.users.some((u) => u._id.toString() === customer2._id.toString());
-    const bobInNo = noBookingsResult.users.some((u) => u._id.toString() === customer2._id.toString());
+    const aliceInHas = hasBookingsResult.users.some(
+      (u) => u._id.toString() === customer1._id.toString(),
+    );
+    const bobInHas = hasBookingsResult.users.some(
+      (u) => u._id.toString() === customer2._id.toString(),
+    );
+    const bobInNo = noBookingsResult.users.some(
+      (u) => u._id.toString() === customer2._id.toString(),
+    );
 
     if (!aliceInHas || bobInHas || !bobInNo) {
       throw new Error(
@@ -271,7 +281,10 @@ async function runTests() {
         `KPI breakdown mismatch: total=${details.bookingSummary.totalBookings}, active=${details.bookingSummary.activeBookings}`,
       );
     }
-    if (details.vehicles.length !== 1 || details.vehicles[0].vehicleNumber !== vehicle1.vehicleNumber) {
+    if (
+      details.vehicles.length !== 1 ||
+      details.vehicles[0].vehicleNumber !== vehicle1.vehicleNumber
+    ) {
       throw new Error(`Vehicle mismatch in customer details: count=${details.vehicles.length}`);
     }
     if (details.recentSessions.length !== 1) {
@@ -340,9 +353,17 @@ async function runTests() {
     }
 
     // Check that active session was revoked
-    const checkSession = await (SessionModel as mongoose.Model<Session>).findById(activeSession1._id);
-    if (!checkSession || checkSession.sessionStatus !== 'Revoked' || checkSession.logoutReason !== 'Account Suspended') {
-      throw new Error(`Session revocation failed: status=${checkSession?.sessionStatus}, reason=${checkSession?.logoutReason}`);
+    const checkSession = await (SessionModel as mongoose.Model<Session>).findById(
+      activeSession1._id,
+    );
+    if (
+      !checkSession ||
+      checkSession.sessionStatus !== 'Revoked' ||
+      checkSession.logoutReason !== 'Account Suspended'
+    ) {
+      throw new Error(
+        `Session revocation failed: status=${checkSession?.sessionStatus}, reason=${checkSession?.logoutReason}`,
+      );
     }
 
     // Check Notification created
@@ -366,7 +387,12 @@ async function runTests() {
 
     console.log('  -> Account Status:', suspended.accountStatus);
     console.log('  -> Suspension Reason:', suspended.suspensionReason);
-    console.log('  -> Session Status:', checkSession.sessionStatus, '| Logout Reason:', checkSession.logoutReason);
+    console.log(
+      '  -> Session Status:',
+      checkSession.sessionStatus,
+      '| Logout Reason:',
+      checkSession.logoutReason,
+    );
     console.log('  -> Notification Created:', notif.notificationReference, '|', notif.title);
     console.log('  [PASS] Test 5: Account suspension and session revocation verified.');
 
@@ -415,7 +441,9 @@ async function runTests() {
     } catch (err: any) {
       blockedActive = true;
       if (err.statusCode !== 409 || err.errorCode !== 'CUSTOMER_HAS_ACTIVE_BOOKINGS') {
-        throw new Error(`Unexpected error code on active booking delete block: ${err.errorCode} (${err.statusCode})`);
+        throw new Error(
+          `Unexpected error code on active booking delete block: ${err.errorCode} (${err.statusCode})`,
+        );
       }
       console.log('  -> Blocked deletion with active booking as expected:', err.message);
     }
@@ -436,7 +464,9 @@ async function runTests() {
     } catch (err: any) {
       blockedHistory = true;
       if (err.statusCode !== 409 || err.errorCode !== 'CUSTOMER_HAS_TRANSACTION_HISTORY') {
-        throw new Error(`Unexpected error code on historical transaction delete block: ${err.errorCode} (${err.statusCode})`);
+        throw new Error(
+          `Unexpected error code on historical transaction delete block: ${err.errorCode} (${err.statusCode})`,
+        );
       }
       console.log('  -> Blocked deletion with historical booking as expected:', err.message);
     }
@@ -469,7 +499,9 @@ async function runTests() {
       throw new Error('Deletion audit log was not written.');
     }
     console.log('  -> Deletion Audit Log Action:', deleteAudit.actionCode);
-    console.log('  [PASS] Test 8: Permitted deletion and cascade vehicle/session cleanup verified.');
+    console.log(
+      '  [PASS] Test 8: Permitted deletion and cascade vehicle/session cleanup verified.',
+    );
 
     console.log('\n================================================================');
     console.log(' ALL 8 ADMIN USER MANAGEMENT TESTS PASSED WITH 100% SUCCESS! ');
@@ -477,9 +509,12 @@ async function runTests() {
   } finally {
     // Cleanup generated test data
     console.log('Cleaning up test data...');
-    if (createdIds.bookings.length) await BookingModel.deleteMany({ _id: { $in: createdIds.bookings } });
-    if (createdIds.vehicles.length) await VehicleModel.deleteMany({ _id: { $in: createdIds.vehicles } });
-    if (createdIds.sessions.length) await SessionModel.deleteMany({ _id: { $in: createdIds.sessions } });
+    if (createdIds.bookings.length)
+      await BookingModel.deleteMany({ _id: { $in: createdIds.bookings } });
+    if (createdIds.vehicles.length)
+      await VehicleModel.deleteMany({ _id: { $in: createdIds.vehicles } });
+    if (createdIds.sessions.length)
+      await SessionModel.deleteMany({ _id: { $in: createdIds.sessions } });
     if (createdIds.users.length) {
       await NotificationModel.deleteMany({ userId: { $in: createdIds.users } });
       await AuditLogModel.deleteMany({ targetDocumentId: { $in: createdIds.users } });

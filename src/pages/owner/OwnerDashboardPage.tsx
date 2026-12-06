@@ -49,7 +49,9 @@ export const OwnerDashboardPage: React.FC = () => {
 
   // Filters State
   const [selectedLotId, setSelectedLotId] = useState<string>('all');
-  const [rangePreset, setRangePreset] = useState<'today' | 'this_week' | 'this_month' | 'this_year' | 'custom'>('this_month');
+  const [rangePreset, setRangePreset] = useState<
+    'today' | 'this_week' | 'this_month' | 'this_year' | 'custom'
+  >('this_month');
   const [dateFrom, setDateFrom] = useState<string>('');
   const [dateTo, setDateTo] = useState<string>('');
 
@@ -115,7 +117,10 @@ export const OwnerDashboardPage: React.FC = () => {
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-border/80 pb-6">
         <div>
           <div className="flex items-center gap-2 mb-1.5">
-            <Badge variant="outline" className="border-primary/40 text-primary bg-primary/10 font-bold text-xs">
+            <Badge
+              variant="outline"
+              className="border-primary/40 text-primary bg-primary/10 font-bold text-xs"
+            >
               <Sparkles className="w-3 h-3 mr-1" />
               Business Command Center
             </Badge>
@@ -128,7 +133,8 @@ export const OwnerDashboardPage: React.FC = () => {
             Welcome back, {user?.fullName?.split(' ')[0] || 'Owner'}
           </h1>
           <p className="text-xs sm:text-sm font-medium text-muted-foreground mt-1">
-            Real-time financial performance, slot occupancy, fleet operations, and customer sentiment.
+            Real-time financial performance, slot occupancy, fleet operations, and customer
+            sentiment.
           </p>
         </div>
 
@@ -169,7 +175,10 @@ export const OwnerDashboardPage: React.FC = () => {
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-xl bg-amber-500/10 border border-amber-500/25 text-amber-800 dark:text-amber-300 text-xs font-semibold">
           <div className="flex items-center gap-2">
             <AlertTriangle className="w-4 h-4 shrink-0 text-amber-600" />
-            <span>No approved or active parking facilities found for this account. Create or activate a parking lot to start collecting live metrics.</span>
+            <span>
+              No approved or active parking facilities found for this account. Create or activate a
+              parking lot to start collecting live metrics.
+            </span>
           </div>
           <Link
             to="/owner/parking/submissions"
@@ -271,7 +280,11 @@ export const OwnerDashboardPage: React.FC = () => {
             </div>
             <div className="my-2">
               <p className="text-2xl sm:text-3xl font-black text-foreground tracking-tight">
-                {isLoading ? <Skeleton className="h-8 w-24" /> : `₹${(kpis?.totalRevenue || 0).toLocaleString('en-IN')}`}
+                {isLoading ? (
+                  <Skeleton className="h-8 w-24" />
+                ) : (
+                  `₹${(kpis?.totalRevenue || 0).toLocaleString('en-IN')}`
+                )}
               </p>
               <div className="flex items-center gap-1.5 mt-1 text-xs">
                 <span className="font-bold text-emerald-700 dark:text-emerald-400">
@@ -312,7 +325,9 @@ export const OwnerDashboardPage: React.FC = () => {
               </div>
             </div>
             <div className="border-t border-border/60 pt-2 flex items-center justify-between text-[11px] font-semibold text-muted-foreground">
-              <span className="text-emerald-600 font-bold">{kpis?.availableSlots || 0} Available</span>
+              <span className="text-emerald-600 font-bold">
+                {kpis?.availableSlots || 0} Available
+              </span>
               <span className="text-primary font-bold group-hover:translate-x-0.5 transition-transform flex items-center">
                 Locator &rarr;
               </span>
@@ -336,9 +351,7 @@ export const OwnerDashboardPage: React.FC = () => {
                 {isLoading ? <Skeleton className="h-8 w-20" /> : kpis?.totalBookings || 0}
               </p>
               <div className="flex items-center gap-1.5 mt-1 text-xs">
-                <span className="font-bold text-primary">
-                  {kpis?.activeBookings || 0} Active
-                </span>
+                <span className="font-bold text-primary">{kpis?.activeBookings || 0} Active</span>
                 <span className="text-muted-foreground text-[11px]">In Facility Now</span>
               </div>
             </div>
@@ -384,10 +397,14 @@ export const OwnerDashboardPage: React.FC = () => {
                 <span
                   className={cn(
                     'font-bold text-[11px]',
-                    kpis?.overstayCount && kpis.overstayCount > 0 ? 'text-rose-600' : 'text-emerald-600',
+                    kpis?.overstayCount && kpis.overstayCount > 0
+                      ? 'text-rose-600'
+                      : 'text-emerald-600',
                   )}
                 >
-                  {kpis?.overstayCount && kpis.overstayCount > 0 ? 'Exceeded Grace Period' : 'All Clear — 0 Overstays'}
+                  {kpis?.overstayCount && kpis.overstayCount > 0
+                    ? 'Exceeded Grace Period'
+                    : 'All Clear — 0 Overstays'}
                 </span>
               </div>
             </div>
@@ -433,14 +450,22 @@ export const OwnerDashboardPage: React.FC = () => {
             ) : (
               <div className="w-full h-64">
                 <ResponsiveContainer width="100%" height="100%">
-                  <AreaChart data={revenueTrends} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
+                  <AreaChart
+                    data={revenueTrends}
+                    margin={{ top: 10, right: 10, left: -20, bottom: 0 }}
+                  >
                     <defs>
                       <linearGradient id="ownerRevGrad" x1="0" y1="0" x2="0" y2="1">
                         <stop offset="5%" stopColor="#f97316" stopOpacity={0.3} />
                         <stop offset="95%" stopColor="#f97316" stopOpacity={0} />
                       </linearGradient>
                     </defs>
-                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" opacity={0.6} />
+                    <CartesianGrid
+                      strokeDasharray="3 3"
+                      vertical={false}
+                      stroke="#e2e8f0"
+                      opacity={0.6}
+                    />
                     <XAxis
                       dataKey="date"
                       tick={{ fontSize: 10, fill: '#64748b' }}
@@ -454,7 +479,10 @@ export const OwnerDashboardPage: React.FC = () => {
                       tickFormatter={(val) => `₹${val}`}
                     />
                     <Tooltip
-                      formatter={(val: any) => [`₹${Number(val).toLocaleString('en-IN')}`, 'Revenue']}
+                      formatter={(val: any) => [
+                        `₹${Number(val).toLocaleString('en-IN')}`,
+                        'Revenue',
+                      ]}
                       contentStyle={{
                         borderRadius: '0.75rem',
                         border: '1px solid #e2e8f0',
@@ -490,7 +518,9 @@ export const OwnerDashboardPage: React.FC = () => {
               </CardDescription>
             </div>
             <Link to="/owner/slots">
-              <span className="text-xs font-bold text-primary hover:underline">Manage Slots &rarr;</span>
+              <span className="text-xs font-bold text-primary hover:underline">
+                Manage Slots &rarr;
+              </span>
             </Link>
           </CardHeader>
 
@@ -499,19 +529,27 @@ export const OwnerDashboardPage: React.FC = () => {
             <div className="grid grid-cols-2 gap-2 text-xs">
               <div className="p-2.5 rounded-lg bg-blue-500/10 border border-blue-500/30 flex items-center justify-between">
                 <span className="font-bold text-blue-900 dark:text-blue-300">Parked Inside</span>
-                <span className="font-mono font-black text-blue-900 dark:text-blue-300">{kpis?.occupiedSlots || 0}</span>
+                <span className="font-mono font-black text-blue-900 dark:text-blue-300">
+                  {kpis?.occupiedSlots || 0}
+                </span>
               </div>
               <div className="p-2.5 rounded-lg bg-amber-500/10 border border-amber-500/30 flex items-center justify-between">
                 <span className="font-bold text-amber-900 dark:text-amber-300">Reserved</span>
-                <span className="font-mono font-black text-amber-900 dark:text-amber-300">{kpis?.reservedSlots || 0}</span>
+                <span className="font-mono font-black text-amber-900 dark:text-amber-300">
+                  {kpis?.reservedSlots || 0}
+                </span>
               </div>
               <div className="p-2.5 rounded-lg bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-between">
                 <span className="font-bold text-emerald-900 dark:text-emerald-300">Available</span>
-                <span className="font-mono font-black text-emerald-900 dark:text-emerald-300">{kpis?.availableSlots || 0}</span>
+                <span className="font-mono font-black text-emerald-900 dark:text-emerald-300">
+                  {kpis?.availableSlots || 0}
+                </span>
               </div>
               <div className="p-2.5 rounded-lg bg-muted border border-border flex items-center justify-between">
                 <span className="font-semibold text-muted-foreground">Maintenance</span>
-                <span className="font-mono font-bold text-foreground">{kpis?.maintenanceSlots || 0}</span>
+                <span className="font-mono font-bold text-foreground">
+                  {kpis?.maintenanceSlots || 0}
+                </span>
               </div>
             </div>
 
@@ -521,7 +559,9 @@ export const OwnerDashboardPage: React.FC = () => {
                 Floor-Level Occupancy
               </span>
               {floorOccupancy.length === 0 ? (
-                <p className="text-xs text-muted-foreground font-medium py-3">No floor data available.</p>
+                <p className="text-xs text-muted-foreground font-medium py-3">
+                  No floor data available.
+                </p>
               ) : (
                 floorOccupancy.slice(0, 4).map((floor) => (
                   <div key={floor.floorId} className="space-y-1 text-xs">
@@ -565,7 +605,9 @@ export const OwnerDashboardPage: React.FC = () => {
               </CardDescription>
             </div>
             <Link to="/owner/bookings">
-              <span className="text-xs font-bold text-primary hover:underline">View All &rarr;</span>
+              <span className="text-xs font-bold text-primary hover:underline">
+                View All &rarr;
+              </span>
             </Link>
           </CardHeader>
 
@@ -583,7 +625,10 @@ export const OwnerDashboardPage: React.FC = () => {
             ) : (
               <div className="divide-y divide-border/60">
                 {recentBookings.map((b) => (
-                  <div key={b._id} className="py-2.5 flex items-center justify-between gap-3 text-xs">
+                  <div
+                    key={b._id}
+                    className="py-2.5 flex items-center justify-between gap-3 text-xs"
+                  >
                     <div className="flex items-center gap-2.5 min-w-0">
                       <div className="w-8 h-8 rounded-lg bg-primary/10 text-primary border border-primary/20 flex items-center justify-center font-mono font-bold text-xs shrink-0">
                         {b.vehicleNumber.slice(0, 2) || 'PB'}
@@ -595,8 +640,9 @@ export const OwnerDashboardPage: React.FC = () => {
                           <span className="truncate">{b.customerName}</span>
                         </div>
                         <div className="text-[10px] text-muted-foreground font-semibold truncate mt-0.5">
-                          {b.parkingLotName} &bull; Bay: <span className="text-foreground">{b.slotNumber}</span> &bull;{' '}
-                          Plate: <span className="font-mono text-foreground">{b.vehicleNumber}</span>
+                          {b.parkingLotName} &bull; Bay:{' '}
+                          <span className="text-foreground">{b.slotNumber}</span> &bull; Plate:{' '}
+                          <span className="font-mono text-foreground">{b.vehicleNumber}</span>
                         </div>
                       </div>
                     </div>
@@ -612,8 +658,8 @@ export const OwnerDashboardPage: React.FC = () => {
                           b.bookingStatus === 'Active' || b.bookingStatus === 'Checked In'
                             ? 'border-blue-500 text-blue-600'
                             : b.bookingStatus === 'Completed'
-                            ? 'border-emerald-500 text-emerald-600'
-                            : 'border-border text-muted-foreground',
+                              ? 'border-emerald-500 text-emerald-600'
+                              : 'border-border text-muted-foreground',
                         )}
                       >
                         {b.bookingStatus}
@@ -639,7 +685,9 @@ export const OwnerDashboardPage: React.FC = () => {
               </CardDescription>
             </div>
             <Link to="/owner/reviews">
-              <span className="text-xs font-bold text-primary hover:underline">All Reviews &rarr;</span>
+              <span className="text-xs font-bold text-primary hover:underline">
+                All Reviews &rarr;
+              </span>
             </Link>
           </CardHeader>
 
@@ -669,7 +717,10 @@ export const OwnerDashboardPage: React.FC = () => {
                   </Badge>
                 </Link>
               ) : (
-                <Badge variant="outline" className="border-emerald-500/40 text-emerald-600 text-xs font-bold flex items-center gap-1">
+                <Badge
+                  variant="outline"
+                  className="border-emerald-500/40 text-emerald-600 text-xs font-bold flex items-center gap-1"
+                >
                   <CheckCircle2 className="w-3.5 h-3.5" />
                   All Replied
                 </Badge>
@@ -687,7 +738,10 @@ export const OwnerDashboardPage: React.FC = () => {
                 </p>
               ) : (
                 recentReviews.map((r) => (
-                  <div key={r._id} className="p-3 rounded-xl border border-border/70 bg-card text-xs space-y-1 shadow-2xs">
+                  <div
+                    key={r._id}
+                    className="p-3 rounded-xl border border-border/70 bg-card text-xs space-y-1 shadow-2xs"
+                  >
                     <div className="flex items-center justify-between">
                       <span className="font-extrabold text-foreground">{r.customerName}</span>
                       <div className="flex items-center gap-1 text-amber-500 font-bold text-xs">
@@ -695,7 +749,9 @@ export const OwnerDashboardPage: React.FC = () => {
                         <span>{r.overallRating}.0</span>
                       </div>
                     </div>
-                    <p className="text-foreground/80 italic font-medium truncate">&ldquo;{r.comment}&rdquo;</p>
+                    <p className="text-foreground/80 italic font-medium truncate">
+                      &ldquo;{r.comment}&rdquo;
+                    </p>
                   </div>
                 ))
               )}
@@ -713,19 +769,54 @@ export const OwnerDashboardPage: React.FC = () => {
         </h3>
         <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3">
           {[
-            { label: 'Revenue & Payouts', href: '/owner/revenue', icon: DollarSign, color: 'text-emerald-600' },
-            { label: 'Vehicle Management', href: '/owner/vehicles', icon: Car, color: 'text-blue-600' },
-            { label: 'Live Vehicle Locator', href: '/owner/live-vehicles', icon: Navigation, color: 'text-primary' },
-            { label: 'Customer Reviews', href: '/owner/reviews', icon: MessageSquareQuote, color: 'text-amber-600' },
-            { label: 'Facility Management', href: '/owner/parking-lots', icon: Building2, color: 'text-indigo-600' },
+            {
+              label: 'Revenue & Payouts',
+              href: '/owner/revenue',
+              icon: DollarSign,
+              color: 'text-emerald-600',
+            },
+            {
+              label: 'Vehicle Management',
+              href: '/owner/vehicles',
+              icon: Car,
+              color: 'text-blue-600',
+            },
+            {
+              label: 'Live Vehicle Locator',
+              href: '/owner/live-vehicles',
+              icon: Navigation,
+              color: 'text-primary',
+            },
+            {
+              label: 'Customer Reviews',
+              href: '/owner/reviews',
+              icon: MessageSquareQuote,
+              color: 'text-amber-600',
+            },
+            {
+              label: 'Facility Management',
+              href: '/owner/parking-lots',
+              icon: Building2,
+              color: 'text-indigo-600',
+            },
             { label: 'Staff Management', href: '/owner/staff', icon: Users, color: 'text-sky-600' },
-            { label: 'Business Settings', href: '/owner/settings', icon: Settings, color: 'text-primary' },
+            {
+              label: 'Business Settings',
+              href: '/owner/settings',
+              icon: Settings,
+              color: 'text-primary',
+            },
           ].map((action) => {
             const Icon = action.icon;
             return (
               <Link key={action.href} to={action.href} className="block group">
                 <Card className="rounded-xl border border-border/80 bg-card p-3.5 text-center shadow-2xs hover:border-primary/50 transition-all h-full flex flex-col items-center justify-center gap-2">
-                  <div className={cn('p-2 rounded-xl bg-muted/60 group-hover:bg-primary/10 transition-colors', action.color)}>
+                  <div
+                    className={cn(
+                      'p-2 rounded-xl bg-muted/60 group-hover:bg-primary/10 transition-colors',
+                      action.color,
+                    )}
+                  >
                     <Icon className="w-4 h-4 group-hover:scale-110 transition-transform" />
                   </div>
                   <span className="font-bold text-xs text-foreground group-hover:text-primary transition-colors leading-tight">

@@ -16,7 +16,9 @@ import { PaymentModel } from '../src/models/Payment.js';
 import { env } from '../src/config/env.js';
 
 async function runTests() {
-  console.log('--- Starting Vehicle Movement Logs (Phase 5) & Vehicle Uniqueness Automated Test Suite ---');
+  console.log(
+    '--- Starting Vehicle Movement Logs (Phase 5) & Vehicle Uniqueness Automated Test Suite ---',
+  );
 
   await mongoose.connect(env.MONGODB_URI);
   console.log('Connected to MongoDB.');
@@ -25,7 +27,9 @@ async function runTests() {
     const timestamp = Date.now();
 
     // 1. Fetch system roles
-    const securityRole = await RoleModel.findOne({ roleCode: { $in: ['SECURITY', 'SECURITY_STAFF'] } });
+    const securityRole = await RoleModel.findOne({
+      roleCode: { $in: ['SECURITY', 'SECURITY_STAFF'] },
+    });
     const customerRole = await RoleModel.findOne({ roleCode: 'CUSTOMER' });
     const ownerRole = await RoleModel.findOne({ roleCode: { $in: ['OWNER', 'PARKING_OWNER'] } });
 
@@ -337,9 +341,13 @@ async function runTests() {
       throw new Error(`Expected 1 denied attempt, got ${logsResult.summary.denied}`);
     }
     if (logsResult.facilityStaffList.length < 2) {
-      throw new Error(`Expected at least 2 staff in facilityStaffList, got ${logsResult.facilityStaffList.length}`);
+      throw new Error(
+        `Expected at least 2 staff in facilityStaffList, got ${logsResult.facilityStaffList.length}`,
+      );
     }
-    console.log(`✓ Test 1 Passed: Retrieved ${logsResult.logs.length} movement logs with accurate KPI aggregation.`);
+    console.log(
+      `✓ Test 1 Passed: Retrieved ${logsResult.logs.length} movement logs with accurate KPI aggregation.`,
+    );
 
     // ------------------------------------------------------------------------
     // TEST 2: Filter by Movement Type
@@ -371,7 +379,9 @@ async function runTests() {
     if (deniedFilter.logs.length !== 1 || deniedFilter.logs[0].movementType !== 'Entry Denied') {
       throw new Error(`Expected 1 Entry Denied movement, got ${deniedFilter.logs.length}`);
     }
-    console.log('✓ Test 2 Passed: Accurate movement type filtering across Entry, Exit, and Entry Denied.');
+    console.log(
+      '✓ Test 2 Passed: Accurate movement type filtering across Entry, Exit, and Entry Denied.',
+    );
 
     // ------------------------------------------------------------------------
     // TEST 3: Multi-Field Search (Plate, Booking Reference, Customer)
@@ -401,9 +411,13 @@ async function runTests() {
       search: 'Sunita Rao',
     });
     if (custSearch.logs.length !== 1 || custSearch.logs[0].customerName !== 'Sunita Rao') {
-      throw new Error(`Expected 1 log for customer search Sunita Rao, got ${custSearch.logs.length}`);
+      throw new Error(
+        `Expected 1 log for customer search Sunita Rao, got ${custSearch.logs.length}`,
+      );
     }
-    console.log('✓ Test 3 Passed: Multi-field search matches plate number, booking reference, and customer name.');
+    console.log(
+      '✓ Test 3 Passed: Multi-field search matches plate number, booking reference, and customer name.',
+    );
 
     // ------------------------------------------------------------------------
     // TEST 4: View Details Inspection
@@ -420,13 +434,18 @@ async function runTests() {
     if (detail.vehicleNumber !== plate2 || detail.customerName !== 'Sunita Rao') {
       throw new Error('Customer/Vehicle detail mismatch.');
     }
-    if (detail.verifiedByName !== staff.fullName || detail.exitVerifiedByName !== exitStaff.fullName) {
+    if (
+      detail.verifiedByName !== staff.fullName ||
+      detail.exitVerifiedByName !== exitStaff.fullName
+    ) {
       throw new Error('Entry/Exit guard attribution mismatch.');
     }
     if (!detail.booking || detail.booking.bookingReference !== booking2.bookingReference) {
       throw new Error('Linked booking details missing in inspection.');
     }
-    console.log(`✓ Test 4 Passed: View details inspection returns complete linked booking, guard attribution, and stay timestamps.`);
+    console.log(
+      `✓ Test 4 Passed: View details inspection returns complete linked booking, guard attribution, and stay timestamps.`,
+    );
 
     // ------------------------------------------------------------------------
     // TEST 5: CSV Export Manifest Generation
@@ -443,7 +462,9 @@ async function runTests() {
     if (!csvContent.includes(plate1) || !csvContent.includes(plate2)) {
       throw new Error('CSV manifest rows missing vehicle registration records.');
     }
-    console.log(`✓ Test 5 Passed: Clean CSV export generated (${csvContent.split('\r\n').length} lines).`);
+    console.log(
+      `✓ Test 5 Passed: Clean CSV export generated (${csvContent.split('\r\n').length} lines).`,
+    );
 
     // ------------------------------------------------------------------------
     // TEST 6: Facility Isolation Boundary Check
@@ -454,7 +475,9 @@ async function runTests() {
         staffUserId: unassignedStaff._id.toString(),
         parkingLotId: lot._id.toString(),
       });
-      throw new Error('Unassigned security staff should have been rejected from viewing movement logs.');
+      throw new Error(
+        'Unassigned security staff should have been rejected from viewing movement logs.',
+      );
     } catch (err: any) {
       if (err.message.includes('should have been rejected')) throw err;
       console.log(`✓ Caught expected facility rejection: ${err.message}`);
@@ -465,7 +488,9 @@ async function runTests() {
         staffUserId: unassignedStaff._id.toString(),
         movementLogId: log1._id.toString(),
       });
-      throw new Error('Unassigned security staff should have been rejected from viewing movement log detail.');
+      throw new Error(
+        'Unassigned security staff should have been rejected from viewing movement log detail.',
+      );
     } catch (err: any) {
       if (err.message.includes('should have been rejected')) throw err;
       console.log(`✓ Caught expected detail facility rejection: ${err.message}`);
@@ -508,7 +533,9 @@ async function runTests() {
       }
     }
     if (!duplicatePlateBlocked) {
-      throw new Error('Expected duplicate vehicle registration to be rejected when belonging to another customer.');
+      throw new Error(
+        'Expected duplicate vehicle registration to be rejected when belonging to another customer.',
+      );
     }
 
     // Scenario B: Vehicle plate1 is currently parked inside facility. Aarav tries to create another walk-in booking while inside.
@@ -535,10 +562,14 @@ async function runTests() {
       }
     }
     if (!doubleEntryBlocked) {
-      throw new Error('Expected double entry/booking to be rejected when vehicle is already inside a parking facility.');
+      throw new Error(
+        'Expected double entry/booking to be rejected when vehicle is already inside a parking facility.',
+      );
     }
 
-    console.log('✓ Test 7 Passed: Vehicle plate uniqueness and double-parking restrictions strictly enforced.');
+    console.log(
+      '✓ Test 7 Passed: Vehicle plate uniqueness and double-parking restrictions strictly enforced.',
+    );
 
     console.log('\n================================================================');
     console.log('🎉 ALL 7 VEHICLE MOVEMENT LOGS & UNIQUENESS TESTS PASSED! 🎉');

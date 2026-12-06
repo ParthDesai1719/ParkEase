@@ -110,23 +110,26 @@ export interface SecuritySlotDetailedInfo {
     zoneName: string;
     zoneCode: string;
   };
-  activeBooking?: {
-    _id: string;
-    bookingReference: string;
-    bookingType: string;
-    bookingStatus: string;
-    scheduledEntryTime: string;
-    scheduledExitTime: string;
-    actualEntryTime?: string | null | undefined;
-    customerName: string;
-    customerPhone: string;
-    vehicle: {
-      vehicleNumber: string;
-      vehicleType: string;
-      vehicleBrand?: string | null | undefined;
-      vehicleModel?: string | null | undefined;
-    };
-  } | null | undefined;
+  activeBooking?:
+    | {
+        _id: string;
+        bookingReference: string;
+        bookingType: string;
+        bookingStatus: string;
+        scheduledEntryTime: string;
+        scheduledExitTime: string;
+        actualEntryTime?: string | null | undefined;
+        customerName: string;
+        customerPhone: string;
+        vehicle: {
+          vehicleNumber: string;
+          vehicleType: string;
+          vehicleBrand?: string | null | undefined;
+          vehicleModel?: string | null | undefined;
+        };
+      }
+    | null
+    | undefined;
 }
 
 class SecurityLiveViewerService {
@@ -134,14 +137,23 @@ class SecurityLiveViewerService {
    * Helper to verify staff is assigned to the parking lot
    */
   private async assertStaffAssignment(staffUserId: string, parkingLotId: string): Promise<void> {
-    const assignment = await (SecurityStaffAssignmentModel as mongoose.Model<SecurityStaffAssignment>).findOne({
-      securityStaffId: new mongoose.Types.ObjectId(staffUserId),
-      parkingLotId: new mongoose.Types.ObjectId(parkingLotId),
-      assignmentStatus: 'Active',
-    }).lean().exec();
+    const assignment = await (
+      SecurityStaffAssignmentModel as mongoose.Model<SecurityStaffAssignment>
+    )
+      .findOne({
+        securityStaffId: new mongoose.Types.ObjectId(staffUserId),
+        parkingLotId: new mongoose.Types.ObjectId(parkingLotId),
+        assignmentStatus: 'Active',
+      })
+      .lean()
+      .exec();
 
     if (!assignment) {
-      throw new AppError('You are not assigned to this parking facility.', 403, 'FORBIDDEN_FACILITY_ACCESS');
+      throw new AppError(
+        'You are not assigned to this parking facility.',
+        403,
+        'FORBIDDEN_FACILITY_ACCESS',
+      );
     }
   }
 
@@ -149,7 +161,9 @@ class SecurityLiveViewerService {
    * Get facilities assigned to security staff with published floor lists
    */
   public async getAssignedFacilities(staffUserId: string): Promise<SecurityAssignedFacility[]> {
-    const assignments = await (SecurityStaffAssignmentModel as mongoose.Model<SecurityStaffAssignment>)
+    const assignments = await (
+      SecurityStaffAssignmentModel as mongoose.Model<SecurityStaffAssignment>
+    )
       .find({
         securityStaffId: new mongoose.Types.ObjectId(staffUserId),
         assignmentStatus: 'Active',
@@ -208,29 +222,45 @@ class SecurityLiveViewerService {
     await this.assertStaffAssignment(staffUserId, parkingLotId);
 
     const [lot, floor, layout] = await Promise.all([
-      (ParkingLotModel as mongoose.Model<ParkingLot>).findById(parkingLotId, 'parkingName').lean().exec(),
+      (ParkingLotModel as mongoose.Model<ParkingLot>)
+        .findById(parkingLotId, 'parkingName')
+        .lean()
+        .exec(),
       (ParkingFloorModel as mongoose.Model<ParkingFloor>).findById(floorId).lean().exec(),
-      (ParkingLayoutModel as mongoose.Model<ParkingLayout>).findOne({
-        parkingLotId: new mongoose.Types.ObjectId(parkingLotId),
-        floorId: new mongoose.Types.ObjectId(floorId),
-        isPublished: true,
-      }).lean().exec(),
+      (ParkingLayoutModel as mongoose.Model<ParkingLayout>)
+        .findOne({
+          parkingLotId: new mongoose.Types.ObjectId(parkingLotId),
+          floorId: new mongoose.Types.ObjectId(floorId),
+          isPublished: true,
+        })
+        .lean()
+        .exec(),
     ]);
 
     if (!lot) throw new AppError('Facility not found.', 404, 'FACILITY_NOT_FOUND');
     if (!floor) throw new AppError('Floor not found.', 404, 'FLOOR_NOT_FOUND');
     if (!layout) {
-      throw new AppError('Published 2D parking layout not found for this floor.', 404, 'LAYOUT_NOT_FOUND');
+      throw new AppError(
+        'Published 2D parking layout not found for this floor.',
+        404,
+        'LAYOUT_NOT_FOUND',
+      );
     }
 
     // Fetch official slots on this floor
     const [slots, zones, activeBookings] = await Promise.all([
       (ParkingSlotModel as mongoose.Model<ParkingSlot>)
-        .find({ parkingLotId: new mongoose.Types.ObjectId(parkingLotId), floorId: new mongoose.Types.ObjectId(floorId) })
+        .find({
+          parkingLotId: new mongoose.Types.ObjectId(parkingLotId),
+          floorId: new mongoose.Types.ObjectId(floorId),
+        })
         .lean()
         .exec(),
       (ParkingZoneModel as mongoose.Model<ParkingZone>)
-        .find({ parkingLotId: new mongoose.Types.ObjectId(parkingLotId), floorId: new mongoose.Types.ObjectId(floorId) })
+        .find({
+          parkingLotId: new mongoose.Types.ObjectId(parkingLotId),
+          floorId: new mongoose.Types.ObjectId(floorId),
+        })
         .lean()
         .exec(),
       (BookingModel as mongoose.Model<Booking>)
@@ -254,7 +284,11 @@ class SecurityLiveViewerService {
     for (const b of activeBookings) {
       const sId = b.currentSlotId.toString();
       // If active or overstay, it takes priority over Confirmed
-      if (!bookingBySlotMap.has(sId) || b.bookingStatus === 'Active' || b.bookingStatus === 'Overstay') {
+      if (
+        !bookingBySlotMap.has(sId) ||
+        b.bookingStatus === 'Active' ||
+        b.bookingStatus === 'Overstay'
+      ) {
         bookingBySlotMap.set(sId, b);
       }
     }
@@ -266,85 +300,101 @@ class SecurityLiveViewerService {
     let overflowCount = 0;
 
     // Enrich layout elements with authoritative operational statuses
-    const enrichedElements: SecurityEnrichedSlotElement[] = (layout.elements || []).map((el: any) => {
-      if (el.elementType !== 'ParkingSlot') {
-        return {
-          ...el,
-          effectiveStatus: 'Available',
-        };
-      }
-
-      const slotIdStr = el.slotId ? el.slotId.toString() : '';
-      const slot = (slotIdStr ? slotMap.get(slotIdStr) : undefined) ?? slotByNumberMap.get(el.slotNumber || '');
-      const zone = slot ? zoneMap.get(slot.zoneId?.toString()) : undefined;
-      const booking = slot ? bookingBySlotMap.get(slot._id.toString()) : undefined;
-
-      let effectiveStatus: 'Available' | 'Reserved' | 'Occupied' | 'Under Maintenance' = 'Available';
-      let vehicleNumber: string | null = null;
-      let vehicleType: string | null = null;
-      let bookingReference: string | null = null;
-      let scheduledExitTime: string | null = null;
-      let isOverstay = false;
-      const isOverflow = Boolean(slot?.isOverflow || el.isOverflow);
-
-      if (isOverflow) {
-        overflowCount++;
-      }
-
-      if (!slot || slot.slotStatus === 'Under Maintenance' || (zone && zone.zoneStatus !== 'Active')) {
-        effectiveStatus = 'Under Maintenance';
-        maintenanceCount++;
-      } else if (booking) {
-        bookingReference = booking.bookingReference;
-        scheduledExitTime = booking.scheduledExitTime ? new Date(booking.scheduledExitTime).toISOString() : null;
-        const veh = booking.vehicleId as any;
-        if (veh) {
-          vehicleNumber = veh.vehicleNumber || null;
-          vehicleType = veh.vehicleType || null;
+    const enrichedElements: SecurityEnrichedSlotElement[] = (layout.elements || []).map(
+      (el: any) => {
+        if (el.elementType !== 'ParkingSlot') {
+          return {
+            ...el,
+            effectiveStatus: 'Available',
+          };
         }
 
-        if (booking.bookingStatus === 'Active' || booking.bookingStatus === 'Overstay' || slot.slotStatus === 'Occupied') {
+        const slotIdStr = el.slotId ? el.slotId.toString() : '';
+        const slot =
+          (slotIdStr ? slotMap.get(slotIdStr) : undefined) ??
+          slotByNumberMap.get(el.slotNumber || '');
+        const zone = slot ? zoneMap.get(slot.zoneId?.toString()) : undefined;
+        const booking = slot ? bookingBySlotMap.get(slot._id.toString()) : undefined;
+
+        let effectiveStatus: 'Available' | 'Reserved' | 'Occupied' | 'Under Maintenance' =
+          'Available';
+        let vehicleNumber: string | null = null;
+        let vehicleType: string | null = null;
+        let bookingReference: string | null = null;
+        let scheduledExitTime: string | null = null;
+        let isOverstay = false;
+        const isOverflow = Boolean(slot?.isOverflow || el.isOverflow);
+
+        if (isOverflow) {
+          overflowCount++;
+        }
+
+        if (
+          !slot ||
+          slot.slotStatus === 'Under Maintenance' ||
+          (zone && zone.zoneStatus !== 'Active')
+        ) {
+          effectiveStatus = 'Under Maintenance';
+          maintenanceCount++;
+        } else if (booking) {
+          bookingReference = booking.bookingReference;
+          scheduledExitTime = booking.scheduledExitTime
+            ? new Date(booking.scheduledExitTime).toISOString()
+            : null;
+          const veh = booking.vehicleId as any;
+          if (veh) {
+            vehicleNumber = veh.vehicleNumber || null;
+            vehicleType = veh.vehicleType || null;
+          }
+
+          if (
+            booking.bookingStatus === 'Active' ||
+            booking.bookingStatus === 'Overstay' ||
+            slot.slotStatus === 'Occupied'
+          ) {
+            effectiveStatus = 'Occupied';
+            isOverstay = booking.bookingStatus === 'Overstay';
+            occupiedCount++;
+          } else {
+            effectiveStatus = 'Reserved';
+            reservedCount++;
+          }
+        } else if (slot.slotStatus === 'Occupied') {
           effectiveStatus = 'Occupied';
-          isOverstay = booking.bookingStatus === 'Overstay';
           occupiedCount++;
-        } else {
+        } else if (slot.slotStatus === 'Reserved') {
           effectiveStatus = 'Reserved';
           reservedCount++;
+        } else {
+          effectiveStatus = 'Available';
+          availableCount++;
         }
-      } else if (slot.slotStatus === 'Occupied') {
-        effectiveStatus = 'Occupied';
-        occupiedCount++;
-      } else if (slot.slotStatus === 'Reserved') {
-        effectiveStatus = 'Reserved';
-        reservedCount++;
-      } else {
-        effectiveStatus = 'Available';
-        availableCount++;
-      }
 
-      return {
-        ...el,
-        slotId: slot?._id ? slot._id.toString() : el.slotId,
-        slotNumber: slot?.slotNumber || el.slotNumber,
-        slotLabel: slot?.slotLabel || el.slotLabel || slot?.slotNumber || 'Bay',
-        slotType: slot?.slotType || el.slotType || 'Standard',
-        supportedVehicleType: slot?.supportedVehicleType || el.supportedVehicleType || 'Car',
-        floorId: floor._id.toString(),
-        zoneId: slot?.zoneId?.toString() || el.zoneId,
-        zoneCode: zone?.zoneCode || 'A',
-        zoneName: zone?.zoneName || 'Zone A',
-        effectiveStatus,
-        isOverflow,
-        vehicleNumber,
-        vehicleType,
-        bookingReference,
-        scheduledExitTime,
-        isOverstay,
-      };
-    });
+        return {
+          ...el,
+          slotId: slot?._id ? slot._id.toString() : el.slotId,
+          slotNumber: slot?.slotNumber || el.slotNumber,
+          slotLabel: slot?.slotLabel || el.slotLabel || slot?.slotNumber || 'Bay',
+          slotType: slot?.slotType || el.slotType || 'Standard',
+          supportedVehicleType: slot?.supportedVehicleType || el.supportedVehicleType || 'Car',
+          floorId: floor._id.toString(),
+          zoneId: slot?.zoneId?.toString() || el.zoneId,
+          zoneCode: zone?.zoneCode || 'A',
+          zoneName: zone?.zoneName || 'Zone A',
+          effectiveStatus,
+          isOverflow,
+          vehicleNumber,
+          vehicleType,
+          bookingReference,
+          scheduledExitTime,
+          isOverstay,
+        };
+      },
+    );
 
     const totalSlots = slots.length;
-    const occupancyRate = totalSlots > 0 ? Math.round(((occupiedCount + reservedCount) / totalSlots) * 100) : 0;
+    const occupancyRate =
+      totalSlots > 0 ? Math.round(((occupiedCount + reservedCount) / totalSlots) * 100) : 0;
 
     return {
       parkingLotId,
@@ -500,7 +550,9 @@ class SecurityLiveViewerService {
     }
 
     // 1. Verify staff has an active assignment for this facility
-    const assignment = await (SecurityStaffAssignmentModel as mongoose.Model<SecurityStaffAssignment>)
+    const assignment = await (
+      SecurityStaffAssignmentModel as mongoose.Model<SecurityStaffAssignment>
+    )
       .findOne({
         securityStaffId: new mongoose.Types.ObjectId(params.staffUserId),
         parkingLotId: new mongoose.Types.ObjectId(params.parkingLotId),
@@ -510,7 +562,11 @@ class SecurityLiveViewerService {
       .exec();
 
     if (!assignment) {
-      throw new AppError('Access denied: You are not actively assigned to this parking facility.', 403, 'FORBIDDEN');
+      throw new AppError(
+        'Access denied: You are not actively assigned to this parking facility.',
+        403,
+        'FORBIDDEN',
+      );
     }
 
     // 2. Fetch the slot
@@ -520,7 +576,11 @@ class SecurityLiveViewerService {
     }
 
     if (slot.parkingLotId.toString() !== params.parkingLotId) {
-      throw new AppError('Parking slot does not belong to this facility.', 400, 'FACILITY_MISMATCH');
+      throw new AppError(
+        'Parking slot does not belong to this facility.',
+        400,
+        'FACILITY_MISMATCH',
+      );
     }
 
     // 3. Status Transition validation (Only slots, Available <-> Under Maintenance)
@@ -528,7 +588,11 @@ class SecurityLiveViewerService {
     let targetStatus: 'Available' | 'Under Maintenance';
     if (rawStatus === 'Available') {
       targetStatus = 'Available';
-    } else if (rawStatus === 'Under Maintenance' || rawStatus === 'Maintenance' || rawStatus === 'Blocked') {
+    } else if (
+      rawStatus === 'Under Maintenance' ||
+      rawStatus === 'Maintenance' ||
+      rawStatus === 'Blocked'
+    ) {
       targetStatus = 'Under Maintenance';
     } else {
       throw new AppError(

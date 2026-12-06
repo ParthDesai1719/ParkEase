@@ -1,13 +1,6 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import {
-  ChevronLeft,
-  ChevronRight,
-  Share2,
-  Heart,
-  Home,
-  Check,
-} from 'lucide-react';
+import { ChevronLeft, ChevronRight, Share2, Heart, Home, Check } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
 import { toggleFacilityFavourite } from '@/api/customerParking.api';
@@ -107,10 +100,7 @@ export const FacilityBreadcrumbs: React.FC<FacilityBreadcrumbsProps> = ({
             <span className="sr-only">Home</span>
           </Link>
           <ChevronRight className="h-3 w-3 text-muted-foreground/60" />
-          <Link
-            to="/customer/search"
-            className="hover:text-foreground transition-colors"
-          >
+          <Link to="/customer/search" className="hover:text-foreground transition-colors">
             Find Parking
           </Link>
           <ChevronRight className="h-3 w-3 text-muted-foreground/60" />

@@ -45,7 +45,13 @@ async function run() {
     fs.writeFileSync(testPdfPath, '%PDF-1.4\n%Minimal dummy PDF for testing\n%%EOF');
   }
   if (!fs.existsSync(testImgPath)) {
-    fs.writeFileSync(testImgPath, Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46, 0x00, 0x01, 0x01, 0x01, 0x00, 0x60, 0x00, 0x60, 0x00, 0x00, 0xff, 0xd9]));
+    fs.writeFileSync(
+      testImgPath,
+      Buffer.from([
+        0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46, 0x00, 0x01, 0x01, 0x01, 0x00,
+        0x60, 0x00, 0x60, 0x00, 0x00, 0xff, 0xd9,
+      ]),
+    );
   }
 
   // Find or create roles
@@ -61,8 +67,6 @@ async function run() {
       permissions: [],
     });
   }
-
-
 
   // Create Owner A (Primary test owner)
   const uniqueA = Date.now().toString().slice(-6);
@@ -147,10 +151,7 @@ async function run() {
     identityProofUrl: `uploads/owner/${testPdfFilename}`,
     businessLicenseUrl: `uploads/owner/${testPdfFilename}`,
     propertyProofUrl: `uploads/owner/${testPdfFilename}`,
-    parkingImageUrls: [
-      `uploads/owner/${testImgFilename}`,
-      `uploads/owner/${testImgFilename}`,
-    ],
+    parkingImageUrls: [`uploads/owner/${testImgFilename}`, `uploads/owner/${testImgFilename}`],
     termsAccepted: true,
     emailOtpVerified: true,
     applicationStatus: 'Approved',
@@ -159,7 +160,9 @@ async function run() {
     adminRemarks: 'Verified by Compliance Team.',
   });
 
-  console.log(`[SETUP] Created test Owner A: ${ownerA.email} with Application ${appA.applicationReference}`);
+  console.log(
+    `[SETUP] Created test Owner A: ${ownerA.email} with Application ${appA.applicationReference}`,
+  );
   console.log(`[SETUP] Created test Owner B: ${ownerB.email} (no application)\n`);
 
   try {
@@ -183,9 +186,21 @@ async function run() {
     assert(photos, 'Photos object must exist');
 
     assert.strictEqual(idProof.label, 'Government ID Proof', 'Label must be Government ID Proof');
-    assert.strictEqual(bizLicense.label, 'Business Registration / Licence', 'Label must be Business Registration / Licence');
-    assert.strictEqual(propProof.label, 'Property Ownership / Rental Proof', 'Label must be Property Ownership / Rental Proof');
-    assert.strictEqual(photos.label, 'Parking Facility Photos', 'Label must be Parking Facility Photos');
+    assert.strictEqual(
+      bizLicense.label,
+      'Business Registration / Licence',
+      'Label must be Business Registration / Licence',
+    );
+    assert.strictEqual(
+      propProof.label,
+      'Property Ownership / Rental Proof',
+      'Label must be Property Ownership / Rental Proof',
+    );
+    assert.strictEqual(
+      photos.label,
+      'Parking Facility Photos',
+      'Label must be Parking Facility Photos',
+    );
 
     // Government ID Masking Verification
     console.log(`  Identity Number Masked: "${idProof.maskedIdNumber}"`);
@@ -226,51 +241,81 @@ async function run() {
     console.log('[TEST 3] Testing HTTP File Streaming for all 4 document categories...');
 
     // 3a. Identity Proof (PDF)
-    const streamIdRes = await fetch('http://localhost:5000/api/v1/owner/registration-documents/identityProof', {
-      headers: { Authorization: `Bearer ${tokenOwnerA}` },
-    });
+    const streamIdRes = await fetch(
+      'http://localhost:5000/api/v1/owner/registration-documents/identityProof',
+      {
+        headers: { Authorization: `Bearer ${tokenOwnerA}` },
+      },
+    );
     assert.strictEqual(streamIdRes.status, 200, 'identityProof must return 200');
     assert.strictEqual(streamIdRes.headers.get('content-type'), 'application/pdf');
     assert(streamIdRes.headers.get('content-disposition')?.includes('inline'));
     const idBytes = await streamIdRes.arrayBuffer();
     assert(idBytes.byteLength > 0, 'Must stream binary content');
-    console.log(`  ✓ identityProof: 200 OK, Content-Type: ${streamIdRes.headers.get('content-type')}, Length: ${idBytes.byteLength} bytes`);
+    console.log(
+      `  ✓ identityProof: 200 OK, Content-Type: ${streamIdRes.headers.get('content-type')}, Length: ${idBytes.byteLength} bytes`,
+    );
 
     // 3b. Business License (PDF)
-    const streamBizRes = await fetch('http://localhost:5000/api/v1/owner/registration-documents/businessLicense?download=true', {
-      headers: { Authorization: `Bearer ${tokenOwnerA}` },
-    });
+    const streamBizRes = await fetch(
+      'http://localhost:5000/api/v1/owner/registration-documents/businessLicense?download=true',
+      {
+        headers: { Authorization: `Bearer ${tokenOwnerA}` },
+      },
+    );
     assert.strictEqual(streamBizRes.status, 200, 'businessLicense must return 200');
-    assert(streamBizRes.headers.get('content-disposition')?.includes('attachment'), 'Download param must set attachment disposition');
-    console.log(`  ✓ businessLicense (download): 200 OK, Content-Disposition: ${streamBizRes.headers.get('content-disposition')}`);
+    assert(
+      streamBizRes.headers.get('content-disposition')?.includes('attachment'),
+      'Download param must set attachment disposition',
+    );
+    console.log(
+      `  ✓ businessLicense (download): 200 OK, Content-Disposition: ${streamBizRes.headers.get('content-disposition')}`,
+    );
 
     // 3c. Property Proof (PDF)
-    const streamPropRes = await fetch('http://localhost:5000/api/v1/owner/registration-documents/propertyProof', {
-      headers: { Authorization: `Bearer ${tokenOwnerA}` },
-    });
+    const streamPropRes = await fetch(
+      'http://localhost:5000/api/v1/owner/registration-documents/propertyProof',
+      {
+        headers: { Authorization: `Bearer ${tokenOwnerA}` },
+      },
+    );
     assert.strictEqual(streamPropRes.status, 200, 'propertyProof must return 200');
-    console.log(`  ✓ propertyProof: 200 OK, Content-Type: ${streamPropRes.headers.get('content-type')}`);
+    console.log(
+      `  ✓ propertyProof: 200 OK, Content-Type: ${streamPropRes.headers.get('content-type')}`,
+    );
 
     // 3d. Parking Photos (JPEG with index parameter)
-    const streamPhoto0 = await fetch('http://localhost:5000/api/v1/owner/registration-documents/parkingImage?index=0', {
-      headers: { Authorization: `Bearer ${tokenOwnerA}` },
-    });
+    const streamPhoto0 = await fetch(
+      'http://localhost:5000/api/v1/owner/registration-documents/parkingImage?index=0',
+      {
+        headers: { Authorization: `Bearer ${tokenOwnerA}` },
+      },
+    );
     assert.strictEqual(streamPhoto0.status, 200, 'parkingImage?index=0 must return 200');
     assert.strictEqual(streamPhoto0.headers.get('content-type'), 'image/jpeg');
     const photoBytes = await streamPhoto0.arrayBuffer();
     assert(photoBytes.byteLength > 0, 'Must stream image bytes');
-    console.log(`  ✓ parkingImage?index=0: 200 OK, Content-Type: ${streamPhoto0.headers.get('content-type')}, Length: ${photoBytes.byteLength} bytes`);
+    console.log(
+      `  ✓ parkingImage?index=0: 200 OK, Content-Type: ${streamPhoto0.headers.get('content-type')}, Length: ${photoBytes.byteLength} bytes`,
+    );
 
-    const streamPhoto1 = await fetch('http://localhost:5000/api/v1/owner/registration-documents/parkingImage?index=1', {
-      headers: { Authorization: `Bearer ${tokenOwnerA}` },
-    });
+    const streamPhoto1 = await fetch(
+      'http://localhost:5000/api/v1/owner/registration-documents/parkingImage?index=1',
+      {
+        headers: { Authorization: `Bearer ${tokenOwnerA}` },
+      },
+    );
     assert.strictEqual(streamPhoto1.status, 200, 'parkingImage?index=1 must return 200');
-    console.log('✓ TEST 3 PASSED: All document categories stream successfully with proper Content-Type & Disposition.\n');
+    console.log(
+      '✓ TEST 3 PASSED: All document categories stream successfully with proper Content-Type & Disposition.\n',
+    );
 
     // -------------------------------------------------------------
     // TEST 4: Security - Authentication & Authorization Checks
     // -------------------------------------------------------------
-    console.log('[TEST 4] Testing Security Boundaries (Unauthenticated, Cross-Owner, Path Traversal)...');
+    console.log(
+      '[TEST 4] Testing Security Boundaries (Unauthenticated, Cross-Owner, Path Traversal)...',
+    );
 
     // 4a. Unauthenticated access blocked (401)
     const unauthRes = await fetch('http://localhost:5000/api/v1/owner/registration-documents');
@@ -278,10 +323,17 @@ async function run() {
     console.log('  ✓ 4a: Unauthenticated access blocked (401 Unauthorized)');
 
     // 4b. Cross-Owner Isolation: Owner B attempts to access Owner A's documents
-    const crossOwnerDocRes = await fetch('http://localhost:5000/api/v1/owner/registration-documents', {
-      headers: { Authorization: `Bearer ${tokenOwnerB}` },
-    });
-    assert.strictEqual(crossOwnerDocRes.status, 200, 'Owner B has no application, returns hasApplication: false');
+    const crossOwnerDocRes = await fetch(
+      'http://localhost:5000/api/v1/owner/registration-documents',
+      {
+        headers: { Authorization: `Bearer ${tokenOwnerB}` },
+      },
+    );
+    assert.strictEqual(
+      crossOwnerDocRes.status,
+      200,
+      'Owner B has no application, returns hasApplication: false',
+    );
     const crossDocJson = (await crossOwnerDocRes.json()) as {
       success: boolean;
       data: { hasApplication: boolean; documents: unknown[] };
@@ -289,26 +341,41 @@ async function run() {
     assert.strictEqual(crossDocJson.success, true);
     assert.strictEqual(crossDocJson.data.hasApplication, false);
     assert.strictEqual(crossDocJson.data.documents.length, 0);
-    console.log("  ✓ 4b: Cross-Owner isolation verified: Owner B cannot see Owner A's documents (hasApplication: false)");
+    console.log(
+      "  ✓ 4b: Cross-Owner isolation verified: Owner B cannot see Owner A's documents (hasApplication: false)",
+    );
 
     // 4c. Owner B attempts to stream Owner A's files
-    const crossOwnerStreamRes = await fetch('http://localhost:5000/api/v1/owner/registration-documents/identityProof', {
-      headers: { Authorization: `Bearer ${tokenOwnerB}` },
-    });
-    assert.strictEqual(crossOwnerStreamRes.status, 404, 'Owner B streaming Owner A document must return 404');
+    const crossOwnerStreamRes = await fetch(
+      'http://localhost:5000/api/v1/owner/registration-documents/identityProof',
+      {
+        headers: { Authorization: `Bearer ${tokenOwnerB}` },
+      },
+    );
+    assert.strictEqual(
+      crossOwnerStreamRes.status,
+      404,
+      'Owner B streaming Owner A document must return 404',
+    );
     console.log('  ✓ 4c: Cross-Owner file streaming blocked (404 Not Found)');
 
     // 4d. Invalid document type requested
-    const invalidTypeRes = await fetch('http://localhost:5000/api/v1/owner/registration-documents/hackerPayload', {
-      headers: { Authorization: `Bearer ${tokenOwnerA}` },
-    });
+    const invalidTypeRes = await fetch(
+      'http://localhost:5000/api/v1/owner/registration-documents/hackerPayload',
+      {
+        headers: { Authorization: `Bearer ${tokenOwnerA}` },
+      },
+    );
     assert.strictEqual(invalidTypeRes.status, 400, 'Invalid docType must return 400 Bad Request');
     console.log('  ✓ 4d: Invalid document type rejected (400 Bad Request)');
 
     // 4e. Invalid index out of bounds
-    const invalidIndexRes = await fetch('http://localhost:5000/api/v1/owner/registration-documents/parkingImage?index=999', {
-      headers: { Authorization: `Bearer ${tokenOwnerA}` },
-    });
+    const invalidIndexRes = await fetch(
+      'http://localhost:5000/api/v1/owner/registration-documents/parkingImage?index=999',
+      {
+        headers: { Authorization: `Bearer ${tokenOwnerA}` },
+      },
+    );
     assert.strictEqual(invalidIndexRes.status, 404, 'Index out of bounds must return 404');
     console.log('  ✓ 4e: Photo index out of bounds rejected (404 Not Found)');
     console.log('✓ TEST 4 PASSED: Security and tenant isolation strictly enforced.\n');
@@ -316,14 +383,25 @@ async function run() {
     // -------------------------------------------------------------
     // TEST 5: Separate Facilities Pipeline vs Registration Documents
     // -------------------------------------------------------------
-    console.log('[TEST 5] Testing Workflow Isolation (Registration Documents vs Facility Submission)...');
+    console.log(
+      '[TEST 5] Testing Workflow Isolation (Registration Documents vs Facility Submission)...',
+    );
     // Ensure that registration document endpoint does NOT touch ParkingFacilitySubmissionModel
     // and that registration docTypes cannot access facility submission files
-    const nonExistentDocRes = await fetch('http://localhost:5000/api/v1/owner/registration-documents/parkingPlanPdf', {
-      headers: { Authorization: `Bearer ${tokenOwnerA}` },
-    });
-    assert.strictEqual(nonExistentDocRes.status, 400, 'parkingPlanPdf is not a registration docType');
-    console.log('✓ TEST 5 PASSED: Strict pipeline separation between OwnerApplication and ParkingFacilitySubmission.\n');
+    const nonExistentDocRes = await fetch(
+      'http://localhost:5000/api/v1/owner/registration-documents/parkingPlanPdf',
+      {
+        headers: { Authorization: `Bearer ${tokenOwnerA}` },
+      },
+    );
+    assert.strictEqual(
+      nonExistentDocRes.status,
+      400,
+      'parkingPlanPdf is not a registration docType',
+    );
+    console.log(
+      '✓ TEST 5 PASSED: Strict pipeline separation between OwnerApplication and ParkingFacilitySubmission.\n',
+    );
 
     console.log('================================================================');
     console.log('  ALL REGISTRATION DOCUMENT TESTS PASSED SUCCESSFULLY! (5/5)');

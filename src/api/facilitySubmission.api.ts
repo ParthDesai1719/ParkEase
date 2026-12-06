@@ -40,7 +40,8 @@ export interface FacilitySubmissionData {
   _id?: string;
   submissionReference?: string;
   ownerId?: string;
-  submissionStatus?: 'Draft' | 'Submitted' | 'Under Review' | 'Changes Requested' | 'Approved' | 'Rejected';
+  submissionStatus?:
+    'Draft' | 'Submitted' | 'Under Review' | 'Changes Requested' | 'Approved' | 'Rejected';
   facilityName: string;
   shortDescription?: string;
   detailedDescription?: string;
@@ -232,9 +233,7 @@ export async function uploadSubmissionPhoto(
   return response.data.data;
 }
 
-export async function uploadSubmissionPlanPdf(
-  file: File,
-): Promise<{
+export async function uploadSubmissionPlanPdf(file: File): Promise<{
   url: string;
   fileName: string;
   fileSize: number;

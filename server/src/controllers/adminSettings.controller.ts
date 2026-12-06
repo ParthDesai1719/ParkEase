@@ -6,11 +6,7 @@ import type { AuthenticatedRequest } from '../middleware/auth.js';
 import { brandingDir } from '../middleware/upload.js';
 import { AppError } from '../utils/AppError.js';
 
-export async function getSettings(
-  _req: Request,
-  res: Response,
-  next: NextFunction
-): Promise<void> {
+export async function getSettings(_req: Request, res: Response, next: NextFunction): Promise<void> {
   try {
     const settings = await adminSettingsService.getSettings();
     res.status(200).json({
@@ -25,14 +21,10 @@ export async function getSettings(
 export async function updateSettings(
   req: AuthenticatedRequest,
   res: Response,
-  next: NextFunction
+  next: NextFunction,
 ): Promise<void> {
   try {
-    const settings = await adminSettingsService.updateSettings(
-      req.body,
-      req.userId,
-      req.roleId
-    );
+    const settings = await adminSettingsService.updateSettings(req.body, req.userId, req.roleId);
     res.status(200).json({
       success: true,
       message: 'Platform settings updated successfully.',
@@ -46,7 +38,7 @@ export async function updateSettings(
 export async function uploadPlatformLogo(
   req: AuthenticatedRequest,
   res: Response,
-  next: NextFunction
+  next: NextFunction,
 ): Promise<void> {
   try {
     if (!req.file) {
@@ -56,7 +48,7 @@ export async function uploadPlatformLogo(
     const updated = await adminSettingsService.updateSettings(
       { platformLogoUrl: relativeUrl },
       req.userId,
-      req.roleId
+      req.roleId,
     );
     res.status(200).json({
       success: true,

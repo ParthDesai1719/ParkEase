@@ -17,6 +17,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
+import { MotionPage, LivePulseDot } from '@/components/common/MotionPrimitives';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
@@ -115,7 +116,8 @@ export const CustomerFavouritesPage: React.FC = () => {
       toast.success(`${removingFacility.parkingName} removed from saved locations.`);
       setRemovingFacility(null);
     } catch (err: any) {
-      const msg = err?.response?.data?.message || err?.message || 'Failed to remove from favourites.';
+      const msg =
+        err?.response?.data?.message || err?.message || 'Failed to remove from favourites.';
       toast.error(msg);
     } finally {
       setIsRemoving(false);
@@ -165,7 +167,7 @@ export const CustomerFavouritesPage: React.FC = () => {
   const totalAvailableBays = favourites.reduce((sum, f) => sum + (f.availableSlots || 0), 0);
 
   return (
-    <div className="min-h-screen bg-background pb-16">
+    <MotionPage className="min-h-screen bg-transparent pb-16">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 space-y-6">
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-2 border-b border-border/40">
@@ -179,7 +181,8 @@ export const CustomerFavouritesPage: React.FC = () => {
               </Badge>
             </div>
             <p className="text-xs sm:text-sm text-muted-foreground mt-1">
-              Quickly access, compare live bay availability, and book your preferred parking facilities.
+              Quickly access, compare live bay availability, and book your preferred parking
+              facilities.
             </p>
           </div>
 
@@ -200,7 +203,7 @@ export const CustomerFavouritesPage: React.FC = () => {
 
         {/* Quick Highlights Bar */}
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-          <Card className="rounded-2xl border-border/70 shadow-xs bg-card/60 p-4">
+          <Card className="parkease-interactive-card rounded-2xl border-border/70 shadow-xs bg-card/60 p-4">
             <div className="flex items-center justify-between">
               <span className="text-xs font-medium text-muted-foreground">Saved Facilities</span>
               <Heart className="w-4 h-4 text-rose-500 fill-rose-500" />
@@ -222,7 +225,7 @@ export const CustomerFavouritesPage: React.FC = () => {
             <p className="text-[11px] text-muted-foreground mt-0.5">Live unreserved slots</p>
           </Card>
 
-          <Card className="col-span-2 sm:col-span-1 rounded-2xl border-border/70 shadow-xs bg-card/60 p-4">
+          <Card className="parkease-interactive-card col-span-2 sm:col-span-1 rounded-2xl border-border/70 shadow-xs bg-card/60 p-4">
             <div className="flex items-center justify-between">
               <span className="text-xs font-medium text-muted-foreground">Location Tracking</span>
               <Navigation className="w-4 h-4 text-sky-500" />
@@ -230,7 +233,7 @@ export const CustomerFavouritesPage: React.FC = () => {
             <div className="text-sm font-semibold text-foreground mt-1.5 flex items-center gap-1.5">
               {userCoords.latitude ? (
                 <>
-                  <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
+                  <LivePulseDot colorClass="bg-emerald-500" />
                   <span>GPS Proximity Active</span>
                 </>
               ) : (
@@ -240,7 +243,9 @@ export const CustomerFavouritesPage: React.FC = () => {
                 </>
               )}
             </div>
-            <p className="text-[11px] text-muted-foreground mt-0.5">Accurate distance calculation</p>
+            <p className="text-[11px] text-muted-foreground mt-0.5">
+              Accurate distance calculation
+            </p>
           </Card>
         </div>
 
@@ -395,8 +400,8 @@ export const CustomerFavouritesPage: React.FC = () => {
                 facility.availableSlots > 10
                   ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/30'
                   : facility.availableSlots > 0
-                  ? 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/30'
-                  : 'bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/30';
+                    ? 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/30'
+                    : 'bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/30';
 
               return (
                 <Card
@@ -434,9 +439,14 @@ export const CustomerFavouritesPage: React.FC = () => {
                     {/* Facility Key Badges: Rating, Distance, Live Bays */}
                     <div className="flex items-center gap-2 flex-wrap text-xs">
                       {/* Rating */}
-                      <Badge variant="outline" className="gap-1 py-0.5 px-2 bg-amber-500/5 border-amber-500/20 text-foreground font-semibold">
+                      <Badge
+                        variant="outline"
+                        className="gap-1 py-0.5 px-2 bg-amber-500/5 border-amber-500/20 text-foreground font-semibold"
+                      >
                         <Star className="w-3 h-3 fill-amber-400 text-amber-400" />
-                        <span>{facility.averageRating > 0 ? facility.averageRating.toFixed(1) : 'New'}</span>
+                        <span>
+                          {facility.averageRating > 0 ? facility.averageRating.toFixed(1) : 'New'}
+                        </span>
                         {facility.totalReviews > 0 && (
                           <span className="text-muted-foreground font-normal text-[10px]">
                             ({facility.totalReviews})
@@ -446,7 +456,10 @@ export const CustomerFavouritesPage: React.FC = () => {
 
                       {/* Distance */}
                       {facility.distanceKm != null && (
-                        <Badge variant="outline" className="gap-1 py-0.5 px-2 text-muted-foreground font-medium">
+                        <Badge
+                          variant="outline"
+                          className="gap-1 py-0.5 px-2 text-muted-foreground font-medium"
+                        >
                           <Navigation className="w-3 h-3 text-sky-500" />
                           <span>{facility.distanceKm.toFixed(1)} km</span>
                         </Badge>
@@ -531,9 +544,7 @@ export const CustomerFavouritesPage: React.FC = () => {
             </DialogTitle>
             <DialogDescription className="text-xs text-muted-foreground">
               Are you sure you want to remove{' '}
-              <span className="font-semibold text-foreground">
-                {removingFacility?.parkingName}
-              </span>{' '}
+              <span className="font-semibold text-foreground">{removingFacility?.parkingName}</span>{' '}
               from your saved locations? You can easily re-add it anytime from the parking search or
               facility details page.
             </DialogDescription>
@@ -563,6 +574,6 @@ export const CustomerFavouritesPage: React.FC = () => {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </div>
+    </MotionPage>
   );
 };

@@ -228,11 +228,7 @@ router.post(
   uploadIncidentImages,
 );
 
-router.get(
-  '/incidents/images/:filename',
-  requireAuth,
-  getIncidentImageFile,
-);
+router.get('/incidents/images/:filename', requireAuth, getIncidentImageFile);
 
 router.get(
   '/incidents/:id',
@@ -295,23 +291,13 @@ router.get(
   },
 );
 
-router.post(
-  '/emailer/send',
-  requireAuth,
-  requireRole('SECURITY', 'ADMIN'),
-  (req, res, next) => {
-    securityEmailerController.sendEmailToOwner(req, res).catch(next);
-  },
-);
+router.post('/emailer/send', requireAuth, requireRole('SECURITY', 'ADMIN'), (req, res, next) => {
+  securityEmailerController.sendEmailToOwner(req, res).catch(next);
+});
 
-router.get(
-  '/emailer/history',
-  requireAuth,
-  requireRole('SECURITY', 'ADMIN'),
-  (req, res, next) => {
-    securityEmailerController.getHistory(req, res).catch(next);
-  },
-);
+router.get('/emailer/history', requireAuth, requireRole('SECURITY', 'ADMIN'), (req, res, next) => {
+  securityEmailerController.getHistory(req, res).catch(next);
+});
 
 // ============================================================================
 // SECURITY 2D LIVE PARKING LAYOUT VIEWER
@@ -353,4 +339,3 @@ router.patch(
 );
 
 export default router;
-

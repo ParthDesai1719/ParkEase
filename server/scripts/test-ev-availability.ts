@@ -112,9 +112,14 @@ async function runEvAvailabilityTest() {
         durationHours: 2,
       });
     } catch (err: any) {
-      if (err.errorCode === 'EV_BAYS_NOT_AVAILABLE' || err.message?.includes('Electric vehicle bays are not available')) {
+      if (
+        err.errorCode === 'EV_BAYS_NOT_AVAILABLE' ||
+        err.message?.includes('Electric vehicle bays are not available')
+      ) {
         tariffBlocked = true;
-        console.log(`✓ EV tariff computation strictly blocked: "${err.message}" (Code: ${err.errorCode})`);
+        console.log(
+          `✓ EV tariff computation strictly blocked: "${err.message}" (Code: ${err.errorCode})`,
+        );
       } else {
         throw err;
       }
@@ -140,9 +145,14 @@ async function runEvAvailabilityTest() {
         cashAmountCollected: 100,
       });
     } catch (err: any) {
-      if (err.errorCode === 'EV_BAYS_NOT_AVAILABLE' || err.message?.includes('Electric vehicle bays are not available')) {
+      if (
+        err.errorCode === 'EV_BAYS_NOT_AVAILABLE' ||
+        err.message?.includes('Electric vehicle bays are not available')
+      ) {
         bookingBlocked = true;
-        console.log(`✓ EV walk-in booking strictly blocked: "${err.message}" (Code: ${err.errorCode})`);
+        console.log(
+          `✓ EV walk-in booking strictly blocked: "${err.message}" (Code: ${err.errorCode})`,
+        );
       } else {
         throw err;
       }

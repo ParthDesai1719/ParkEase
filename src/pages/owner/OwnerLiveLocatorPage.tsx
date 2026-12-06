@@ -181,35 +181,52 @@ export const OwnerLiveLocatorPage: React.FC = () => {
   };
 
   const getStatusBadge = (status: LocatorSlotItem['locatorStatus']) => {
+    const glassRim =
+      'backdrop-blur-md shadow-[inset_0_1px_0_rgba(255,255,255,0.45)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.16)]';
     switch (status) {
       case 'PARKED_INSIDE':
         return (
-          <Badge className="bg-blue-600 hover:bg-blue-700 text-white font-bold text-[10px] px-2 py-0.5 shadow-2xs">
+          <Badge
+            variant="outline"
+            className={`${glassRim} bg-sky-500/15 dark:bg-sky-500/18 text-sky-700 dark:text-sky-300 border-sky-400/45 font-bold text-[10px] px-2 py-0.5`}
+          >
             Parked Inside
           </Badge>
         );
       case 'OVERSTAYING':
         return (
-          <Badge className="bg-rose-600 hover:bg-rose-700 text-white font-extrabold text-[10px] px-2 py-0.5 shadow-2xs animate-pulse">
+          <Badge
+            variant="outline"
+            className={`${glassRim} bg-rose-500/18 dark:bg-rose-500/20 text-rose-700 dark:text-rose-300 border-rose-400/50 font-extrabold text-[10px] px-2 py-0.5 animate-pulse`}
+          >
             Overstaying
           </Badge>
         );
       case 'EXPECTED':
         return (
-          <Badge className="bg-amber-600 hover:bg-amber-700 text-white font-bold text-[10px] px-2 py-0.5 shadow-2xs">
+          <Badge
+            variant="outline"
+            className={`${glassRim} bg-amber-500/15 dark:bg-amber-500/18 text-amber-700 dark:text-amber-300 border-amber-400/45 font-bold text-[10px] px-2 py-0.5`}
+          >
             Expected
           </Badge>
         );
       case 'MAINTENANCE':
         return (
-          <Badge variant="secondary" className="font-semibold text-[10px] px-2 py-0.5">
+          <Badge
+            variant="outline"
+            className={`${glassRim} bg-white/45 dark:bg-white/[0.08] text-slate-600 dark:text-slate-300 border-white/45 dark:border-white/15 font-semibold text-[10px] px-2 py-0.5`}
+          >
             Maintenance
           </Badge>
         );
       case 'AVAILABLE':
       default:
         return (
-          <Badge className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[10px] px-2 py-0.5 shadow-2xs">
+          <Badge
+            variant="outline"
+            className={`${glassRim} bg-emerald-500/15 dark:bg-emerald-500/18 text-emerald-700 dark:text-emerald-300 border-emerald-400/45 font-bold text-[10px] px-2 py-0.5`}
+          >
             Available
           </Badge>
         );
@@ -229,7 +246,10 @@ export const OwnerLiveLocatorPage: React.FC = () => {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-border/80 pb-6">
         <div>
           <div className="flex items-center gap-2 mb-1.5">
-            <Badge variant="outline" className="border-primary/40 text-primary bg-primary/10 font-bold text-xs">
+            <Badge
+              variant="outline"
+              className="border-primary/40 text-primary bg-primary/10 font-bold text-xs"
+            >
               Live Fleet Telemetry
             </Badge>
             <span className="flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border border-emerald-500/30">
@@ -242,13 +262,18 @@ export const OwnerLiveLocatorPage: React.FC = () => {
             Live Vehicle Locator
           </h1>
           <p className="text-xs sm:text-sm font-medium text-muted-foreground mt-1">
-            Real-time interactive floor grid of bays, parked vehicles, license plates, and active dwell timers.
+            Real-time interactive floor grid of bays, parked vehicles, license plates, and active
+            dwell timers.
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
           <Link to="/owner/vehicles">
-            <Button variant="outline" size="sm" className="gap-2 text-xs font-bold border-border shadow-2xs h-9">
+            <Button
+              variant="outline"
+              size="sm"
+              className="gap-2 text-xs font-bold border-border shadow-2xs h-9"
+            >
               <Car className="w-4 h-4 text-primary" />
               Vehicle List View
             </Button>
@@ -272,7 +297,9 @@ export const OwnerLiveLocatorPage: React.FC = () => {
                 {isLoadingOverview ? (
                   <Skeleton className="h-9 w-64 rounded-lg" />
                 ) : ownerLots.length === 0 ? (
-                  <p className="text-xs text-muted-foreground font-semibold">No approved facilities available.</p>
+                  <p className="text-xs text-muted-foreground font-semibold">
+                    No approved facilities available.
+                  </p>
                 ) : (
                   <select
                     value={selectedLotId}
@@ -351,7 +378,9 @@ export const OwnerLiveLocatorPage: React.FC = () => {
                     <span
                       className={cn(
                         'px-2 py-0.5 rounded-full text-[10px] font-mono font-bold',
-                        isActive ? 'bg-primary-foreground/20 text-primary-foreground' : 'bg-muted text-muted-foreground',
+                        isActive
+                          ? 'bg-primary-foreground/20 text-primary-foreground'
+                          : 'bg-muted text-muted-foreground',
                       )}
                     >
                       {floor.totalSlots} bays
@@ -464,7 +493,7 @@ export const OwnerLiveLocatorPage: React.FC = () => {
                       <span className="font-black text-sm tracking-tight text-foreground">
                         {slot.slotNumber}
                       </span>
-                      <div className="p-1 rounded-md bg-background/90 shadow-2xs border border-border/60">
+                      <div className="p-1.5 rounded-lg bg-white/55 dark:bg-white/[0.08] backdrop-blur-md shadow-[inset_0_1px_0_rgba(255,255,255,0.65)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.16)] border border-white/50 dark:border-white/15">
                         {getVehicleIcon(slot.supportedVehicleType)}
                       </div>
                     </div>
@@ -478,7 +507,7 @@ export const OwnerLiveLocatorPage: React.FC = () => {
                   {/* Middle: Vehicle Plate / Reserved / Empty */}
                   <div className="my-1.5">
                     {slot.vehicle ? (
-                      <div className="bg-background/95 rounded-lg p-2 border border-border shadow-xs">
+                      <div className="bg-white/55 dark:bg-white/[0.08] backdrop-blur-md rounded-xl p-2 border border-white/50 dark:border-white/15 shadow-[inset_0_1px_0_rgba(255,255,255,0.65)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.16)]">
                         <div className="font-mono font-black text-xs text-foreground tracking-wider truncate">
                           {slot.vehicle.vehicleNumber}
                         </div>
@@ -536,7 +565,8 @@ export const OwnerLiveLocatorPage: React.FC = () => {
                   {getStatusBadge(selectedSlot.locatorStatus)}
                 </div>
                 <DialogDescription className="text-xs font-semibold text-muted-foreground mt-1">
-                  {selectedSlot.floorName} &bull; Zone {selectedSlot.zoneCode} ({selectedSlot.zoneName || 'Standard Zone'})
+                  {selectedSlot.floorName} &bull; Zone {selectedSlot.zoneCode} (
+                  {selectedSlot.zoneName || 'Standard Zone'})
                 </DialogDescription>
               </DialogHeader>
 
@@ -565,22 +595,34 @@ export const OwnerLiveLocatorPage: React.FC = () => {
                   </h4>
                   <div className="grid grid-cols-2 gap-2.5 bg-muted/40 p-3.5 rounded-xl border border-border/60">
                     <div>
-                      <span className="text-muted-foreground font-semibold text-[10px] block">Slot Identifier</span>
-                      <p className="font-extrabold text-foreground text-sm">{selectedSlot.slotNumber}</p>
+                      <span className="text-muted-foreground font-semibold text-[10px] block">
+                        Slot Identifier
+                      </span>
+                      <p className="font-extrabold text-foreground text-sm">
+                        {selectedSlot.slotNumber}
+                      </p>
                     </div>
                     <div>
-                      <span className="text-muted-foreground font-semibold text-[10px] block">Vehicle Compatibility</span>
+                      <span className="text-muted-foreground font-semibold text-[10px] block">
+                        Vehicle Compatibility
+                      </span>
                       <p className="font-bold text-foreground capitalize">
                         {selectedSlot.supportedVehicleType.toLowerCase().replace('_', ' ')}
                       </p>
                     </div>
                     <div>
-                      <span className="text-muted-foreground font-semibold text-[10px] block">Floor Level</span>
+                      <span className="text-muted-foreground font-semibold text-[10px] block">
+                        Floor Level
+                      </span>
                       <p className="font-bold text-foreground">{selectedSlot.floorName}</p>
                     </div>
                     <div>
-                      <span className="text-muted-foreground font-semibold text-[10px] block">Facility Zone</span>
-                      <p className="font-bold text-foreground">{selectedSlot.zoneName || selectedSlot.zoneCode}</p>
+                      <span className="text-muted-foreground font-semibold text-[10px] block">
+                        Facility Zone
+                      </span>
+                      <p className="font-bold text-foreground">
+                        {selectedSlot.zoneName || selectedSlot.zoneCode}
+                      </p>
                     </div>
                   </div>
                 </div>
@@ -600,7 +642,9 @@ export const OwnerLiveLocatorPage: React.FC = () => {
                         </span>
                       </div>
                       <div className="flex items-center justify-between">
-                        <span className="text-muted-foreground font-semibold">Brand &amp; Model</span>
+                        <span className="text-muted-foreground font-semibold">
+                          Brand &amp; Model
+                        </span>
                         <span className="font-bold text-foreground">
                           {selectedSlot.vehicle.brand} {selectedSlot.vehicle.model}
                         </span>
@@ -625,12 +669,16 @@ export const OwnerLiveLocatorPage: React.FC = () => {
                     <div className="bg-muted/40 p-3.5 rounded-xl border border-border/60 space-y-2.5">
                       <div className="flex items-center justify-between">
                         <span className="text-muted-foreground font-semibold">Driver Name</span>
-                        <span className="font-bold text-foreground">{selectedSlot.customer.fullName}</span>
+                        <span className="font-bold text-foreground">
+                          {selectedSlot.customer.fullName}
+                        </span>
                       </div>
                       {selectedSlot.customer.phone && (
                         <div className="flex items-center justify-between">
                           <span className="text-muted-foreground font-semibold">Contact Phone</span>
-                          <span className="font-mono font-bold text-foreground">{selectedSlot.customer.phone}</span>
+                          <span className="font-mono font-bold text-foreground">
+                            {selectedSlot.customer.phone}
+                          </span>
                         </div>
                       )}
                       {selectedSlot.customer.email && (
@@ -654,7 +702,9 @@ export const OwnerLiveLocatorPage: React.FC = () => {
                     </h4>
                     <div className="bg-muted/40 p-3.5 rounded-xl border border-border/60 space-y-2.5">
                       <div className="flex items-center justify-between">
-                        <span className="text-muted-foreground font-semibold">Gate Entry Timestamp</span>
+                        <span className="text-muted-foreground font-semibold">
+                          Gate Entry Timestamp
+                        </span>
                         <span className="font-mono font-bold text-foreground">
                           {new Date(selectedSlot.movement.entryTime).toLocaleTimeString([], {
                             hour: '2-digit',
@@ -663,7 +713,9 @@ export const OwnerLiveLocatorPage: React.FC = () => {
                         </span>
                       </div>
                       <div className="flex items-center justify-between">
-                        <span className="text-muted-foreground font-semibold">Elapsed Duration</span>
+                        <span className="text-muted-foreground font-semibold">
+                          Elapsed Duration
+                        </span>
                         <span className="font-mono font-black text-foreground">
                           {formatDuration(selectedSlot.movement.stayDurationMinutes)}
                         </span>
@@ -711,7 +763,11 @@ export const OwnerLiveLocatorPage: React.FC = () => {
                     to={`/owner/vehicles?search=${selectedSlot.vehicle?.vehicleNumber || selectedSlot.slotNumber}`}
                     className="w-full sm:flex-1"
                   >
-                    <Button variant="outline" size="sm" className="w-full text-xs font-bold gap-1.5 h-9">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="w-full text-xs font-bold gap-1.5 h-9"
+                    >
                       <Car className="w-3.5 h-3.5 text-primary" />
                       View Movement Logs &rarr;
                     </Button>

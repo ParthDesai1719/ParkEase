@@ -53,7 +53,8 @@ const DEFAULT_CANVAS_CONFIG: LayoutCanvasConfig = {
 };
 
 type ScannerMode = 'OPTICAL' | 'CAMERA' | 'UPLOAD' | 'MANUAL';
-export type SlotDisplayStatus = 'Available' | 'Reserved' | 'Occupied' | 'Overstay' | 'Barrier Open' | 'Under Maintenance';
+export type SlotDisplayStatus =
+  'Available' | 'Reserved' | 'Occupied' | 'Overstay' | 'Barrier Open' | 'Under Maintenance';
 
 export const ParkingSimulatorPage: React.FC = () => {
   const queryClient = useQueryClient();
@@ -108,7 +109,11 @@ export const ParkingSimulatorPage: React.FC = () => {
 
   // Auto-select first facility once loaded
   useEffect(() => {
-    if (!selectedLotId && facilitiesQuery.data?.facilities && facilitiesQuery.data.facilities.length > 0) {
+    if (
+      !selectedLotId &&
+      facilitiesQuery.data?.facilities &&
+      facilitiesQuery.data.facilities.length > 0
+    ) {
       setSelectedLotId(facilitiesQuery.data.facilities[0]._id);
     }
   }, [facilitiesQuery.data, selectedLotId]);
@@ -132,7 +137,10 @@ export const ParkingSimulatorPage: React.FC = () => {
   // Auto-select first floor when facility loads
   useEffect(() => {
     if (facilityDataQuery.data?.floors && facilityDataQuery.data.floors.length > 0) {
-      if (!selectedFloorId || !facilityDataQuery.data.floors.some((f: any) => String(f._id) === String(selectedFloorId))) {
+      if (
+        !selectedFloorId ||
+        !facilityDataQuery.data.floors.some((f: any) => String(f._id) === String(selectedFloorId))
+      ) {
         setSelectedFloorId(String(facilityDataQuery.data.floors[0]._id));
       }
     }
@@ -156,7 +164,9 @@ export const ParkingSimulatorPage: React.FC = () => {
     };
 
     const handleBookingChange = () => {
-      void queryClient.invalidateQueries({ queryKey: ['barrier-facility-bookings', selectedLotId] });
+      void queryClient.invalidateQueries({
+        queryKey: ['barrier-facility-bookings', selectedLotId],
+      });
       void queryClient.invalidateQueries({ queryKey: ['barrier-facility-state', selectedLotId] });
     };
 
@@ -176,7 +186,11 @@ export const ParkingSimulatorPage: React.FC = () => {
     const counts = new Map<string, number>();
     if (facilityDataQuery.data?.slots) {
       for (const slot of facilityDataQuery.data.slots as any[]) {
-        const fId = String(typeof slot.floorId === 'object' && slot.floorId !== null ? slot.floorId._id : slot.floorId);
+        const fId = String(
+          typeof slot.floorId === 'object' && slot.floorId !== null
+            ? slot.floorId._id
+            : slot.floorId,
+        );
         counts.set(fId, (counts.get(fId) || 0) + 1);
       }
     }
@@ -232,7 +246,9 @@ export const ParkingSimulatorPage: React.FC = () => {
     if (!bookingsQuery.data?.bookings) return [];
     return bookingsQuery.data.bookings.filter(
       (b: any) =>
-        (b.bookingStatus === 'Confirmed' || b.bookingStatus === 'Active' || b.bookingStatus === 'Overstay') &&
+        (b.bookingStatus === 'Confirmed' ||
+          b.bookingStatus === 'Active' ||
+          b.bookingStatus === 'Overstay') &&
         !b.actualExitTime,
     );
   }, [bookingsQuery.data]);
@@ -247,7 +263,9 @@ export const ParkingSimulatorPage: React.FC = () => {
   const inspectedSlotInfo = useMemo(() => {
     if (!selectedSlotNumber) return null;
 
-    const slotDoc = facilityDataQuery.data?.slots?.find((s: any) => s.slotNumber === selectedSlotNumber);
+    const slotDoc = facilityDataQuery.data?.slots?.find(
+      (s: any) => s.slotNumber === selectedSlotNumber,
+    );
     const booking = slotBookingsMap.get(selectedSlotNumber);
     const reader = readersMap.get(`SLOT-${selectedSlotNumber}-READER`);
     const isBarrierOpen = reader?.barrierState === 'OPEN';
@@ -377,18 +395,26 @@ export const ParkingSimulatorPage: React.FC = () => {
   // Extract layout elements for selected floor with accurate live booking and hardware barrier states
   const { elements, canvasConfig, targetElementId } = useMemo(() => {
     if (!facilityDataQuery.data?.layouts) {
-      return { elements: [] as LayoutElementData[], canvasConfig: DEFAULT_CANVAS_CONFIG, targetElementId: null };
+      return {
+        elements: [] as LayoutElementData[],
+        canvasConfig: DEFAULT_CANVAS_CONFIG,
+        targetElementId: null,
+      };
     }
 
     const currentLayout =
       facilityDataQuery.data.layouts.find((l: any) => {
-        const layoutFloorId = typeof l.floorId === 'object' && l.floorId !== null ? l.floorId._id : l.floorId;
+        const layoutFloorId =
+          typeof l.floorId === 'object' && l.floorId !== null ? l.floorId._id : l.floorId;
         return String(layoutFloorId) === String(selectedFloorId);
-      }) ||
-      facilityDataQuery.data.layouts[0];
+      }) || facilityDataQuery.data.layouts[0];
 
     if (!currentLayout) {
-      return { elements: [] as LayoutElementData[], canvasConfig: DEFAULT_CANVAS_CONFIG, targetElementId: null };
+      return {
+        elements: [] as LayoutElementData[],
+        canvasConfig: DEFAULT_CANVAS_CONFIG,
+        targetElementId: null,
+      };
     }
 
     const rawElements: LayoutElementData[] = (currentLayout.elements || []).map((el: any) => {
@@ -403,17 +429,22 @@ export const ParkingSimulatorPage: React.FC = () => {
         const barrierState = r?.barrierState || 'CLOSED';
         const isTimerActive = Boolean(r?.autoCloseTimerActive);
         const isObstructed = Boolean(r?.isObstructed);
-        const booking = slotBookingsMap.get(el.slotNumber) || (el.slotId ? slotBookingsMap.get(el.slotId) : null);
+        const booking =
+          slotBookingsMap.get(el.slotNumber) || (el.slotId ? slotBookingsMap.get(el.slotId) : null);
 
         const slotDeadline = r?.autoCloseDeadline ? new Date(r.autoCloseDeadline).getTime() : 0;
-        const slotSecLeft = slotDeadline > nowTime ? Math.max(0, Math.ceil((slotDeadline - nowTime) / 1000)) : 0;
+        const slotSecLeft =
+          slotDeadline > nowTime ? Math.max(0, Math.ceil((slotDeadline - nowTime) / 1000)) : 0;
 
         // Derive effective slot status according to user specification:
         // Available | Reserved | Occupied | Overstay | Barrier Open
         if (barrierState === 'OPEN') {
           elCopy.effectiveStatus = 'Barrier Open';
           elCopy.color = '#38bdf8'; // Sky blue
-          elCopy.label = slotSecLeft > 0 ? `Bay ${el.slotNumber} • ⏳ ${formatCountdown(slotSecLeft)}` : `Bay ${el.slotNumber} • BARRIER OPEN`;
+          elCopy.label =
+            slotSecLeft > 0
+              ? `Bay ${el.slotNumber} • ⏳ ${formatCountdown(slotSecLeft)}`
+              : `Bay ${el.slotNumber} • BARRIER OPEN`;
         } else if (isObstructed) {
           elCopy.effectiveStatus = 'Under Maintenance';
           elCopy.color = '#ef4444';
@@ -424,7 +455,9 @@ export const ParkingSimulatorPage: React.FC = () => {
             elCopy.color = '#dc2626'; // Deep red
             elCopy.label = `Bay ${el.slotNumber} • OVERSTAY (${booking.vehicleId?.vehicleNumber || 'Vehicle'})`;
           } else if (booking.bookingStatus === 'Active') {
-            const slotDoc = facilityDataQuery.data?.slots?.find((s: any) => s.slotNumber === el.slotNumber);
+            const slotDoc = facilityDataQuery.data?.slots?.find(
+              (s: any) => s.slotNumber === el.slotNumber,
+            );
             if (slotDoc?.slotStatus === 'Occupied') {
               elCopy.effectiveStatus = 'Occupied';
               elCopy.color = '#ef4444'; // Red
@@ -449,7 +482,9 @@ export const ParkingSimulatorPage: React.FC = () => {
           elCopy.label = `Bay ${el.slotNumber} • 5-MIN TIMER`;
         } else {
           // Check slot doc in database
-          const slotDoc = facilityDataQuery.data?.slots?.find((s: any) => s.slotNumber === el.slotNumber);
+          const slotDoc = facilityDataQuery.data?.slots?.find(
+            (s: any) => s.slotNumber === el.slotNumber,
+          );
           if (slotDoc?.slotStatus === 'Occupied') {
             elCopy.effectiveStatus = 'Occupied';
             elCopy.color = '#ef4444';
@@ -472,11 +507,17 @@ export const ParkingSimulatorPage: React.FC = () => {
 
       if (el.elementType === 'Entrance') {
         const entryReader = readersMap.get('ENTRY-GATE-01');
-        const entryDeadline = entryReader?.autoCloseDeadline ? new Date(entryReader.autoCloseDeadline).getTime() : 0;
-        const entrySecLeft = entryDeadline > nowTime ? Math.max(0, Math.ceil((entryDeadline - nowTime) / 1000)) : 0;
+        const entryDeadline = entryReader?.autoCloseDeadline
+          ? new Date(entryReader.autoCloseDeadline).getTime()
+          : 0;
+        const entrySecLeft =
+          entryDeadline > nowTime ? Math.max(0, Math.ceil((entryDeadline - nowTime) / 1000)) : 0;
         if (entryReader?.barrierState === 'OPEN') {
           elCopy.color = '#38bdf8';
-          elCopy.label = entrySecLeft > 0 ? `ENTRY GATE • ⏳ ${formatCountdown(entrySecLeft)}` : 'ENTRY GATE [BARRIER OPEN]';
+          elCopy.label =
+            entrySecLeft > 0
+              ? `ENTRY GATE • ⏳ ${formatCountdown(entrySecLeft)}`
+              : 'ENTRY GATE [BARRIER OPEN]';
         } else {
           elCopy.label = 'ENTRY GATE [BARRIER CLOSED]';
         }
@@ -484,11 +525,17 @@ export const ParkingSimulatorPage: React.FC = () => {
 
       if (el.elementType === 'Exit') {
         const exitReader = readersMap.get('EXIT-GATE-01');
-        const exitDeadline = exitReader?.autoCloseDeadline ? new Date(exitReader.autoCloseDeadline).getTime() : 0;
-        const exitSecLeft = exitDeadline > nowTime ? Math.max(0, Math.ceil((exitDeadline - nowTime) / 1000)) : 0;
+        const exitDeadline = exitReader?.autoCloseDeadline
+          ? new Date(exitReader.autoCloseDeadline).getTime()
+          : 0;
+        const exitSecLeft =
+          exitDeadline > nowTime ? Math.max(0, Math.ceil((exitDeadline - nowTime) / 1000)) : 0;
         if (exitReader?.barrierState === 'OPEN') {
           elCopy.color = '#38bdf8';
-          elCopy.label = exitSecLeft > 0 ? `EXIT GATE • ⏳ ${formatCountdown(exitSecLeft)}` : 'EXIT GATE [BARRIER OPEN]';
+          elCopy.label =
+            exitSecLeft > 0
+              ? `EXIT GATE • ⏳ ${formatCountdown(exitSecLeft)}`
+              : 'EXIT GATE [BARRIER OPEN]';
         } else {
           elCopy.label = 'EXIT GATE [BARRIER CLOSED]';
         }
@@ -506,7 +553,15 @@ export const ParkingSimulatorPage: React.FC = () => {
       canvasConfig: currentLayout.canvasConfig || DEFAULT_CANVAS_CONFIG,
       targetElementId: targetSlotEl ? targetSlotEl.elementId : null,
     };
-  }, [facilityDataQuery.data, selectedFloorId, readersMap, selectedSlotNumber, slotBookingsMap, nowTime, formatCountdown]);
+  }, [
+    facilityDataQuery.data,
+    selectedFloorId,
+    readersMap,
+    selectedSlotNumber,
+    slotBookingsMap,
+    nowTime,
+    formatCountdown,
+  ]);
 
   // MUTATIONS
   const scanQrMutation = useMutation({
@@ -525,7 +580,9 @@ export const ParkingSimulatorPage: React.FC = () => {
       void queryClient.invalidateQueries({ queryKey: ['barrier-facility-state', selectedLotId] });
       void queryClient.refetchQueries({ queryKey: ['barrier-facility-state', selectedLotId] });
       void queryClient.invalidateQueries({ queryKey: ['barrier-events', selectedLotId] });
-      void queryClient.invalidateQueries({ queryKey: ['barrier-facility-bookings', selectedLotId] });
+      void queryClient.invalidateQueries({
+        queryKey: ['barrier-facility-bookings', selectedLotId],
+      });
     },
     onError: (err: any) => {
       toast.error(err.response?.data?.message || 'QR Scan failed.');
@@ -539,7 +596,9 @@ export const ParkingSimulatorPage: React.FC = () => {
       autoClosingReadersRef.current.clear();
       void queryClient.invalidateQueries({ queryKey: ['barrier-facility-state', selectedLotId] });
       void queryClient.invalidateQueries({ queryKey: ['barrier-events', selectedLotId] });
-      void queryClient.invalidateQueries({ queryKey: ['barrier-facility-bookings', selectedLotId] });
+      void queryClient.invalidateQueries({
+        queryKey: ['barrier-facility-bookings', selectedLotId],
+      });
     },
     onError: (err: any) => {
       toast.error(err.response?.data?.message || 'Failed to confirm passage.');
@@ -631,7 +690,8 @@ export const ParkingSimulatorPage: React.FC = () => {
     onSuccess: (data) => {
       setAcceleratedSpeed(data.multiplier || 1);
       toast.info(
-        `Barrier auto-close speed set to: ${data.multiplier}x (${data.multiplier === 60 ? '5s mode' : data.multiplier === 10 ? '30s mode' : '5m real-time'
+        `Barrier auto-close speed set to: ${data.multiplier}x (${
+          data.multiplier === 60 ? '5s mode' : data.multiplier === 10 ? '30s mode' : '5m real-time'
         })`,
       );
       void queryClient.invalidateQueries({ queryKey: ['barrier-facility-state', selectedLotId] });
@@ -760,7 +820,8 @@ export const ParkingSimulatorPage: React.FC = () => {
 
   // Optical Hardware Pass Scan simulation (visual laser scanning animation)
   const handlePerformOpticalPassScan = () => {
-    const payload = customQrPayload.trim() || activeBooking?.qrCode || activeBooking?.bookingReference || '';
+    const payload =
+      customQrPayload.trim() || activeBooking?.qrCode || activeBooking?.bookingReference || '';
     if (!payload) {
       toast.error('Select an active booking or enter a custom QR payload to scan.');
       return;
@@ -852,7 +913,8 @@ export const ParkingSimulatorPage: React.FC = () => {
         }
       }
 
-      const secondsLeft = isTimerActive && deadline ? Math.max(0, Math.ceil((deadline - nowTime) / 1000)) : 0;
+      const secondsLeft =
+        isTimerActive && deadline ? Math.max(0, Math.ceil((deadline - nowTime) / 1000)) : 0;
 
       let displayName = r.readerId;
       if (r.readerType === 'ENTRY') {
@@ -865,7 +927,8 @@ export const ParkingSimulatorPage: React.FC = () => {
 
       // Include all open barriers, barriers with active countdowns, and the selected barrier
       if (isBarrierOpen || isTimerActive || r.readerId === selectedReaderId) {
-        const percentRemaining = secondsLeft > 0 ? Math.min(100, Math.max(0, (secondsLeft / fullDuration) * 100)) : 0;
+        const percentRemaining =
+          secondsLeft > 0 ? Math.min(100, Math.max(0, (secondsLeft / fullDuration) * 100)) : 0;
 
         list.push({
           readerId: r.readerId,
@@ -924,14 +987,17 @@ export const ParkingSimulatorPage: React.FC = () => {
             ParkEase QR Barrier &amp; Hardware Simulator
           </h1>
           <p className="text-xs text-slate-400 mt-0.5">
-            Scan QR passes at gate &amp; bay terminals to trigger physical barriers, auto-closures, and departures.
+            Scan QR passes at gate &amp; bay terminals to trigger physical barriers, auto-closures,
+            and departures.
           </p>
         </div>
 
         {/* Facility Dropdown & Floor Switcher */}
         <div className="flex items-center gap-3">
           <div className="space-y-1">
-            <label className="text-[10px] uppercase font-bold tracking-wider text-slate-400">Select Facility</label>
+            <label className="text-[10px] uppercase font-bold tracking-wider text-slate-400">
+              Select Facility
+            </label>
             <select
               value={selectedLotId}
               onChange={(e) => {
@@ -943,9 +1009,11 @@ export const ParkingSimulatorPage: React.FC = () => {
               className="h-9 rounded-md border border-slate-700 bg-slate-800 px-3 py-1 text-xs text-white focus:outline-hidden focus:ring-1 focus:ring-primary min-w-[240px]"
             >
               {facilitiesQuery.isLoading && <option value="">Loading facilities...</option>}
-              {!facilitiesQuery.isLoading && (!facilitiesQuery.data?.facilities || facilitiesQuery.data.facilities.length === 0) && (
-                <option value="">No facilities found</option>
-              )}
+              {!facilitiesQuery.isLoading &&
+                (!facilitiesQuery.data?.facilities ||
+                  facilitiesQuery.data.facilities.length === 0) && (
+                  <option value="">No facilities found</option>
+                )}
               {facilitiesQuery.data?.facilities.map((lot) => (
                 <option key={lot._id} value={lot._id}>
                   {lot.parkingName} {lot.city ? `(${lot.city})` : ''}
@@ -973,7 +1041,8 @@ export const ParkingSimulatorPage: React.FC = () => {
                   const count = floorSlotCounts.get(String(fl._id));
                   return (
                     <option key={fl._id} value={fl._id}>
-                      {fl.floorName || `Floor ${fl.floorNumber}`} {count !== undefined ? `(${count} bays)` : ''}
+                      {fl.floorName || `Floor ${fl.floorNumber}`}{' '}
+                      {count !== undefined ? `(${count} bays)` : ''}
                     </option>
                   );
                 })}
@@ -1074,7 +1143,8 @@ export const ParkingSimulatorPage: React.FC = () => {
                       const count = floorSlotCounts.get(String(fl._id));
                       return (
                         <option key={fl._id} value={fl._id} className="bg-slate-900 text-white">
-                          {fl.floorName || `Floor ${fl.floorNumber}`} {count !== undefined ? `(${count} bays)` : ''}
+                          {fl.floorName || `Floor ${fl.floorNumber}`}{' '}
+                          {count !== undefined ? `(${count} bays)` : ''}
                         </option>
                       );
                     })}
@@ -1094,10 +1164,11 @@ export const ParkingSimulatorPage: React.FC = () => {
                           setSelectedFloorId(String(fl._id));
                           setSelectedSlotNumber(null);
                         }}
-                        className={`h-6 text-[11px] px-2.5 py-0 rounded-md font-medium transition-all ${String(selectedFloorId) === String(fl._id)
-                          ? 'bg-primary text-white shadow-xs'
-                          : 'text-slate-400 hover:text-white hover:bg-slate-800'
-                          }`}
+                        className={`h-6 text-[11px] px-2.5 py-0 rounded-md font-medium transition-all ${
+                          String(selectedFloorId) === String(fl._id)
+                            ? 'bg-primary text-white shadow-xs'
+                            : 'text-slate-400 hover:text-white hover:bg-slate-800'
+                        }`}
                       >
                         {fl.floorName}
                       </Button>
@@ -1114,10 +1185,11 @@ export const ParkingSimulatorPage: React.FC = () => {
                   size="sm"
                   variant={activeTool === 'select' ? 'default' : 'ghost'}
                   onClick={() => setActiveTool('select')}
-                  className={`h-7 px-2.5 text-xs gap-1 font-medium ${activeTool === 'select'
-                    ? 'bg-primary text-white shadow-xs'
-                    : 'text-slate-400 hover:text-white hover:bg-slate-800'
-                    }`}
+                  className={`h-7 px-2.5 text-xs gap-1 font-medium ${
+                    activeTool === 'select'
+                      ? 'bg-primary text-white shadow-xs'
+                      : 'text-slate-400 hover:text-white hover:bg-slate-800'
+                  }`}
                   title="Inspect Mode: Click bays to inspect and trigger hardware"
                 >
                   <MousePointer className="h-3 w-3" />
@@ -1128,10 +1200,11 @@ export const ParkingSimulatorPage: React.FC = () => {
                   size="sm"
                   variant={activeTool === 'pan' ? 'default' : 'ghost'}
                   onClick={() => setActiveTool('pan')}
-                  className={`h-7 px-2.5 text-xs gap-1 font-medium ${activeTool === 'pan'
-                    ? 'bg-primary text-white shadow-xs'
-                    : 'text-slate-400 hover:text-white hover:bg-slate-800'
-                    }`}
+                  className={`h-7 px-2.5 text-xs gap-1 font-medium ${
+                    activeTool === 'pan'
+                      ? 'bg-primary text-white shadow-xs'
+                      : 'text-slate-400 hover:text-white hover:bg-slate-800'
+                  }`}
                   title="Pan Mode: Click & drag anywhere to move canvas"
                 >
                   <Hand className="h-3 w-3" />
@@ -1233,7 +1306,10 @@ export const ParkingSimulatorPage: React.FC = () => {
               <div className="flex items-center gap-2">
                 <Radio className="h-4 w-4 text-primary animate-pulse" />
                 <span className="font-semibold text-slate-200">Active Reader:</span>
-                <Badge variant="outline" className="font-mono text-xs border-primary/40 bg-primary/10 text-primary">
+                <Badge
+                  variant="outline"
+                  className="font-mono text-xs border-primary/40 bg-primary/10 text-primary"
+                >
                   {selectedReaderId}
                 </Badge>
                 {currentReader && (
@@ -1252,7 +1328,8 @@ export const ParkingSimulatorPage: React.FC = () => {
               {/* Status Legend */}
               <div className="flex flex-wrap items-center gap-3 text-[11px] text-slate-300">
                 <span className="flex items-center gap-1">
-                  <span className="h-2.5 w-2.5 rounded-full bg-emerald-500 inline-block" /> Available
+                  <span className="h-2.5 w-2.5 rounded-full bg-emerald-500 inline-block" />{' '}
+                  Available
                 </span>
                 <span className="flex items-center gap-1">
                   <span className="h-2.5 w-2.5 rounded-full bg-amber-500 inline-block" /> Reserved
@@ -1261,7 +1338,8 @@ export const ParkingSimulatorPage: React.FC = () => {
                   <span className="h-2.5 w-2.5 rounded-full bg-rose-500 inline-block" /> Occupied
                 </span>
                 <span className="flex items-center gap-1">
-                  <span className="h-2.5 w-2.5 rounded-full bg-red-600 inline-block animate-pulse" /> Overstay
+                  <span className="h-2.5 w-2.5 rounded-full bg-red-600 inline-block animate-pulse" />{' '}
+                  Overstay
                 </span>
                 <span className="flex items-center gap-1">
                   <span className="h-2.5 w-2.5 rounded-full bg-sky-400 inline-block" /> Barrier Open
@@ -1304,7 +1382,11 @@ export const ParkingSimulatorPage: React.FC = () => {
                         title="Click to target this barrier"
                       >
                         <span className="text-sm">
-                          {item.readerType === 'ENTRY' ? '🚪' : item.readerType === 'EXIT' ? '🏁' : '🅿️'}
+                          {item.readerType === 'ENTRY'
+                            ? '🚪'
+                            : item.readerType === 'EXIT'
+                              ? '🏁'
+                              : '🅿️'}
                         </span>
                         <div className="flex flex-col text-left">
                           <span className="text-[11px] font-bold text-white leading-tight">
@@ -1354,10 +1436,10 @@ export const ParkingSimulatorPage: React.FC = () => {
                   setPanY(y);
                 }}
                 onSelectElement={handleSelectCanvasElement}
-                onUpdateElementPosition={() => { }}
-                onRotateElement={() => { }}
-                onRemoveElement={() => { }}
-                onDropNewElement={() => { }}
+                onUpdateElementPosition={() => {}}
+                onRotateElement={() => {}}
+                onRemoveElement={() => {}}
+                onDropNewElement={() => {}}
               />
             )}
 
@@ -1371,7 +1453,10 @@ export const ParkingSimulatorPage: React.FC = () => {
             {selectedSlotNumber && (
               <div className="absolute bottom-3 left-3 bg-slate-900/90 backdrop-blur-md border border-slate-700 text-white rounded-lg px-3 py-1.5 text-xs flex items-center gap-2 shadow-lg">
                 <span className="h-2 w-2 rounded-full bg-primary animate-ping" />
-                <span>Selected Bay: <strong className="text-primary font-mono">{selectedSlotNumber}</strong></span>
+                <span>
+                  Selected Bay:{' '}
+                  <strong className="text-primary font-mono">{selectedSlotNumber}</strong>
+                </span>
                 <span className="text-slate-400">&bull;</span>
                 <span className="text-slate-300 font-mono text-[11px]">{selectedReaderId}</span>
               </div>
@@ -1380,7 +1465,9 @@ export const ParkingSimulatorPage: React.FC = () => {
 
           {/* Quick Reader Switcher Toolbar */}
           <div className="flex flex-wrap items-center gap-2 pt-1 text-xs">
-            <span className="text-[11px] text-slate-400 font-semibold mr-1">Direct Reader Select:</span>
+            <span className="text-[11px] text-slate-400 font-semibold mr-1">
+              Direct Reader Select:
+            </span>
             <Button
               size="sm"
               variant={selectedReaderId === 'ENTRY-GATE-01' ? 'default' : 'outline'}
@@ -1400,7 +1487,11 @@ export const ParkingSimulatorPage: React.FC = () => {
             {inspectedSlotInfo && (
               <Button
                 size="sm"
-                variant={selectedReaderId === `SLOT-${inspectedSlotInfo.slotNumber}-READER` ? 'default' : 'outline'}
+                variant={
+                  selectedReaderId === `SLOT-${inspectedSlotInfo.slotNumber}-READER`
+                    ? 'default'
+                    : 'outline'
+                }
                 onClick={() => setSelectedReaderId(`SLOT-${inspectedSlotInfo.slotNumber}-READER`)}
                 className="text-xs h-7 gap-1 border-primary/40 text-primary"
               >
@@ -1453,7 +1544,9 @@ export const ParkingSimulatorPage: React.FC = () => {
                 <div className="rounded-lg border border-slate-800 bg-slate-900/60 p-2.5 space-y-1.5 text-[11px]">
                   <div className="flex justify-between items-center">
                     <span className="text-slate-400">Bay Reader:</span>
-                    <span className="font-mono text-slate-200">SLOT-{inspectedSlotInfo.slotNumber}-READER</span>
+                    <span className="font-mono text-slate-200">
+                      SLOT-{inspectedSlotInfo.slotNumber}-READER
+                    </span>
                   </div>
                   <div className="flex justify-between items-center">
                     <span className="text-slate-400">Barrier State:</span>
@@ -1469,10 +1562,12 @@ export const ParkingSimulatorPage: React.FC = () => {
                   </div>
                   <div className="flex justify-between items-center">
                     <span className="text-slate-400">Auto-Close Timer:</span>
-                    {inspectedSlotInfo.isBarrierOpen && inspectedSlotInfo.reader?.autoCloseDeadline ? (
+                    {inspectedSlotInfo.isBarrierOpen &&
+                    inspectedSlotInfo.reader?.autoCloseDeadline ? (
                       (() => {
                         const dl = new Date(inspectedSlotInfo.reader.autoCloseDeadline).getTime();
-                        const sec = dl > nowTime ? Math.max(0, Math.ceil((dl - nowTime) / 1000)) : 0;
+                        const sec =
+                          dl > nowTime ? Math.max(0, Math.ceil((dl - nowTime) / 1000)) : 0;
                         return (
                           <Badge className="bg-amber-500/20 text-amber-300 border border-amber-500/40 text-[10px] font-mono animate-pulse font-bold">
                             ⏳ {formatCountdown(sec)} ({sec}s)
@@ -1480,7 +1575,9 @@ export const ParkingSimulatorPage: React.FC = () => {
                         );
                       })()
                     ) : (
-                      <span className="text-slate-500 font-mono text-[10px]">Inactive (Closed)</span>
+                      <span className="text-slate-500 font-mono text-[10px]">
+                        Inactive (Closed)
+                      </span>
                     )}
                   </div>
 
@@ -1508,7 +1605,8 @@ export const ParkingSimulatorPage: React.FC = () => {
                         <div className="border-t border-red-500/30 pt-1.5 flex justify-between items-center text-red-300 font-semibold">
                           <span>Overstay Penalty:</span>
                           <span className="font-mono">
-                            {inspectedSlotInfo.booking.overstayDurationMinutes || 1}m &bull; ₹{inspectedSlotInfo.booking.overstayCharge || 0}
+                            {inspectedSlotInfo.booking.overstayDurationMinutes || 1}m &bull; ₹
+                            {inspectedSlotInfo.booking.overstayCharge || 0}
                           </span>
                         </div>
                       )}
@@ -1526,7 +1624,9 @@ export const ParkingSimulatorPage: React.FC = () => {
                     size="sm"
                     variant="outline"
                     className="w-full h-7 text-xs border-slate-700"
-                    onClick={() => setSelectedReaderId(`SLOT-${inspectedSlotInfo.slotNumber}-READER`)}
+                    onClick={() =>
+                      setSelectedReaderId(`SLOT-${inspectedSlotInfo.slotNumber}-READER`)
+                    }
                   >
                     Target Bay Reader
                   </Button>
@@ -1548,8 +1648,12 @@ export const ParkingSimulatorPage: React.FC = () => {
                   variant="ghost"
                   className="h-6 w-6 text-slate-400 hover:text-white"
                   onClick={() => {
-                    void queryClient.invalidateQueries({ queryKey: ['barrier-facility-bookings', selectedLotId] });
-                    void queryClient.invalidateQueries({ queryKey: ['barrier-facility-state', selectedLotId] });
+                    void queryClient.invalidateQueries({
+                      queryKey: ['barrier-facility-bookings', selectedLotId],
+                    });
+                    void queryClient.invalidateQueries({
+                      queryKey: ['barrier-facility-state', selectedLotId],
+                    });
                   }}
                   title="Refresh bookings"
                 >
@@ -1581,7 +1685,8 @@ export const ParkingSimulatorPage: React.FC = () => {
                 <option value="">-- Choose Live Booking to Inspect / Scan --</option>
                 {validLiveBookings.map((b: any) => (
                   <option key={b._id} value={b._id}>
-                    {b.bookingReference} &bull; Bay {b.currentSlotId?.slotNumber || 'None'} &bull; {b.bookingStatus}
+                    {b.bookingReference} &bull; Bay {b.currentSlotId?.slotNumber || 'None'} &bull;{' '}
+                    {b.bookingStatus}
                   </option>
                 ))}
               </select>
@@ -1590,16 +1695,22 @@ export const ParkingSimulatorPage: React.FC = () => {
                 <div className="rounded-lg border border-slate-800 bg-slate-900/70 p-3 space-y-1.5 text-[11px]">
                   <div className="flex justify-between items-center">
                     <span className="text-slate-400">Booking Ref:</span>
-                    <span className="font-mono font-bold text-primary">{activeBooking.bookingReference}</span>
+                    <span className="font-mono font-bold text-primary">
+                      {activeBooking.bookingReference}
+                    </span>
                   </div>
                   <div className="flex justify-between items-center">
                     <span className="text-slate-400">Customer:</span>
-                    <span className="font-semibold text-white">{activeBooking.customerId?.fullName || 'Valued Customer'}</span>
+                    <span className="font-semibold text-white">
+                      {activeBooking.customerId?.fullName || 'Valued Customer'}
+                    </span>
                   </div>
                   <div className="flex justify-between items-center">
                     <span className="text-slate-400">Vehicle:</span>
                     <span className="font-mono text-white">
-                      {activeBooking.vehicleId?.vehicleNumber || activeBooking.vehicleId?.licensePlate || 'Vehicle'}
+                      {activeBooking.vehicleId?.vehicleNumber ||
+                        activeBooking.vehicleId?.licensePlate ||
+                        'Vehicle'}
                     </span>
                   </div>
                   <div className="flex justify-between items-center">
@@ -1634,13 +1745,16 @@ export const ParkingSimulatorPage: React.FC = () => {
                     <div className="pt-1.5 border-t border-red-500/30 flex justify-between items-center text-red-300 font-semibold">
                       <span>Overstay Penalty:</span>
                       <span className="font-mono">
-                        {activeBooking.overstayDurationMinutes || 1} mins &bull; +₹{activeBooking.overstayCharge || 0}
+                        {activeBooking.overstayDurationMinutes || 1} mins &bull; +₹
+                        {activeBooking.overstayCharge || 0}
                       </span>
                     </div>
                   )}
                   {activeBooking.slotReassignmentStatus === 'REASSIGNED' && (
                     <div className="pt-1 text-amber-400 font-medium border-t border-slate-800/80">
-                      ⚠️ Reassigned from Bay {activeBooking.originalSlotId?.slotNumber || 'Original'} due to Overstay Conflict.
+                      ⚠️ Reassigned from Bay{' '}
+                      {activeBooking.originalSlotId?.slotNumber || 'Original'} due to Overstay
+                      Conflict.
                     </div>
                   )}
                 </div>
@@ -1660,7 +1774,10 @@ export const ParkingSimulatorPage: React.FC = () => {
                   <Scan className="h-4 w-4 text-emerald-400" />
                   Hardware QR Scanner
                 </CardTitle>
-                <Badge variant="outline" className="font-mono text-[10px] border-emerald-500/40 text-emerald-400">
+                <Badge
+                  variant="outline"
+                  className="font-mono text-[10px] border-emerald-500/40 text-emerald-400"
+                >
                   Target: {selectedReaderId}
                 </Badge>
               </div>
@@ -1674,10 +1791,11 @@ export const ParkingSimulatorPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setScannerMode('OPTICAL')}
-                  className={`py-1 rounded-md font-semibold transition-all flex items-center justify-center gap-1 ${scannerMode === 'OPTICAL'
-                    ? 'bg-primary text-white shadow-xs'
-                    : 'text-slate-400 hover:text-white'
-                    }`}
+                  className={`py-1 rounded-md font-semibold transition-all flex items-center justify-center gap-1 ${
+                    scannerMode === 'OPTICAL'
+                      ? 'bg-primary text-white shadow-xs'
+                      : 'text-slate-400 hover:text-white'
+                  }`}
                 >
                   <QrCode className="h-3 w-3" />
                   Pass Scan
@@ -1685,10 +1803,11 @@ export const ParkingSimulatorPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setScannerMode('CAMERA')}
-                  className={`py-1 rounded-md font-semibold transition-all flex items-center justify-center gap-1 ${scannerMode === 'CAMERA'
-                    ? 'bg-primary text-white shadow-xs'
-                    : 'text-slate-400 hover:text-white'
-                    }`}
+                  className={`py-1 rounded-md font-semibold transition-all flex items-center justify-center gap-1 ${
+                    scannerMode === 'CAMERA'
+                      ? 'bg-primary text-white shadow-xs'
+                      : 'text-slate-400 hover:text-white'
+                  }`}
                 >
                   <Camera className="h-3 w-3" />
                   Webcam
@@ -1696,10 +1815,11 @@ export const ParkingSimulatorPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setScannerMode('UPLOAD')}
-                  className={`py-1 rounded-md font-semibold transition-all flex items-center justify-center gap-1 ${scannerMode === 'UPLOAD'
-                    ? 'bg-primary text-white shadow-xs'
-                    : 'text-slate-400 hover:text-white'
-                    }`}
+                  className={`py-1 rounded-md font-semibold transition-all flex items-center justify-center gap-1 ${
+                    scannerMode === 'UPLOAD'
+                      ? 'bg-primary text-white shadow-xs'
+                      : 'text-slate-400 hover:text-white'
+                  }`}
                 >
                   <Upload className="h-3 w-3" />
                   Upload
@@ -1707,10 +1827,11 @@ export const ParkingSimulatorPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setScannerMode('MANUAL')}
-                  className={`py-1 rounded-md font-semibold transition-all flex items-center justify-center gap-1 ${scannerMode === 'MANUAL'
-                    ? 'bg-primary text-white shadow-xs'
-                    : 'text-slate-400 hover:text-white'
-                    }`}
+                  className={`py-1 rounded-md font-semibold transition-all flex items-center justify-center gap-1 ${
+                    scannerMode === 'MANUAL'
+                      ? 'bg-primary text-white shadow-xs'
+                      : 'text-slate-400 hover:text-white'
+                  }`}
                 >
                   <Cpu className="h-3 w-3" />
                   Manual
@@ -1746,7 +1867,9 @@ export const ParkingSimulatorPage: React.FC = () => {
                       ) : (
                         <div className="text-slate-400 flex flex-col items-center gap-1.5 p-2 text-center">
                           <QrCode className="h-10 w-10 text-slate-400" />
-                          <span className="text-[10px] font-medium text-slate-600">Select booking or bay to load pass</span>
+                          <span className="text-[10px] font-medium text-slate-600">
+                            Select booking or bay to load pass
+                          </span>
                         </div>
                       )}
 
@@ -1759,17 +1882,22 @@ export const ParkingSimulatorPage: React.FC = () => {
                     {/* Bottom HUD info */}
                     <div className="absolute bottom-2.5 inset-x-0 flex justify-center z-20 pointer-events-none">
                       <span className="text-[9px] font-mono text-slate-300 px-2.5 py-0.5 rounded-full bg-slate-900/90 border border-slate-700 backdrop-blur-xs">
-                        {activeBooking ? `PASS: ${activeBooking.bookingReference}` : 'NO PASS LOADED'}
+                        {activeBooking
+                          ? `PASS: ${activeBooking.bookingReference}`
+                          : 'NO PASS LOADED'}
                       </span>
                     </div>
                   </div>
 
                   <div className="space-y-1">
                     <p className="font-semibold text-slate-200 text-xs">
-                      {activeBooking ? `Pass: ${activeBooking.bookingReference}` : 'Custom / Unassigned Pass'}
+                      {activeBooking
+                        ? `Pass: ${activeBooking.bookingReference}`
+                        : 'Custom / Unassigned Pass'}
                     </p>
                     <p className="text-[11px] text-slate-400">
-                      Presenting pass to <strong className="text-emerald-400 font-mono">{selectedReaderId}</strong>
+                      Presenting pass to{' '}
+                      <strong className="text-emerald-400 font-mono">{selectedReaderId}</strong>
                     </p>
                   </div>
 
@@ -1780,7 +1908,11 @@ export const ParkingSimulatorPage: React.FC = () => {
                     className="w-full h-9 bg-emerald-600 hover:bg-emerald-500 text-white font-bold gap-2 text-xs shadow-md"
                   >
                     <Scan className="h-4 w-4" />
-                    {isScanningLaserActive ? 'Scanning Optical Barcode...' : isVerifyingScan ? 'Verifying with Barrier...' : 'Present Pass & Scan'}
+                    {isScanningLaserActive
+                      ? 'Scanning Optical Barcode...'
+                      : isVerifyingScan
+                        ? 'Verifying with Barrier...'
+                        : 'Present Pass & Scan'}
                   </Button>
                 </div>
               )}
@@ -1831,8 +1963,12 @@ export const ParkingSimulatorPage: React.FC = () => {
                         <div className="w-12 h-12 rounded-xl bg-slate-900 border border-slate-800 flex items-center justify-center text-emerald-400 mb-1">
                           <Camera className="h-6 w-6" />
                         </div>
-                        <p className="text-xs font-semibold text-slate-200">Optical Webcam Scanner</p>
-                        <p className="text-[10px] text-slate-400 max-w-[200px]">Point your webcam at a printed or mobile ParkEase QR pass.</p>
+                        <p className="text-xs font-semibold text-slate-200">
+                          Optical Webcam Scanner
+                        </p>
+                        <p className="text-[10px] text-slate-400 max-w-[200px]">
+                          Point your webcam at a printed or mobile ParkEase QR pass.
+                        </p>
                         <Button
                           type="button"
                           onClick={startCamera}
@@ -1848,7 +1984,9 @@ export const ParkingSimulatorPage: React.FC = () => {
                     {isVerifyingScan && (
                       <div className="absolute inset-0 bg-slate-950/90 backdrop-blur-xs flex flex-col items-center justify-center gap-2 z-30">
                         <RefreshCw className="h-7 w-7 text-emerald-400 animate-spin" />
-                        <span className="text-xs font-bold text-slate-100 font-mono">Verifying Pass with Barrier...</span>
+                        <span className="text-xs font-bold text-slate-100 font-mono">
+                          Verifying Pass with Barrier...
+                        </span>
                       </div>
                     )}
                   </div>
@@ -1899,9 +2037,13 @@ export const ParkingSimulatorPage: React.FC = () => {
                       <FileUp className="h-7 w-7" />
                     </div>
                     <span className="font-semibold text-slate-200 text-xs px-2 text-center line-clamp-1">
-                      {uploadedFileName ? `Selected: ${uploadedFileName}` : 'Choose QR Screenshot or Pass'}
+                      {uploadedFileName
+                        ? `Selected: ${uploadedFileName}`
+                        : 'Choose QR Screenshot or Pass'}
                     </span>
-                    <span className="text-[10px] text-slate-400 mt-1">Click to browse or drop PNG, JPG, WebP</span>
+                    <span className="text-[10px] text-slate-400 mt-1">
+                      Click to browse or drop PNG, JPG, WebP
+                    </span>
 
                     <div className="absolute bottom-2.5 inset-x-0 flex justify-center z-20 pointer-events-none">
                       <span className="text-[9px] font-mono text-slate-300 px-2.5 py-0.5 rounded-full bg-slate-900/90 border border-slate-700 backdrop-blur-xs">
@@ -1916,7 +2058,9 @@ export const ParkingSimulatorPage: React.FC = () => {
               {scannerMode === 'MANUAL' && (
                 <div className="space-y-3">
                   <div>
-                    <label className="text-[10px] uppercase font-bold text-slate-400">Custom QR Payload</label>
+                    <label className="text-[10px] uppercase font-bold text-slate-400">
+                      Custom QR Payload
+                    </label>
                     <Input
                       value={customQrPayload}
                       onChange={(e) => setCustomQrPayload(e.target.value)}
@@ -1939,18 +2083,26 @@ export const ParkingSimulatorPage: React.FC = () => {
               {/* Scan Result Feedback Alert */}
               {scanResult && (
                 <div
-                  className={`rounded-lg border p-3 text-xs space-y-1 ${scanResult.authorized
-                    ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300'
-                    : 'border-rose-500/30 bg-rose-500/10 text-rose-300'
-                    }`}
+                  className={`rounded-lg border p-3 text-xs space-y-1 ${
+                    scanResult.authorized
+                      ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300'
+                      : 'border-rose-500/30 bg-rose-500/10 text-rose-300'
+                  }`}
                 >
                   <div className="flex items-center gap-2 font-bold">
-                    {scanResult.authorized ? <CheckCircle2 className="h-4 w-4" /> : <XCircle className="h-4 w-4" />}
+                    {scanResult.authorized ? (
+                      <CheckCircle2 className="h-4 w-4" />
+                    ) : (
+                      <XCircle className="h-4 w-4" />
+                    )}
                     <span>{scanResult.authorized ? 'ACCESS GRANTED' : 'ACCESS DENIED'}</span>
                   </div>
                   <p className="text-[11px] leading-relaxed">{scanResult.message}</p>
                   {scanResult.errorCode && (
-                    <Badge variant="outline" className="text-[9px] font-mono border-rose-500/40 text-rose-400">
+                    <Badge
+                      variant="outline"
+                      className="text-[9px] font-mono border-rose-500/40 text-rose-400"
+                    >
                       Code: {scanResult.errorCode}
                     </Badge>
                   )}
@@ -1958,40 +2110,54 @@ export const ParkingSimulatorPage: React.FC = () => {
               )}
 
               {/* Live Auto-Close Countdown in Scan Result */}
-              {scanResult && scanResult.authorized && activeTimersList.filter((t) => t.isTimerActive).length > 0 && (
-                <div className="rounded-xl border border-amber-500/50 bg-amber-950/40 p-3 space-y-2 text-xs shadow-lg">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      <Clock className="h-4 w-4 text-amber-400 animate-pulse" />
-                      <span className="font-bold text-amber-300">5-Minute Auto-Close Active:</span>
+              {scanResult &&
+                scanResult.authorized &&
+                activeTimersList.filter((t) => t.isTimerActive).length > 0 && (
+                  <div className="rounded-xl border border-amber-500/50 bg-amber-950/40 p-3 space-y-2 text-xs shadow-lg">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-2">
+                        <Clock className="h-4 w-4 text-amber-400 animate-pulse" />
+                        <span className="font-bold text-amber-300">
+                          5-Minute Auto-Close Active:
+                        </span>
+                      </div>
+                      <Badge className="bg-amber-500 text-slate-950 font-mono font-black text-xs px-2 py-0.5 animate-pulse">
+                        LIVE COUNTDOWN
+                      </Badge>
                     </div>
-                    <Badge className="bg-amber-500 text-slate-950 font-mono font-black text-xs px-2 py-0.5 animate-pulse">
-                      LIVE COUNTDOWN
-                    </Badge>
-                  </div>
 
-                  <div className="space-y-1.5 pt-1">
-                    {activeTimersList
-                      .filter((t) => t.isTimerActive)
-                      .map((item) => (
-                        <div
-                          key={`scan-timer-${item.readerId}`}
-                          className="flex items-center justify-between bg-black/60 border border-amber-500/30 rounded-lg px-2.5 py-1.5"
-                        >
-                          <div className="flex items-center gap-1.5 font-semibold text-slate-200">
-                            <span>{item.readerType === 'ENTRY' ? '🚪' : item.readerType === 'EXIT' ? '🏁' : '🅿️'}</span>
-                            <span>{item.displayName}</span>
-                            <span className="font-mono text-[9px] text-slate-400">({item.readerId})</span>
+                    <div className="space-y-1.5 pt-1">
+                      {activeTimersList
+                        .filter((t) => t.isTimerActive)
+                        .map((item) => (
+                          <div
+                            key={`scan-timer-${item.readerId}`}
+                            className="flex items-center justify-between bg-black/60 border border-amber-500/30 rounded-lg px-2.5 py-1.5"
+                          >
+                            <div className="flex items-center gap-1.5 font-semibold text-slate-200">
+                              <span>
+                                {item.readerType === 'ENTRY'
+                                  ? '🚪'
+                                  : item.readerType === 'EXIT'
+                                    ? '🏁'
+                                    : '🅿️'}
+                              </span>
+                              <span>{item.displayName}</span>
+                              <span className="font-mono text-[9px] text-slate-400">
+                                ({item.readerId})
+                              </span>
+                            </div>
+                            <div className="flex items-center gap-2 font-mono font-black text-amber-400 text-sm">
+                              <span>⏳ {formatCountdown(item.secondsLeft)}</span>
+                              <span className="text-[10px] text-slate-400 font-normal">
+                                ({item.secondsLeft}s)
+                              </span>
+                            </div>
                           </div>
-                          <div className="flex items-center gap-2 font-mono font-black text-amber-400 text-sm">
-                            <span>⏳ {formatCountdown(item.secondsLeft)}</span>
-                            <span className="text-[10px] text-slate-400 font-normal">({item.secondsLeft}s)</span>
-                          </div>
-                        </div>
-                      ))}
+                        ))}
+                    </div>
                   </div>
-                </div>
-              )}
+                )}
             </CardContent>
           </Card>
 
@@ -2028,7 +2194,9 @@ export const ParkingSimulatorPage: React.FC = () => {
                 <Button
                   size="sm"
                   variant="outline"
-                  onClick={() => sendCommandMutation.mutate({ readerId: selectedReaderId, command: 'OPEN' })}
+                  onClick={() =>
+                    sendCommandMutation.mutate({ readerId: selectedReaderId, command: 'OPEN' })
+                  }
                   className="text-xs h-7 flex-1 border-slate-700 text-slate-200"
                 >
                   <Unlock className="h-3 w-3 mr-1" /> Force Open
@@ -2036,7 +2204,9 @@ export const ParkingSimulatorPage: React.FC = () => {
                 <Button
                   size="sm"
                   variant="outline"
-                  onClick={() => sendCommandMutation.mutate({ readerId: selectedReaderId, command: 'CLOSE' })}
+                  onClick={() =>
+                    sendCommandMutation.mutate({ readerId: selectedReaderId, command: 'CLOSE' })
+                  }
                   className="text-xs h-7 flex-1 border-slate-700 text-slate-200"
                 >
                   <Lock className="h-3 w-3 mr-1" /> Force Close
@@ -2073,7 +2243,10 @@ export const ParkingSimulatorPage: React.FC = () => {
                       {activeTimersList.filter((t) => t.isTimerActive).length} ACTIVE TIMERS
                     </Badge>
                   ) : (
-                    <Badge variant="outline" className="text-[10px] text-slate-500 border-slate-800 font-mono">
+                    <Badge
+                      variant="outline"
+                      className="text-[10px] text-slate-500 border-slate-800 font-mono"
+                    >
                       ALL IDLE
                     </Badge>
                   )}
@@ -2092,7 +2265,13 @@ export const ParkingSimulatorPage: React.FC = () => {
                     Timer Speed Multiplier
                   </label>
                   <span className="text-[10px] font-mono text-amber-400 font-bold">
-                    {acceleratedSpeed}x ({acceleratedSpeed === 1 ? '5 min' : acceleratedSpeed === 10 ? '30 sec' : '5 sec'})
+                    {acceleratedSpeed}x (
+                    {acceleratedSpeed === 1
+                      ? '5 min'
+                      : acceleratedSpeed === 10
+                        ? '30 sec'
+                        : '5 sec'}
+                    )
                   </span>
                 </div>
                 <div className="grid grid-cols-3 gap-1.5">
@@ -2132,20 +2311,27 @@ export const ParkingSimulatorPage: React.FC = () => {
                   activeTimersList.map((item) => (
                     <div
                       key={item.readerId}
-                      className={`rounded-lg border p-2.5 space-y-2 text-[11px] transition-colors ${item.isTimerActive
-                        ? 'border-amber-500/40 bg-amber-950/20'
-                        : item.barrierState === 'OPEN'
-                          ? 'border-sky-500/30 bg-sky-950/20'
-                          : 'border-slate-800 bg-slate-900/60'
-                        }`}
+                      className={`rounded-lg border p-2.5 space-y-2 text-[11px] transition-colors ${
+                        item.isTimerActive
+                          ? 'border-amber-500/40 bg-amber-950/20'
+                          : item.barrierState === 'OPEN'
+                            ? 'border-sky-500/30 bg-sky-950/20'
+                            : 'border-slate-800 bg-slate-900/60'
+                      }`}
                     >
                       <div className="flex justify-between items-center">
                         <div className="flex items-center gap-1.5 font-bold text-white">
                           <span className="text-xs">
-                            {item.readerType === 'ENTRY' ? '🚪' : item.readerType === 'EXIT' ? '🏁' : '🅿️'}
+                            {item.readerType === 'ENTRY'
+                              ? '🚪'
+                              : item.readerType === 'EXIT'
+                                ? '🏁'
+                                : '🅿️'}
                           </span>
                           <span>{item.displayName}</span>
-                          <span className="font-mono text-[9px] text-slate-400">({item.readerId})</span>
+                          <span className="font-mono text-[9px] text-slate-400">
+                            ({item.readerId})
+                          </span>
                         </div>
                         {item.isTimerActive ? (
                           <div className="flex items-center gap-1.5 bg-black px-2.5 py-1 rounded-md border border-amber-500/60 shadow-[0_0_10px_rgba(245,158,11,0.25)]">
@@ -2162,7 +2348,10 @@ export const ParkingSimulatorPage: React.FC = () => {
                             </span>
                           </div>
                         ) : (
-                          <Badge variant="outline" className="text-[10px] text-slate-500 border-slate-800">
+                          <Badge
+                            variant="outline"
+                            className="text-[10px] text-slate-500 border-slate-800"
+                          >
                             CLOSED
                           </Badge>
                         )}
@@ -2171,16 +2360,29 @@ export const ParkingSimulatorPage: React.FC = () => {
                       <div className="grid grid-cols-3 gap-1 text-[10px] text-slate-400 pt-0.5">
                         <div>
                           Remaining:{' '}
-                          <span className={`font-mono font-bold ${item.isTimerActive ? 'text-amber-400' : item.barrierState === 'OPEN' ? 'text-sky-300' : 'text-slate-500'}`}>
-                            {item.isTimerActive ? `${item.secondsLeft}s` : item.barrierState === 'OPEN' ? 'Closing...' : 'Idle'}
+                          <span
+                            className={`font-mono font-bold ${item.isTimerActive ? 'text-amber-400' : item.barrierState === 'OPEN' ? 'text-sky-300' : 'text-slate-500'}`}
+                          >
+                            {item.isTimerActive
+                              ? `${item.secondsLeft}s`
+                              : item.barrierState === 'OPEN'
+                                ? 'Closing...'
+                                : 'Idle'}
                           </span>
                         </div>
                         <div>
-                          Deadline: <span className="font-mono text-slate-300">{item.deadlineFormatted}</span>
+                          Deadline:{' '}
+                          <span className="font-mono text-slate-300">{item.deadlineFormatted}</span>
                         </div>
                         <div className="text-right">
                           Sensor:{' '}
-                          <span className={item.isObstructed ? 'text-rose-400 font-bold' : 'text-emerald-400 font-semibold'}>
+                          <span
+                            className={
+                              item.isObstructed
+                                ? 'text-rose-400 font-bold'
+                                : 'text-emerald-400 font-semibold'
+                            }
+                          >
                             {item.isObstructed ? 'OBSTRUCTED' : 'CLEAR'}
                           </span>
                         </div>
@@ -2225,7 +2427,8 @@ export const ParkingSimulatorPage: React.FC = () => {
                   ))
                 ) : (
                   <div className="p-3 text-center text-slate-500 italic rounded-lg border border-slate-800 bg-slate-900/40 text-xs">
-                    All facility barriers are currently closed. Scan a pass to open a barrier and activate its 5-minute timer.
+                    All facility barriers are currently closed. Scan a pass to open a barrier and
+                    activate its 5-minute timer.
                   </div>
                 )}
               </div>

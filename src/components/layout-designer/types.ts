@@ -10,11 +10,13 @@ export interface UnplacedSlotItem {
   supportedVehicleType: string;
   slotStatus: string;
   qrIdentifier: string;
-  zoneId: {
-    _id: string;
-    zoneName: string;
-    zoneCode: string;
-  } | string;
+  zoneId:
+    | {
+        _id: string;
+        zoneName: string;
+        zoneCode: string;
+      }
+    | string;
 }
 
 export interface CanvasTransform {
@@ -41,17 +43,7 @@ export interface FrameResizeState {
 }
 
 export type ResizeHandlePosition =
-  | 'e'
-  | 'w'
-  | 's'
-  | 'n'
-  | 'se'
-  | 'sw'
-  | 'ne'
-  | 'nw'
-  | 'corner'
-  | 'width'
-  | 'height';
+  'e' | 'w' | 's' | 'n' | 'se' | 'sw' | 'ne' | 'nw' | 'corner' | 'width' | 'height';
 
 export interface ElementResizeState {
   elementId: string;
@@ -141,20 +133,35 @@ export function mergePropDefaults(
   return {
     ...DEFAULT_PROP_DIMENSIONS,
     ...customDefaults,
-    straightLane: { ...DEFAULT_PROP_DIMENSIONS.straightLane, ...(customDefaults.straightLane || {}) },
+    straightLane: {
+      ...DEFAULT_PROP_DIMENSIONS.straightLane,
+      ...(customDefaults.straightLane || {}),
+    },
     cornerTurn: { ...DEFAULT_PROP_DIMENSIONS.cornerTurn, ...(customDefaults.cornerTurn || {}) },
     tJunction: { ...DEFAULT_PROP_DIMENSIONS.tJunction, ...(customDefaults.tJunction || {}) },
-    squareConnector: { ...DEFAULT_PROP_DIMENSIONS.squareConnector, ...(customDefaults.squareConnector || {}) },
+    squareConnector: {
+      ...DEFAULT_PROP_DIMENSIONS.squareConnector,
+      ...(customDefaults.squareConnector || {}),
+    },
     parkingSlot: { ...DEFAULT_PROP_DIMENSIONS.parkingSlot, ...(customDefaults.parkingSlot || {}) },
-    entranceGate: { ...DEFAULT_PROP_DIMENSIONS.entranceGate, ...(customDefaults.entranceGate || {}) },
+    entranceGate: {
+      ...DEFAULT_PROP_DIMENSIONS.entranceGate,
+      ...(customDefaults.entranceGate || {}),
+    },
     exitGate: { ...DEFAULT_PROP_DIMENSIONS.exitGate, ...(customDefaults.exitGate || {}) },
     pillar: { ...DEFAULT_PROP_DIMENSIONS.pillar, ...(customDefaults.pillar || {}) },
     wall: { ...DEFAULT_PROP_DIMENSIONS.wall, ...(customDefaults.wall || {}) },
     ramp: { ...DEFAULT_PROP_DIMENSIONS.ramp, ...(customDefaults.ramp || {}) },
     lift: { ...DEFAULT_PROP_DIMENSIONS.lift, ...(customDefaults.lift || {}) },
     staircase: { ...DEFAULT_PROP_DIMENSIONS.staircase, ...(customDefaults.staircase || {}) },
-    liftStaircase: { ...DEFAULT_PROP_DIMENSIONS.liftStaircase, ...(customDefaults.liftStaircase || {}) },
-    buildingEntrance: { ...DEFAULT_PROP_DIMENSIONS.buildingEntrance, ...(customDefaults.buildingEntrance || {}) },
+    liftStaircase: {
+      ...DEFAULT_PROP_DIMENSIONS.liftStaircase,
+      ...(customDefaults.liftStaircase || {}),
+    },
+    buildingEntrance: {
+      ...DEFAULT_PROP_DIMENSIONS.buildingEntrance,
+      ...(customDefaults.buildingEntrance || {}),
+    },
     enableSlotAssister:
       customDefaults.enableSlotAssister !== undefined
         ? customDefaults.enableSlotAssister
@@ -206,4 +213,3 @@ export function clampElementInsideBounds(
     y: Math.round((clampedCy - height / 2) * 10) / 10,
   };
 }
-

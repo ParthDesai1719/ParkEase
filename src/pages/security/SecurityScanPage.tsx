@@ -216,7 +216,9 @@ export const SecurityScanPage: React.FC = () => {
     } catch (err: unknown) {
       console.error('Camera startup error:', err);
       const msg = err instanceof Error ? err.message : 'Unable to access camera';
-      setScanError(`Camera access denied or unavailable: ${msg}. Try uploading an image or manual code.`);
+      setScanError(
+        `Camera access denied or unavailable: ${msg}. Try uploading an image or manual code.`,
+      );
       setIsCameraActive(false);
       isScanningRef.current = false;
     }
@@ -236,7 +238,16 @@ export const SecurityScanPage: React.FC = () => {
     return () => {
       stopCamera();
     };
-  }, [isLoadingFacilities, selectedLotId, scannerMode, verifiedPass, entrySuccess, exitSuccess, startCamera, stopCamera]);
+  }, [
+    isLoadingFacilities,
+    selectedLotId,
+    scannerMode,
+    verifiedPass,
+    entrySuccess,
+    exitSuccess,
+    startCamera,
+    stopCamera,
+  ]);
 
   // Handle File Upload
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -567,18 +578,26 @@ export const SecurityScanPage: React.FC = () => {
           </tr>
         </thead>
         <tbody>
-          ${settledReceipt.breakdown.extensionAmount > 0 ? `
+          ${
+            settledReceipt.breakdown.extensionAmount > 0
+              ? `
           <tr>
             <td><strong>Session Extension Fee</strong><br/><span style="font-size:11px;color:#64748b;">Deferred cash collected at gate</span></td>
             <td style="text-align:center;">+${settledReceipt.breakdown.extensionMinutes} mins</td>
             <td style="text-align:right;font-weight:600;">₹${settledReceipt.breakdown.extensionAmount.toFixed(2)}</td>
-          </tr>` : ''}
-          ${settledReceipt.breakdown.overstayAmount > 0 ? `
+          </tr>`
+              : ''
+          }
+          ${
+            settledReceipt.breakdown.overstayAmount > 0
+              ? `
           <tr>
             <td><strong>Overstay Penalty Charge</strong><br/><span style="font-size:11px;color:#64748b;">Accrued past extended stay + grace period</span></td>
             <td style="text-align:center;">${settledReceipt.breakdown.overstayMinutes} mins</td>
             <td style="text-align:right;font-weight:600;">₹${settledReceipt.breakdown.overstayAmount.toFixed(2)}</td>
-          </tr>` : ''}
+          </tr>`
+              : ''
+          }
           <tr class="total-row">
             <td colspan="2">TOTAL CASH PAID AT EXIT</td>
             <td style="text-align:right;">₹${settledReceipt.breakdown.totalCashCollected.toFixed(2)}</td>
@@ -586,10 +605,14 @@ export const SecurityScanPage: React.FC = () => {
         </tbody>
       </table>
 
-      ${settledReceipt.notes ? `
+      ${
+        settledReceipt.notes
+          ? `
       <div style="margin-top:12px;padding:8px 12px;background:#fefce8;border:1px solid #fef08a;border-radius:6px;font-size:11px;color:#854d0e;">
         <strong>Officer Note:</strong> ${settledReceipt.notes}
-      </div>` : ''}
+      </div>`
+          : ''
+      }
     </div>
     <div class="receipt-footer">
       <div>Security Officer: <strong>${settledReceipt.staffName}</strong></div>
@@ -626,12 +649,16 @@ export const SecurityScanPage: React.FC = () => {
               <h1 className="text-2xl font-bold tracking-tight text-foreground">
                 QR Scanner & Gate Verification
               </h1>
-              <Badge variant="outline" className="border-emerald-500/30 bg-emerald-500/10 text-emerald-500 text-xs font-semibold">
+              <Badge
+                variant="outline"
+                className="border-emerald-500/30 bg-emerald-500/10 text-emerald-500 text-xs font-semibold"
+              >
                 Gate Terminal
               </Badge>
             </div>
             <p className="text-xs text-muted-foreground mt-0.5">
-              High-speed camera video scanning, duplicate prevention, and overstay exit verification.
+              High-speed camera video scanning, duplicate prevention, and overstay exit
+              verification.
             </p>
           </div>
         </div>
@@ -686,7 +713,10 @@ export const SecurityScanPage: React.FC = () => {
                 Vehicle Allowed Entry — Bay {entrySuccess.slot.slotNumber} Reserved
               </h2>
               <p className="text-xs text-muted-foreground">
-                Booking Reference: <span className="font-mono font-semibold text-foreground">{entrySuccess.bookingReference}</span>
+                Booking Reference:{' '}
+                <span className="font-mono font-semibold text-foreground">
+                  {entrySuccess.bookingReference}
+                </span>
               </p>
             </div>
 
@@ -699,21 +729,32 @@ export const SecurityScanPage: React.FC = () => {
               <div className="grid grid-cols-3 gap-2 text-center pt-1">
                 <div className="p-2 rounded bg-muted/50 border border-border/60">
                   <div className="text-[10px] text-muted-foreground">Floor</div>
-                  <div className="font-bold text-sm text-foreground">{entrySuccess.slot.floorName}</div>
+                  <div className="font-bold text-sm text-foreground">
+                    {entrySuccess.slot.floorName}
+                  </div>
                 </div>
                 <div className="p-2 rounded bg-muted/50 border border-border/60">
                   <div className="text-[10px] text-muted-foreground">Zone</div>
-                  <div className="font-bold text-sm text-foreground">{entrySuccess.slot.zoneCode} ({entrySuccess.slot.zoneName})</div>
+                  <div className="font-bold text-sm text-foreground">
+                    {entrySuccess.slot.zoneCode} ({entrySuccess.slot.zoneName})
+                  </div>
                 </div>
                 <div className="p-2 rounded bg-emerald-500/10 border border-emerald-500/30">
-                  <div className="text-[10px] text-emerald-600 dark:text-emerald-400 font-medium">Slot Number</div>
-                  <div className="font-bold text-base text-emerald-600 dark:text-emerald-400">{entrySuccess.slot.slotNumber}</div>
+                  <div className="text-[10px] text-emerald-600 dark:text-emerald-400 font-medium">
+                    Slot Number
+                  </div>
+                  <div className="font-bold text-base text-emerald-600 dark:text-emerald-400">
+                    {entrySuccess.slot.slotNumber}
+                  </div>
                 </div>
               </div>
             </div>
 
             <div className="pt-2">
-              <Button onClick={handleResetToScan} className="gap-2 px-6 bg-primary text-primary-foreground font-semibold">
+              <Button
+                onClick={handleResetToScan}
+                className="gap-2 px-6 bg-primary text-primary-foreground font-semibold"
+              >
                 <RotateCcw className="w-4 h-4" />
                 Scan Next Vehicle
               </Button>
@@ -737,24 +778,35 @@ export const SecurityScanPage: React.FC = () => {
                 Vehicle Checked Out — Bay {exitSuccess.slot.slotNumber} Released
               </h2>
               <p className="text-xs text-muted-foreground">
-                Booking <span className="font-mono font-semibold text-foreground">{exitSuccess.bookingReference}</span> is now <strong className="text-blue-500">Completed</strong>.
+                Booking{' '}
+                <span className="font-mono font-semibold text-foreground">
+                  {exitSuccess.bookingReference}
+                </span>{' '}
+                is now <strong className="text-blue-500">Completed</strong>.
               </p>
             </div>
 
             <div className="max-w-sm mx-auto p-3 rounded-lg bg-background/80 border border-border/60 text-xs text-muted-foreground flex items-center justify-around">
               <div>
                 <span className="block text-[10px] uppercase">Stay Duration</span>
-                <span className="font-bold text-foreground text-sm">{exitSuccess.stayDurationMinutes} mins</span>
+                <span className="font-bold text-foreground text-sm">
+                  {exitSuccess.stayDurationMinutes} mins
+                </span>
               </div>
               <div className="h-8 w-px bg-border" />
               <div>
                 <span className="block text-[10px] uppercase">Slot Released</span>
-                <span className="font-bold text-emerald-500 text-sm">{exitSuccess.slot.slotStatus}</span>
+                <span className="font-bold text-emerald-500 text-sm">
+                  {exitSuccess.slot.slotStatus}
+                </span>
               </div>
             </div>
 
             <div className="pt-2">
-              <Button onClick={handleResetToScan} className="gap-2 px-6 bg-primary text-primary-foreground font-semibold">
+              <Button
+                onClick={handleResetToScan}
+                className="gap-2 px-6 bg-primary text-primary-foreground font-semibold"
+              >
                 <RotateCcw className="w-4 h-4" />
                 Scan Next Vehicle
               </Button>
@@ -775,7 +827,12 @@ export const SecurityScanPage: React.FC = () => {
                   {verifiedPass.booking.bookingReference}
                 </Badge>
               </div>
-              <Button variant="ghost" size="sm" onClick={handleResetToScan} className="h-8 text-xs text-muted-foreground">
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={handleResetToScan}
+                className="h-8 text-xs text-muted-foreground"
+              >
                 <RotateCcw className="w-3.5 h-3.5 mr-1" />
                 Scan Again
               </Button>
@@ -787,9 +844,12 @@ export const SecurityScanPage: React.FC = () => {
                 <div className="p-4 rounded-xl border border-rose-500/30 bg-rose-500/10 flex items-start gap-3">
                   <XCircle className="w-5 h-5 text-rose-500 shrink-0 mt-0.5" />
                   <div>
-                    <h4 className="font-bold text-sm text-rose-500">Booking Cancelled Prior to Entry</h4>
+                    <h4 className="font-bold text-sm text-rose-500">
+                      Booking Cancelled Prior to Entry
+                    </h4>
                     <p className="text-xs text-rose-600/90 dark:text-rose-400/90 mt-0.5">
-                      This booking was cancelled and is strictly ineligible for parking entry. Turn vehicle away.
+                      This booking was cancelled and is strictly ineligible for parking entry. Turn
+                      vehicle away.
                     </p>
                   </div>
                 </div>
@@ -801,26 +861,41 @@ export const SecurityScanPage: React.FC = () => {
                   <div>
                     <h4 className="font-bold text-sm text-rose-500">System Cancelled (No Show)</h4>
                     <p className="text-xs text-rose-600/90 dark:text-rose-400/90 mt-0.5">
-                      Customer exceeded the 30-minute grace window without arriving. Vehicle entry is strictly denied.
+                      Customer exceeded the 30-minute grace window without arriving. Vehicle entry
+                      is strictly denied.
                     </p>
                   </div>
                 </div>
               )}
 
-              {verifiedPass.entryIneligibilityReason && !['Cancelled', 'No Show'].includes(verifiedPass.booking.bookingStatus) && (
-                <div className="p-3.5 rounded-lg border border-amber-500/30 bg-amber-500/10 text-xs text-amber-700 dark:text-amber-400 flex items-center gap-2">
-                  <AlertTriangle className="w-4 h-4 shrink-0 text-amber-500" />
-                  <span><strong>Entry Ineligible:</strong> {verifiedPass.entryIneligibilityReason}</span>
-                </div>
-              )}
+              {verifiedPass.entryIneligibilityReason &&
+                !['Cancelled', 'No Show'].includes(verifiedPass.booking.bookingStatus) && (
+                  <div className="p-3.5 rounded-lg border border-amber-500/30 bg-amber-500/10 text-xs text-amber-700 dark:text-amber-400 flex items-center gap-2">
+                    <AlertTriangle className="w-4 h-4 shrink-0 text-amber-500" />
+                    <span>
+                      <strong>Entry Ineligible:</strong> {verifiedPass.entryIneligibilityReason}
+                    </span>
+                  </div>
+                )}
 
               {/* Unified Exit Cash Settlement Banner (Extension + Overstay) */}
               {(() => {
-                const extCashDue = verifiedPass.exitCashDue?.extensionAmount ?? (verifiedPass.pendingCashExtension?.amount || 0);
-                const extMinutes = verifiedPass.exitCashDue?.extensionMinutes ?? (verifiedPass.pendingCashExtension?.durationMinutes || 0);
-                const overstayCashDue = verifiedPass.exitCashDue?.overstayAmount ?? (verifiedPass.overstay.additionalChargePaymentStatus === 'UNPAID' ? verifiedPass.overstay.overstayCharge : 0);
-                const overstayMinutes = verifiedPass.exitCashDue?.overstayMinutes ?? verifiedPass.overstay.overstayDurationMinutes;
-                const totalExitCash = verifiedPass.exitCashDue?.totalCashDue ?? (extCashDue + overstayCashDue);
+                const extCashDue =
+                  verifiedPass.exitCashDue?.extensionAmount ??
+                  (verifiedPass.pendingCashExtension?.amount || 0);
+                const extMinutes =
+                  verifiedPass.exitCashDue?.extensionMinutes ??
+                  (verifiedPass.pendingCashExtension?.durationMinutes || 0);
+                const overstayCashDue =
+                  verifiedPass.exitCashDue?.overstayAmount ??
+                  (verifiedPass.overstay.additionalChargePaymentStatus === 'UNPAID'
+                    ? verifiedPass.overstay.overstayCharge
+                    : 0);
+                const overstayMinutes =
+                  verifiedPass.exitCashDue?.overstayMinutes ??
+                  verifiedPass.overstay.overstayDurationMinutes;
+                const totalExitCash =
+                  verifiedPass.exitCashDue?.totalCashDue ?? extCashDue + overstayCashDue;
 
                 if (totalExitCash <= 0) return null;
 
@@ -836,7 +911,10 @@ export const SecurityScanPage: React.FC = () => {
                             <h4 className="font-bold text-sm text-foreground">
                               Outstanding Exit Cash to Collect: ₹{totalExitCash.toFixed(2)}
                             </h4>
-                            <Badge variant="outline" className="text-[10px] border-amber-500/40 text-amber-600 dark:text-amber-400 bg-amber-500/10">
+                            <Badge
+                              variant="outline"
+                              className="text-[10px] border-amber-500/40 text-amber-600 dark:text-amber-400 bg-amber-500/10"
+                            >
                               Payment Required
                             </Badge>
                           </div>
@@ -902,9 +980,11 @@ export const SecurityScanPage: React.FC = () => {
                         {verifiedPass.booking.vehicle.vehicleType}
                       </Badge>
                     </div>
-                    {(verifiedPass.booking.vehicle.vehicleBrand || verifiedPass.booking.vehicle.vehicleModel) && (
+                    {(verifiedPass.booking.vehicle.vehicleBrand ||
+                      verifiedPass.booking.vehicle.vehicleModel) && (
                       <p className="text-[11px] text-muted-foreground">
-                        {verifiedPass.booking.vehicle.vehicleBrand} {verifiedPass.booking.vehicle.vehicleModel}
+                        {verifiedPass.booking.vehicle.vehicleBrand}{' '}
+                        {verifiedPass.booking.vehicle.vehicleModel}
                       </p>
                     )}
                   </div>
@@ -921,7 +1001,8 @@ export const SecurityScanPage: React.FC = () => {
                       {verifiedPass.booking.facility.parkingName}
                     </div>
                     <div className="text-[11px] text-muted-foreground">
-                      {verifiedPass.booking.hierarchy.floorName} • Zone {verifiedPass.booking.hierarchy.zoneCode}
+                      {verifiedPass.booking.hierarchy.floorName} • Zone{' '}
+                      {verifiedPass.booking.hierarchy.zoneCode}
                     </div>
                   </div>
                   <div className="pt-2 border-t border-border/40">
@@ -945,13 +1026,18 @@ export const SecurityScanPage: React.FC = () => {
                     <div className="flex justify-between">
                       <span className="text-muted-foreground">Entry:</span>
                       <span className="font-medium text-foreground">
-                        {new Date(verifiedPass.booking.timing.scheduledEntryTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                        {new Date(
+                          verifiedPass.booking.timing.scheduledEntryTime,
+                        ).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                       </span>
                     </div>
                     <div className="flex justify-between">
                       <span className="text-muted-foreground">Exit:</span>
                       <span className="font-medium text-foreground">
-                        {new Date(verifiedPass.booking.timing.scheduledExitTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                        {new Date(verifiedPass.booking.timing.scheduledExitTime).toLocaleTimeString(
+                          [],
+                          { hour: '2-digit', minute: '2-digit' },
+                        )}
                       </span>
                     </div>
                   </div>
@@ -964,7 +1050,10 @@ export const SecurityScanPage: React.FC = () => {
                     </div>
                     <div className="text-right">
                       <div className="text-[10px] text-muted-foreground">Payment</div>
-                      <Badge variant="outline" className="mt-0.5 text-[11px] border-emerald-500/30 text-emerald-500 bg-emerald-500/10">
+                      <Badge
+                        variant="outline"
+                        className="mt-0.5 text-[11px] border-emerald-500/30 text-emerald-500 bg-emerald-500/10"
+                      >
                         {verifiedPass.booking.payment.primaryPaymentStatus}
                       </Badge>
                     </div>
@@ -974,7 +1063,12 @@ export const SecurityScanPage: React.FC = () => {
 
               {/* Action Buttons as specified in SRS */}
               <div className="pt-4 border-t border-border/80 flex flex-wrap items-center justify-end gap-3">
-                <Button variant="outline" size="sm" onClick={handleResetToScan} className="h-10 text-xs">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={handleResetToScan}
+                  className="h-10 text-xs"
+                >
                   Cancel
                 </Button>
 
@@ -986,7 +1080,11 @@ export const SecurityScanPage: React.FC = () => {
                     disabled={isSubmittingEntry}
                     className="h-10 px-6 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs gap-2 shadow-sm"
                   >
-                    {isSubmittingEntry ? <RefreshCw className="w-4 h-4 animate-spin" /> : <CheckCircle2 className="w-4 h-4" />}
+                    {isSubmittingEntry ? (
+                      <RefreshCw className="w-4 h-4 animate-spin" />
+                    ) : (
+                      <CheckCircle2 className="w-4 h-4" />
+                    )}
                     <span>Allow Entry</span>
                   </Button>
                 )}
@@ -1008,10 +1106,17 @@ export const SecurityScanPage: React.FC = () => {
                   <Button
                     size="sm"
                     onClick={handleCompleteExit}
-                    disabled={isSubmittingExit || verifiedPass.overstay.additionalChargePaymentStatus === 'UNPAID'}
+                    disabled={
+                      isSubmittingExit ||
+                      verifiedPass.overstay.additionalChargePaymentStatus === 'UNPAID'
+                    }
                     className="h-10 px-6 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs gap-2 shadow-sm disabled:opacity-50"
                   >
-                    {isSubmittingExit ? <RefreshCw className="w-4 h-4 animate-spin" /> : <CheckCircle2 className="w-4 h-4" />}
+                    {isSubmittingExit ? (
+                      <RefreshCw className="w-4 h-4 animate-spin" />
+                    ) : (
+                      <CheckCircle2 className="w-4 h-4" />
+                    )}
                     <span>Verify & Complete Exit</span>
                   </Button>
                 )}
@@ -1112,7 +1217,9 @@ export const SecurityScanPage: React.FC = () => {
                   {isVerifying && (
                     <div className="absolute inset-0 bg-background/80 backdrop-blur-sm flex flex-col items-center justify-center gap-2 z-30">
                       <RefreshCw className="w-8 h-8 animate-spin text-primary" />
-                      <span className="text-xs font-bold text-foreground">Decoding Booking Pass...</span>
+                      <span className="text-xs font-bold text-foreground">
+                        Decoding Booking Pass...
+                      </span>
                     </div>
                   )}
 
@@ -1120,7 +1227,9 @@ export const SecurityScanPage: React.FC = () => {
                     <div className="absolute inset-0 flex flex-col items-center justify-center p-6 text-center z-20 bg-slate-950/90">
                       <Camera className="w-10 h-10 text-muted-foreground mb-2" />
                       <p className="text-xs text-muted-foreground">
-                        {!selectedLotId ? 'Select an assigned facility above to activate scanner' : 'Camera feed is inactive'}
+                        {!selectedLotId
+                          ? 'Select an assigned facility above to activate scanner'
+                          : 'Camera feed is inactive'}
                       </p>
                       <Button
                         size="sm"
@@ -1210,93 +1319,117 @@ export const SecurityScanPage: React.FC = () => {
               Collect Exit Cash Payment
             </DialogTitle>
             <DialogDescription className="text-xs">
-              Collect physical cash for customer session extension and/or overstay penalties before vehicle exit.
+              Collect physical cash for customer session extension and/or overstay penalties before
+              vehicle exit.
             </DialogDescription>
           </DialogHeader>
 
-          {verifiedPass && (() => {
-            const extCashDue = verifiedPass.exitCashDue?.extensionAmount ?? (verifiedPass.pendingCashExtension?.amount || 0);
-            const extMinutes = verifiedPass.exitCashDue?.extensionMinutes ?? (verifiedPass.pendingCashExtension?.durationMinutes || 0);
-            const overstayCashDue = verifiedPass.exitCashDue?.overstayAmount ?? (verifiedPass.overstay.additionalChargePaymentStatus === 'UNPAID' ? verifiedPass.overstay.overstayCharge : 0);
-            const overstayMinutes = verifiedPass.exitCashDue?.overstayMinutes ?? verifiedPass.overstay.overstayDurationMinutes;
-            const totalExitCash = verifiedPass.exitCashDue?.totalCashDue ?? (extCashDue + overstayCashDue);
+          {verifiedPass &&
+            (() => {
+              const extCashDue =
+                verifiedPass.exitCashDue?.extensionAmount ??
+                (verifiedPass.pendingCashExtension?.amount || 0);
+              const extMinutes =
+                verifiedPass.exitCashDue?.extensionMinutes ??
+                (verifiedPass.pendingCashExtension?.durationMinutes || 0);
+              const overstayCashDue =
+                verifiedPass.exitCashDue?.overstayAmount ??
+                (verifiedPass.overstay.additionalChargePaymentStatus === 'UNPAID'
+                  ? verifiedPass.overstay.overstayCharge
+                  : 0);
+              const overstayMinutes =
+                verifiedPass.exitCashDue?.overstayMinutes ??
+                verifiedPass.overstay.overstayDurationMinutes;
+              const totalExitCash =
+                verifiedPass.exitCashDue?.totalCashDue ?? extCashDue + overstayCashDue;
 
-            return (
-              <div className="space-y-4 py-2">
-                {/* Itemized Breakup Card */}
-                <div className="p-4 rounded-xl bg-amber-500/10 border border-amber-500/20 space-y-3">
-                  <div className="text-center pb-2 border-b border-amber-500/20">
-                    <span className="text-xs text-muted-foreground font-medium">Total Cash to Collect:</span>
-                    <div className="text-3xl font-extrabold text-foreground">
-                      ₹{totalExitCash.toFixed(2)}
+              return (
+                <div className="space-y-4 py-2">
+                  {/* Itemized Breakup Card */}
+                  <div className="p-4 rounded-xl bg-amber-500/10 border border-amber-500/20 space-y-3">
+                    <div className="text-center pb-2 border-b border-amber-500/20">
+                      <span className="text-xs text-muted-foreground font-medium">
+                        Total Cash to Collect:
+                      </span>
+                      <div className="text-3xl font-extrabold text-foreground">
+                        ₹{totalExitCash.toFixed(2)}
+                      </div>
+                      <div className="text-[11px] text-muted-foreground mt-0.5">
+                        Booking:{' '}
+                        <strong className="font-mono text-foreground">
+                          {verifiedPass.booking.bookingReference}
+                        </strong>
+                      </div>
                     </div>
-                    <div className="text-[11px] text-muted-foreground mt-0.5">
-                      Booking: <strong className="font-mono text-foreground">{verifiedPass.booking.bookingReference}</strong>
+
+                    {/* Line Items */}
+                    <div className="space-y-1.5 text-xs">
+                      {extCashDue > 0 && (
+                        <div className="flex items-center justify-between p-2 rounded-lg bg-background/60 border border-border/40">
+                          <div>
+                            <span className="font-semibold text-foreground">Session Extension</span>
+                            <span className="text-muted-foreground ml-1">(+{extMinutes} mins)</span>
+                          </div>
+                          <span className="font-bold text-amber-600 dark:text-amber-400">
+                            ₹{extCashDue.toFixed(2)}
+                          </span>
+                        </div>
+                      )}
+                      {overstayCashDue > 0 && (
+                        <div className="flex items-center justify-between p-2 rounded-lg bg-background/60 border border-border/40">
+                          <div>
+                            <span className="font-semibold text-foreground">Overstay Penalty</span>
+                            <span className="text-muted-foreground ml-1">
+                              ({overstayMinutes} mins accrued)
+                            </span>
+                          </div>
+                          <span className="font-bold text-rose-600 dark:text-rose-400">
+                            ₹{overstayCashDue.toFixed(2)}
+                          </span>
+                        </div>
+                      )}
                     </div>
                   </div>
 
-                  {/* Line Items */}
-                  <div className="space-y-1.5 text-xs">
-                    {extCashDue > 0 && (
-                      <div className="flex items-center justify-between p-2 rounded-lg bg-background/60 border border-border/40">
-                        <div>
-                          <span className="font-semibold text-foreground">Session Extension</span>
-                          <span className="text-muted-foreground ml-1">(+{extMinutes} mins)</span>
-                        </div>
-                        <span className="font-bold text-amber-600 dark:text-amber-400">
-                          ₹{extCashDue.toFixed(2)}
-                        </span>
-                      </div>
-                    )}
-                    {overstayCashDue > 0 && (
-                      <div className="flex items-center justify-between p-2 rounded-lg bg-background/60 border border-border/40">
-                        <div>
-                          <span className="font-semibold text-foreground">Overstay Penalty</span>
-                          <span className="text-muted-foreground ml-1">({overstayMinutes} mins accrued)</span>
-                        </div>
-                        <span className="font-bold text-rose-600 dark:text-rose-400">
-                          ₹{overstayCashDue.toFixed(2)}
-                        </span>
-                      </div>
-                    )}
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-semibold text-foreground">
+                      Notes / Receipt Remark (Optional)
+                    </label>
+                    <Textarea
+                      placeholder="e.g. Cash collected by guard at gate exit booth."
+                      value={cashNotes}
+                      onChange={(e) => setCashNotes(e.target.value)}
+                      className="text-xs resize-none h-18"
+                    />
                   </div>
-                </div>
 
-                <div className="space-y-1.5">
-                  <label className="text-xs font-semibold text-foreground">
-                    Notes / Receipt Remark (Optional)
-                  </label>
-                  <Textarea
-                    placeholder="e.g. Cash collected by guard at gate exit booth."
-                    value={cashNotes}
-                    onChange={(e) => setCashNotes(e.target.value)}
-                    className="text-xs resize-none h-18"
-                  />
+                  <DialogFooter className="gap-2 sm:gap-0 pt-2">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setIsCashModalOpen(false)}
+                      disabled={isCollectingCash}
+                      className="text-xs"
+                    >
+                      Cancel
+                    </Button>
+                    <Button
+                      size="sm"
+                      onClick={handleCollectCashSubmit}
+                      disabled={isCollectingCash}
+                      className="bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs gap-1.5"
+                    >
+                      {isCollectingCash ? (
+                        <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                      ) : (
+                        <Banknote className="w-3.5 h-3.5" />
+                      )}
+                      Confirm Cash Received (₹{totalExitCash.toFixed(2)})
+                    </Button>
+                  </DialogFooter>
                 </div>
-
-                <DialogFooter className="gap-2 sm:gap-0 pt-2">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => setIsCashModalOpen(false)}
-                    disabled={isCollectingCash}
-                    className="text-xs"
-                  >
-                    Cancel
-                  </Button>
-                  <Button
-                    size="sm"
-                    onClick={handleCollectCashSubmit}
-                    disabled={isCollectingCash}
-                    className="bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs gap-1.5"
-                  >
-                    {isCollectingCash ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Banknote className="w-3.5 h-3.5" />}
-                    Confirm Cash Received (₹{totalExitCash.toFixed(2)})
-                  </Button>
-                </DialogFooter>
-              </div>
-            );
-          })()}
+              );
+            })()}
         </DialogContent>
       </Dialog>
 
@@ -1321,7 +1454,9 @@ export const SecurityScanPage: React.FC = () => {
                   <div>
                     <h3 className="font-bold text-base text-foreground">ParkEase</h3>
                     <p className="text-xs text-muted-foreground">{settledReceipt.parkingLotName}</p>
-                    <p className="text-[11px] text-muted-foreground">{settledReceipt.parkingLotAddress}</p>
+                    <p className="text-[11px] text-muted-foreground">
+                      {settledReceipt.parkingLotAddress}
+                    </p>
                   </div>
                   <div className="text-right">
                     <span className="font-mono text-xs font-bold text-primary block">
@@ -1335,19 +1470,33 @@ export const SecurityScanPage: React.FC = () => {
 
                 <div className="grid grid-cols-2 gap-2 text-xs">
                   <div className="p-2 rounded-lg bg-background/80 border border-border/50">
-                    <span className="text-[10px] text-muted-foreground uppercase font-semibold block">Booking Ref</span>
-                    <span className="font-mono font-bold text-foreground">{settledReceipt.bookingReference}</span>
+                    <span className="text-[10px] text-muted-foreground uppercase font-semibold block">
+                      Booking Ref
+                    </span>
+                    <span className="font-mono font-bold text-foreground">
+                      {settledReceipt.bookingReference}
+                    </span>
                   </div>
                   <div className="p-2 rounded-lg bg-background/80 border border-border/50">
-                    <span className="text-[10px] text-muted-foreground uppercase font-semibold block">Vehicle Number</span>
-                    <span className="font-bold text-foreground">{settledReceipt.vehicleNumber} ({settledReceipt.vehicleType})</span>
+                    <span className="text-[10px] text-muted-foreground uppercase font-semibold block">
+                      Vehicle Number
+                    </span>
+                    <span className="font-bold text-foreground">
+                      {settledReceipt.vehicleNumber} ({settledReceipt.vehicleType})
+                    </span>
                   </div>
                   <div className="p-2 rounded-lg bg-background/80 border border-border/50">
-                    <span className="text-[10px] text-muted-foreground uppercase font-semibold block">Customer Name</span>
-                    <span className="font-medium text-foreground">{settledReceipt.customerName}</span>
+                    <span className="text-[10px] text-muted-foreground uppercase font-semibold block">
+                      Customer Name
+                    </span>
+                    <span className="font-medium text-foreground">
+                      {settledReceipt.customerName}
+                    </span>
                   </div>
                   <div className="p-2 rounded-lg bg-background/80 border border-border/50">
-                    <span className="text-[10px] text-muted-foreground uppercase font-semibold block">Assigned Bay</span>
+                    <span className="text-[10px] text-muted-foreground uppercase font-semibold block">
+                      Assigned Bay
+                    </span>
                     <span className="font-bold text-foreground">{settledReceipt.slotNumber}</span>
                   </div>
                 </div>
@@ -1366,19 +1515,29 @@ export const SecurityScanPage: React.FC = () => {
                       {settledReceipt.breakdown.extensionAmount > 0 && (
                         <tr>
                           <td className="p-2 font-medium text-foreground">Session Extension</td>
-                          <td className="p-2 text-center text-muted-foreground">+{settledReceipt.breakdown.extensionMinutes} mins</td>
-                          <td className="p-2 text-right font-semibold text-foreground">₹{settledReceipt.breakdown.extensionAmount.toFixed(2)}</td>
+                          <td className="p-2 text-center text-muted-foreground">
+                            +{settledReceipt.breakdown.extensionMinutes} mins
+                          </td>
+                          <td className="p-2 text-right font-semibold text-foreground">
+                            ₹{settledReceipt.breakdown.extensionAmount.toFixed(2)}
+                          </td>
                         </tr>
                       )}
                       {settledReceipt.breakdown.overstayAmount > 0 && (
                         <tr>
                           <td className="p-2 font-medium text-foreground">Overstay Penalty</td>
-                          <td className="p-2 text-center text-muted-foreground">{settledReceipt.breakdown.overstayMinutes} mins</td>
-                          <td className="p-2 text-right font-semibold text-foreground">₹{settledReceipt.breakdown.overstayAmount.toFixed(2)}</td>
+                          <td className="p-2 text-center text-muted-foreground">
+                            {settledReceipt.breakdown.overstayMinutes} mins
+                          </td>
+                          <td className="p-2 text-right font-semibold text-foreground">
+                            ₹{settledReceipt.breakdown.overstayAmount.toFixed(2)}
+                          </td>
                         </tr>
                       )}
                       <tr className="bg-emerald-500/10 font-bold">
-                        <td colSpan={2} className="p-2 text-foreground">Total Cash Collected</td>
+                        <td colSpan={2} className="p-2 text-foreground">
+                          Total Cash Collected
+                        </td>
                         <td className="p-2 text-right text-emerald-600 dark:text-emerald-400 font-extrabold text-sm">
                           ₹{settledReceipt.breakdown.totalCashCollected.toFixed(2)}
                         </td>
@@ -1388,8 +1547,13 @@ export const SecurityScanPage: React.FC = () => {
                 </div>
 
                 <div className="flex items-center justify-between text-[11px] text-muted-foreground pt-1">
-                  <span>Officer: <strong>{settledReceipt.staffName}</strong></span>
-                  <Badge variant="outline" className="text-[10px] border-emerald-500/40 text-emerald-600 dark:text-emerald-400 bg-emerald-500/10">
+                  <span>
+                    Officer: <strong>{settledReceipt.staffName}</strong>
+                  </span>
+                  <Badge
+                    variant="outline"
+                    className="text-[10px] border-emerald-500/40 text-emerald-600 dark:text-emerald-400 bg-emerald-500/10"
+                  >
                     &#10003; CASH COLLECTED
                   </Badge>
                 </div>
@@ -1416,7 +1580,11 @@ export const SecurityScanPage: React.FC = () => {
                   disabled={isSubmittingExit}
                   className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs gap-1.5"
                 >
-                  {isSubmittingExit ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <CheckCircle2 className="w-3.5 h-3.5" />}
+                  {isSubmittingExit ? (
+                    <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                  ) : (
+                    <CheckCircle2 className="w-3.5 h-3.5" />
+                  )}
                   Proceed to Complete Vehicle Exit
                 </Button>
               </DialogFooter>
@@ -1434,15 +1602,14 @@ export const SecurityScanPage: React.FC = () => {
               Reject Vehicle Entry
             </DialogTitle>
             <DialogDescription className="text-xs">
-              Confirm why vehicle entry is being denied. This will log the action and dismiss the pass.
+              Confirm why vehicle entry is being denied. This will log the action and dismiss the
+              pass.
             </DialogDescription>
           </DialogHeader>
 
           <div className="space-y-3 py-2">
             <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-foreground">
-                Rejection Reason
-              </label>
+              <label className="text-xs font-semibold text-foreground">Rejection Reason</label>
               <Input
                 placeholder="e.g. Commercial vehicle restriction, driver turned away"
                 value={rejectReason}
@@ -1453,7 +1620,12 @@ export const SecurityScanPage: React.FC = () => {
           </div>
 
           <DialogFooter className="gap-2 sm:gap-0">
-            <Button variant="outline" size="sm" onClick={() => setIsRejectDialogOpen(false)} className="text-xs">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setIsRejectDialogOpen(false)}
+              className="text-xs"
+            >
               Cancel
             </Button>
             <Button

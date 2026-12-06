@@ -1,5 +1,13 @@
 import React, { useEffect, useState } from 'react';
-import { Phone, KeyRound, ArrowRight, Loader2, RefreshCw, ShieldAlert, CheckCircle2 } from 'lucide-react';
+import {
+  Phone,
+  KeyRound,
+  ArrowRight,
+  Loader2,
+  RefreshCw,
+  ShieldAlert,
+  CheckCircle2,
+} from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import {
@@ -153,7 +161,9 @@ export const MobileChangeModal: React.FC<MobileChangeModalProps> = ({
         <DialogHeader>
           <div className="flex items-center gap-2 text-primary">
             <Phone className="h-5 w-5" />
-            <DialogTitle className="text-base font-bold">Change Registered Mobile Number</DialogTitle>
+            <DialogTitle className="text-base font-bold">
+              Change Registered Mobile Number
+            </DialogTitle>
           </div>
           <DialogDescription className="text-xs text-muted-foreground">
             {step === 'ENTER_MOBILE'
@@ -194,13 +204,16 @@ export const MobileChangeModal: React.FC<MobileChangeModalProps> = ({
                   className="pl-12 font-mono text-xs"
                 />
               </div>
-              <p className="text-[11px] text-muted-foreground">Enter 10-digit Indian mobile number.</p>
+              <p className="text-[11px] text-muted-foreground">
+                Enter 10-digit Indian mobile number.
+              </p>
             </div>
 
             <div className="rounded-lg border border-primary/20 bg-primary/5 p-3 text-xs text-muted-foreground flex gap-2">
               <ShieldAlert className="h-4 w-4 text-primary shrink-0 mt-0.5" />
               <span>
-                Under Version 1 security protocols, contact change verification OTPs are delivered to your primary verified email address.
+                Under Version 1 security protocols, contact change verification OTPs are delivered
+                to your primary verified email address.
               </span>
             </div>
 
@@ -242,8 +255,8 @@ export const MobileChangeModal: React.FC<MobileChangeModalProps> = ({
               <div>
                 <p className="font-semibold">Security code dispatched!</p>
                 <p className="text-[11px] opacity-90 mt-0.5">
-                  Verification OTP delivered to <strong>{maskedTarget || currentUser.email}</strong>.
-                  Code expires in 5 minutes.
+                  Verification OTP delivered to <strong>{maskedTarget || currentUser.email}</strong>
+                  . Code expires in 5 minutes.
                 </p>
               </div>
             </div>
@@ -330,4 +343,3 @@ export const MobileChangeModal: React.FC<MobileChangeModalProps> = ({
     </Dialog>
   );
 };
-

@@ -57,7 +57,9 @@ export const OfficialParkingLotDetailPage: React.FC = () => {
   } | null>(null);
 
   // 2D Layout Foundation Inspector modal
-  const [layoutFloor, setLayoutFloor] = useState<{ floorId: string; floorName: string } | null>(null);
+  const [layoutFloor, setLayoutFloor] = useState<{ floorId: string; floorName: string } | null>(
+    null,
+  );
   const [layoutData, setLayoutData] = useState<FloorLayoutResponse | null>(null);
   const [layoutLoading, setLayoutLoading] = useState<boolean>(false);
   const [layoutActionLoading, setLayoutActionLoading] = useState<boolean>(false);
@@ -119,33 +121,36 @@ export const OfficialParkingLotDetailPage: React.FC = () => {
     }
   };
 
-  const loadHierarchy = useCallback(async (isSilent = false) => {
-    if (!id) return;
-    try {
-      if (!isSilent) {
-        setLoading(true);
-        setError(null);
+  const loadHierarchy = useCallback(
+    async (isSilent = false) => {
+      if (!id) return;
+      try {
+        if (!isSilent) {
+          setLoading(true);
+          setError(null);
+        }
+        const res = await getOfficialParkingLotHierarchy(id);
+        if (res.success && res.data) {
+          setHierarchy(res.data);
+        } else if (!isSilent) {
+          setError(res.message || 'Failed to retrieve parking lot hierarchy.');
+        }
+      } catch (err: unknown) {
+        if (!isSilent) {
+          setError(
+            err instanceof Error
+              ? err.message
+              : 'Unable to connect to the server. Please check your network.',
+          );
+        }
+      } finally {
+        if (!isSilent) {
+          setLoading(false);
+        }
       }
-      const res = await getOfficialParkingLotHierarchy(id);
-      if (res.success && res.data) {
-        setHierarchy(res.data);
-      } else if (!isSilent) {
-        setError(res.message || 'Failed to retrieve parking lot hierarchy.');
-      }
-    } catch (err: unknown) {
-      if (!isSilent) {
-        setError(
-          err instanceof Error
-            ? err.message
-            : 'Unable to connect to the server. Please check your network.',
-        );
-      }
-    } finally {
-      if (!isSilent) {
-        setLoading(false);
-      }
-    }
-  }, [id]);
+    },
+    [id],
+  );
 
   useEffect(() => {
     void loadHierarchy();
@@ -196,7 +201,8 @@ export const OfficialParkingLotDetailPage: React.FC = () => {
   }
 
   const { parkingLot, floors, stats } = hierarchy;
-  const ownerInfo = typeof parkingLot.ownerId === 'object' && parkingLot.ownerId ? parkingLot.ownerId : null;
+  const ownerInfo =
+    typeof parkingLot.ownerId === 'object' && parkingLot.ownerId ? parkingLot.ownerId : null;
   const submissionInfo =
     typeof parkingLot.submissionId === 'object' && parkingLot.submissionId
       ? parkingLot.submissionId
@@ -227,9 +233,7 @@ export const OfficialParkingLotDetailPage: React.FC = () => {
   const closeTime = parkingLot.operatingHours?.closeTime ?? parkingLot.closingTime ?? '—';
 
   const filteredFloors =
-    selectedFloorId === 'ALL'
-      ? floors
-      : floors.filter((f) => f._id === selectedFloorId);
+    selectedFloorId === 'ALL' ? floors : floors.filter((f) => f._id === selectedFloorId);
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8 space-y-8 animate-in fade-in-50 duration-300">
@@ -304,7 +308,11 @@ export const OfficialParkingLotDetailPage: React.FC = () => {
             </Link>
           </Button>
 
-          <Button size="sm" asChild className="gap-1.5 bg-primary text-primary-foreground shadow-xs">
+          <Button
+            size="sm"
+            asChild
+            className="gap-1.5 bg-primary text-primary-foreground shadow-xs"
+          >
             <Link to={`/admin/parking-lots/${id}/layout`}>
               <Layers className="h-4 w-4" />
               2D Layout Designer
@@ -323,29 +331,39 @@ export const OfficialParkingLotDetailPage: React.FC = () => {
       </div>
 
       {/* REVISION REQUESTED NOTIFICATION BANNER */}
-      {parkingLot.layoutReviewStatus === 'Owner Changes Requested' && parkingLot.layoutReviewNotes && (
-        <div className="rounded-xl border border-rose-500/40 bg-rose-500/10 p-4 shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-          <div className="flex items-start gap-3">
-            <div className="rounded-full bg-rose-500/20 p-2 text-rose-600 dark:text-rose-400 shrink-0">
-              <AlertTriangle className="h-5 w-5" />
+      {parkingLot.layoutReviewStatus === 'Owner Changes Requested' &&
+        parkingLot.layoutReviewNotes && (
+          <div className="rounded-xl border border-rose-500/40 bg-rose-500/10 p-4 shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+            <div className="flex items-start gap-3">
+              <div className="rounded-full bg-rose-500/20 p-2 text-rose-600 dark:text-rose-400 shrink-0">
+                <AlertTriangle className="h-5 w-5" />
+              </div>
+              <div>
+                <h3 className="text-sm font-bold text-foreground">
+                  Revisions Requested by Owner
+                  {parkingLot.layoutReviewFloorName
+                    ? ` for ${parkingLot.layoutReviewFloorName}`
+                    : ''}
+                </h3>
+                <p className="text-xs text-muted-foreground mt-0.5">
+                  "{parkingLot.layoutReviewNotes}"
+                </p>
+              </div>
             </div>
-            <div>
-              <h3 className="text-sm font-bold text-foreground">
-                Revisions Requested by Owner{parkingLot.layoutReviewFloorName ? ` for ${parkingLot.layoutReviewFloorName}` : ''}
-              </h3>
-              <p className="text-xs text-muted-foreground mt-0.5">
-                "{parkingLot.layoutReviewNotes}"
-              </p>
-            </div>
+            <Button
+              asChild
+              size="sm"
+              className="bg-rose-600 hover:bg-rose-700 text-white gap-1.5 text-xs font-semibold shrink-0"
+            >
+              <Link
+                to={`/admin/parking-lots/${id}/layout${parkingLot.layoutReviewFloorId ? `?floorId=${parkingLot.layoutReviewFloorId}` : ''}`}
+              >
+                <Layers className="h-3.5 w-3.5" />
+                Open 2D Designer to Revise
+              </Link>
+            </Button>
           </div>
-          <Button asChild size="sm" className="bg-rose-600 hover:bg-rose-700 text-white gap-1.5 text-xs font-semibold shrink-0">
-            <Link to={`/admin/parking-lots/${id}/layout${parkingLot.layoutReviewFloorId ? `?floorId=${parkingLot.layoutReviewFloorId}` : ''}`}>
-              <Layers className="h-3.5 w-3.5" />
-              Open 2D Designer to Revise
-            </Link>
-          </Button>
-        </div>
-      )}
+        )}
 
       {/* 2. INACTIVE STAGING NOTIFICATION BANNER */}
       <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-5 space-y-2">
@@ -354,11 +372,19 @@ export const OfficialParkingLotDetailPage: React.FC = () => {
           Official Parking Lot Structure — Staging State (Inactive)
         </div>
         <p className="text-xs text-amber-900 dark:text-amber-200 leading-relaxed">
-          This parking lot and its full hierarchy (<strong>{stats.totalFloors} Floor{stats.totalFloors === 1 ? '' : 's'}</strong>,{' '}
-          <strong>{stats.totalZones} Zone{stats.totalZones === 1 ? '' : 's'}</strong>,{' '}
-          <strong>{stats.totalSlots} Slots</strong>) have been officially established from approved Owner Facility Submission{' '}
-          {submissionInfo ? `"${submissionInfo.submissionReference}"` : ''}.
-          The lot remains strictly <strong>Inactive</strong>. Visual 2D layout design and customer booking activation take place in subsequent administrative milestones.
+          This parking lot and its full hierarchy (
+          <strong>
+            {stats.totalFloors} Floor{stats.totalFloors === 1 ? '' : 's'}
+          </strong>
+          ,{' '}
+          <strong>
+            {stats.totalZones} Zone{stats.totalZones === 1 ? '' : 's'}
+          </strong>
+          , <strong>{stats.totalSlots} Slots</strong>) have been officially established from
+          approved Owner Facility Submission{' '}
+          {submissionInfo ? `"${submissionInfo.submissionReference}"` : ''}. The lot remains
+          strictly <strong>Inactive</strong>. Visual 2D layout design and customer booking
+          activation take place in subsequent administrative milestones.
         </p>
       </div>
 
@@ -411,8 +437,12 @@ export const OfficialParkingLotDetailPage: React.FC = () => {
             <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block">
               Pricing Model
             </span>
-            <div className="text-lg font-bold text-foreground">{parkingLot.pricingModel || 'Hourly'}</div>
-            <p className="text-[10px] text-muted-foreground">₹{parkingLot.hourlyRate ?? 0}/hour rate</p>
+            <div className="text-lg font-bold text-foreground">
+              {parkingLot.pricingModel || 'Hourly'}
+            </div>
+            <p className="text-[10px] text-muted-foreground">
+              ₹{parkingLot.hourlyRate ?? 0}/hour rate
+            </p>
           </CardContent>
         </Card>
 
@@ -485,8 +515,8 @@ export const OfficialParkingLotDetailPage: React.FC = () => {
                         {floor.floorName}
                       </CardTitle>
                       <CardDescription className="text-xs">
-                        Floor Level: {floor.floorNumber} • {floor.totalZones} Zone{floor.totalZones === 1 ? '' : 's'} •{' '}
-                        {floor.totalSlots} Total Slots
+                        Floor Level: {floor.floorNumber} • {floor.totalZones} Zone
+                        {floor.totalZones === 1 ? '' : 's'} • {floor.totalSlots} Total Slots
                       </CardDescription>
                     </div>
                   </div>
@@ -556,80 +586,83 @@ export const OfficialParkingLotDetailPage: React.FC = () => {
               )}
 
               <CardContent className="p-5 space-y-6">
-              {floor.zones.length === 0 ? (
-                <p className="text-xs text-muted-foreground italic">No zones declared for this floor.</p>
-              ) : (
-                floor.zones.map((zone) => (
-                  <div
-                    key={zone._id}
-                    className="rounded-lg border border-border/60 bg-muted/10 p-4 space-y-3"
-                  >
-                    {/* Zone Header */}
-                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/40 pb-2.5">
-                      <div className="flex items-center gap-2">
-                        <span className="flex h-6 w-6 items-center justify-center rounded bg-primary/10 font-mono text-xs font-bold text-primary">
-                          {zone.zoneCode}
-                        </span>
-                        <h4 className="text-sm font-bold text-foreground">{zone.zoneName}</h4>
-                        {zone.vehicleType && (
-                          <Badge variant="secondary" className="text-[10px]">
-                            {zone.vehicleType}
-                          </Badge>
-                        )}
+                {floor.zones.length === 0 ? (
+                  <p className="text-xs text-muted-foreground italic">
+                    No zones declared for this floor.
+                  </p>
+                ) : (
+                  floor.zones.map((zone) => (
+                    <div
+                      key={zone._id}
+                      className="rounded-lg border border-border/60 bg-muted/10 p-4 space-y-3"
+                    >
+                      {/* Zone Header */}
+                      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/40 pb-2.5">
+                        <div className="flex items-center gap-2">
+                          <span className="flex h-6 w-6 items-center justify-center rounded bg-primary/10 font-mono text-xs font-bold text-primary">
+                            {zone.zoneCode}
+                          </span>
+                          <h4 className="text-sm font-bold text-foreground">{zone.zoneName}</h4>
+                          {zone.vehicleType && (
+                            <Badge variant="secondary" className="text-[10px]">
+                              {zone.vehicleType}
+                            </Badge>
+                          )}
+                        </div>
+
+                        <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                          <span className="font-semibold text-foreground">{zone.totalSlots}</span>{' '}
+                          Slots Total
+                          <span>•</span>
+                          <span className="text-emerald-600 font-medium">
+                            {zone.availableSlots} Available
+                          </span>
+                        </div>
                       </div>
 
-                      <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                        <span className="font-semibold text-foreground">{zone.totalSlots}</span> Slots Total
-                        <span>•</span>
-                        <span className="text-emerald-600 font-medium">
-                          {zone.availableSlots} Available
-                        </span>
-                      </div>
-                    </div>
+                      {/* Slots Grid */}
+                      <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-8 gap-2 pt-1">
+                        {zone.slots.map((slot) => {
+                          return (
+                            <button
+                              key={slot._id}
+                              type="button"
+                              onClick={() =>
+                                setSelectedSlot({
+                                  slot,
+                                  floorName: floor.floorName,
+                                  zoneName: zone.zoneName,
+                                  zoneCode: zone.zoneCode,
+                                })
+                              }
+                              className="group flex flex-col p-2 rounded-md border border-border/70 bg-card hover:border-primary hover:bg-primary/5 transition-all text-left shadow-2xs focus:outline-hidden focus:ring-1 focus:ring-primary"
+                            >
+                              <div className="flex items-center justify-between w-full">
+                                <span className="font-mono text-xs font-bold text-foreground group-hover:text-primary">
+                                  {slot.slotNumber}
+                                </span>
+                                <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                              </div>
 
-                    {/* Slots Grid */}
-                    <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-8 gap-2 pt-1">
-                      {zone.slots.map((slot) => {
-                        return (
-                          <button
-                            key={slot._id}
-                            type="button"
-                            onClick={() =>
-                              setSelectedSlot({
-                                slot,
-                                floorName: floor.floorName,
-                                zoneName: zone.zoneName,
-                                zoneCode: zone.zoneCode,
-                              })
-                            }
-                            className="group flex flex-col p-2 rounded-md border border-border/70 bg-card hover:border-primary hover:bg-primary/5 transition-all text-left shadow-2xs focus:outline-hidden focus:ring-1 focus:ring-primary"
-                          >
-                            <div className="flex items-center justify-between w-full">
-                              <span className="font-mono text-xs font-bold text-foreground group-hover:text-primary">
-                                {slot.slotNumber}
+                              <span className="text-[10px] text-muted-foreground truncate mt-0.5">
+                                {slot.slotType}
                               </span>
-                              <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-                            </div>
 
-                            <span className="text-[10px] text-muted-foreground truncate mt-0.5">
-                              {slot.slotType}
-                            </span>
-
-                            <div className="flex items-center justify-between text-[9px] text-muted-foreground/80 mt-1.5 pt-1 border-t border-border/40">
-                              <span>{slot.supportedVehicleType}</span>
-                              <QrCode className="h-2.5 w-2.5 opacity-60 group-hover:opacity-100 group-hover:text-primary" />
-                            </div>
-                          </button>
-                        );
-                      })}
+                              <div className="flex items-center justify-between text-[9px] text-muted-foreground/80 mt-1.5 pt-1 border-t border-border/40">
+                                <span>{slot.supportedVehicleType}</span>
+                                <QrCode className="h-2.5 w-2.5 opacity-60 group-hover:opacity-100 group-hover:text-primary" />
+                              </div>
+                            </button>
+                          );
+                        })}
+                      </div>
                     </div>
-                  </div>
-                ))
-              )}
-            </CardContent>
-          </Card>
-        );
-      })}
+                  ))
+                )}
+              </CardContent>
+            </Card>
+          );
+        })}
       </div>
 
       {/* 6. SLOT INSPECTOR MODAL */}
@@ -650,7 +683,9 @@ export const OfficialParkingLotDetailPage: React.FC = () => {
               <div className="rounded-lg border border-border/60 bg-muted/20 p-3.5 space-y-2">
                 <div className="flex justify-between py-1 border-b border-border/40">
                   <span className="text-muted-foreground">Slot Number:</span>
-                  <span className="font-mono font-bold text-foreground">{selectedSlot.slot.slotNumber}</span>
+                  <span className="font-mono font-bold text-foreground">
+                    {selectedSlot.slot.slotNumber}
+                  </span>
                 </div>
                 <div className="flex justify-between py-1 border-b border-border/40">
                   <span className="text-muted-foreground">Slot Label:</span>
@@ -697,7 +732,9 @@ export const OfficialParkingLotDetailPage: React.FC = () => {
                   )}
                 </div>
                 <div className="space-y-1 pt-1">
-                  <span className="text-muted-foreground block text-[11px]">Unique QR Identifier:</span>
+                  <span className="text-muted-foreground block text-[11px]">
+                    Unique QR Identifier:
+                  </span>
                   <span className="font-mono text-[11px] font-semibold text-primary block break-all bg-card p-2 rounded border border-border/60">
                     {selectedSlot.slot.qrIdentifier}
                   </span>
@@ -724,7 +761,8 @@ export const OfficialParkingLotDetailPage: React.FC = () => {
                 2D Parking Layout Foundation &mdash; {layoutFloor.floorName}
               </DialogTitle>
               <DialogDescription className="text-xs">
-                Backend architecture verification for official floor layout persistency, versioning, and slot associations.
+                Backend architecture verification for official floor layout persistency, versioning,
+                and slot associations.
               </DialogDescription>
             </DialogHeader>
 
@@ -745,26 +783,38 @@ export const OfficialParkingLotDetailPage: React.FC = () => {
                   {/* Layout Status Summary */}
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                     <div className="p-2.5 rounded-lg bg-muted/30 border border-border/60">
-                      <span className="text-[10px] text-muted-foreground uppercase font-semibold block">Status</span>
+                      <span className="text-[10px] text-muted-foreground uppercase font-semibold block">
+                        Status
+                      </span>
                       <span className="text-sm font-bold text-primary">
                         {layoutData.layout?.status || 'No Layout'}
                       </span>
                     </div>
                     <div className="p-2.5 rounded-lg bg-muted/30 border border-border/60">
-                      <span className="text-[10px] text-muted-foreground uppercase font-semibold block">Version</span>
+                      <span className="text-[10px] text-muted-foreground uppercase font-semibold block">
+                        Version
+                      </span>
                       <span className="text-sm font-bold font-mono">
                         v{layoutData.layout?.version ?? 0}
                       </span>
                     </div>
                     <div className="p-2.5 rounded-lg bg-muted/30 border border-border/60">
-                      <span className="text-[10px] text-muted-foreground uppercase font-semibold block">Validated</span>
-                      <span className={`text-sm font-bold ${layoutData.layout?.isValidated ? 'text-emerald-500' : 'text-amber-500'}`}>
+                      <span className="text-[10px] text-muted-foreground uppercase font-semibold block">
+                        Validated
+                      </span>
+                      <span
+                        className={`text-sm font-bold ${layoutData.layout?.isValidated ? 'text-emerald-500' : 'text-amber-500'}`}
+                      >
                         {layoutData.layout?.isValidated ? 'Yes' : 'No'}
                       </span>
                     </div>
                     <div className="p-2.5 rounded-lg bg-muted/30 border border-border/60">
-                      <span className="text-[10px] text-muted-foreground uppercase font-semibold block">Published</span>
-                      <span className={`text-sm font-bold ${layoutData.layout?.isPublished ? 'text-emerald-500' : 'text-muted-foreground'}`}>
+                      <span className="text-[10px] text-muted-foreground uppercase font-semibold block">
+                        Published
+                      </span>
+                      <span
+                        className={`text-sm font-bold ${layoutData.layout?.isPublished ? 'text-emerald-500' : 'text-muted-foreground'}`}
+                      >
                         {layoutData.layout?.isPublished ? 'Active' : 'Unpublished'}
                       </span>
                     </div>
@@ -775,35 +825,61 @@ export const OfficialParkingLotDetailPage: React.FC = () => {
                     <div className="p-3 rounded-lg bg-muted/20 border border-border/60 space-y-2">
                       <h4 className="font-semibold text-foreground text-xs">Elements on Canvas</h4>
                       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px]">
-                        <div>Slots Placed: <strong>{layoutData.layout.stats?.placedSlotsCount ?? 0}</strong> / {layoutData.totalFloorSlots ?? 0}</div>
-                        <div>Driving Lanes: <strong>{layoutData.layout.stats?.lanesCount ?? 0}</strong></div>
-                        <div>Entrances: <strong>{layoutData.layout.stats?.entrancesCount ?? 0}</strong></div>
-                        <div>Exits: <strong>{layoutData.layout.stats?.exitsCount ?? 0}</strong></div>
-                        <div>Pillars: <strong>{layoutData.layout.stats?.pillarsCount ?? 0}</strong></div>
-                        <div>Walls: <strong>{layoutData.layout.stats?.wallsCount ?? 0}</strong></div>
-                        <div>Canvas Size: <strong>{layoutData.layout.canvasConfig?.width ?? 1600} x {layoutData.layout.canvasConfig?.height ?? 1000}</strong></div>
-                        <div>Grid Size: <strong>{layoutData.layout.canvasConfig?.gridSize ?? 20} units</strong></div>
+                        <div>
+                          Slots Placed:{' '}
+                          <strong>{layoutData.layout.stats?.placedSlotsCount ?? 0}</strong> /{' '}
+                          {layoutData.totalFloorSlots ?? 0}
+                        </div>
+                        <div>
+                          Driving Lanes: <strong>{layoutData.layout.stats?.lanesCount ?? 0}</strong>
+                        </div>
+                        <div>
+                          Entrances: <strong>{layoutData.layout.stats?.entrancesCount ?? 0}</strong>
+                        </div>
+                        <div>
+                          Exits: <strong>{layoutData.layout.stats?.exitsCount ?? 0}</strong>
+                        </div>
+                        <div>
+                          Pillars: <strong>{layoutData.layout.stats?.pillarsCount ?? 0}</strong>
+                        </div>
+                        <div>
+                          Walls: <strong>{layoutData.layout.stats?.wallsCount ?? 0}</strong>
+                        </div>
+                        <div>
+                          Canvas Size:{' '}
+                          <strong>
+                            {layoutData.layout.canvasConfig?.width ?? 1600} x{' '}
+                            {layoutData.layout.canvasConfig?.height ?? 1000}
+                          </strong>
+                        </div>
+                        <div>
+                          Grid Size:{' '}
+                          <strong>{layoutData.layout.canvasConfig?.gridSize ?? 20} units</strong>
+                        </div>
                       </div>
                     </div>
                   )}
 
                   {/* Validation errors if any */}
-                  {layoutData.layout?.validationErrors && layoutData.layout.validationErrors.length > 0 && (
-                    <div className="p-3 rounded-lg bg-red-500/10 border border-red-500/30 text-red-600 dark:text-red-400 space-y-1">
-                      <div className="flex items-center gap-1.5 font-bold">
-                        <ShieldAlert className="h-4 w-4" />
-                        <span>Validation Issues:</span>
+                  {layoutData.layout?.validationErrors &&
+                    layoutData.layout.validationErrors.length > 0 && (
+                      <div className="p-3 rounded-lg bg-red-500/10 border border-red-500/30 text-red-600 dark:text-red-400 space-y-1">
+                        <div className="flex items-center gap-1.5 font-bold">
+                          <ShieldAlert className="h-4 w-4" />
+                          <span>Validation Issues:</span>
+                        </div>
+                        <ul className="list-disc pl-5 space-y-0.5 text-[11px]">
+                          {layoutData.layout.validationErrors.map((err, idx) => (
+                            <li key={idx}>{err}</li>
+                          ))}
+                        </ul>
                       </div>
-                      <ul className="list-disc pl-5 space-y-0.5 text-[11px]">
-                        {layoutData.layout.validationErrors.map((err, idx) => (
-                          <li key={idx}>{err}</li>
-                        ))}
-                      </ul>
-                    </div>
-                  )}
+                    )}
 
                   <div className="p-3 rounded-lg bg-muted/10 border border-border/40 text-[11px] text-muted-foreground">
-                    Phase 1 establishes the verified backend foundation (Express routes, models, validators, coordinate system, slot integrity, and lifecycle). The complete interactive visual canvas editor will be rendered here in Phase 2.
+                    Phase 1 establishes the verified backend foundation (Express routes, models,
+                    validators, coordinate system, slot integrity, and lifecycle). The complete
+                    interactive visual canvas editor will be rendered here in Phase 2.
                   </div>
                 </div>
               ) : (
@@ -822,7 +898,9 @@ export const OfficialParkingLotDetailPage: React.FC = () => {
                   disabled={layoutActionLoading || layoutLoading}
                   className="text-xs h-8"
                 >
-                  {layoutActionLoading ? <RefreshCw className="h-3.5 w-3.5 animate-spin mr-1" /> : null}
+                  {layoutActionLoading ? (
+                    <RefreshCw className="h-3.5 w-3.5 animate-spin mr-1" />
+                  ) : null}
                   Initialize / Sync Draft
                 </Button>
                 {layoutData?.layout && (
@@ -837,7 +915,12 @@ export const OfficialParkingLotDetailPage: React.FC = () => {
                   </Button>
                 )}
               </div>
-              <Button size="sm" variant="outline" onClick={() => setLayoutFloor(null)} className="text-xs h-8">
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => setLayoutFloor(null)}
+                className="text-xs h-8"
+              >
                 Close
               </Button>
             </div>

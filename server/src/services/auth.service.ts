@@ -92,7 +92,10 @@ class AuthService {
         .exec();
 
       if (ownerApp && ownerApp.applicationStatus !== 'Approved') {
-        if (ownerApp.applicationStatus === 'Pending Review' || ownerApp.applicationStatus === 'Submitted') {
+        if (
+          ownerApp.applicationStatus === 'Pending Review' ||
+          ownerApp.applicationStatus === 'Submitted'
+        ) {
           throw new AppError(
             `Your Parking Owner registration application (${ownerApp.applicationReference}) is currently pending administrator review and approval. You cannot log in until your application has been approved.`,
             403,
@@ -129,7 +132,8 @@ class AuthService {
 
       if (user.accountStatus === 'Pending Verification') {
         const userRole = await (RoleModel as mongoose.Model<Role>).findById(user.roleId).exec();
-        const isSecurity = userRole?.roleCode === 'SECURITY' || userRole?.roleCode === 'SECURITY_STAFF';
+        const isSecurity =
+          userRole?.roleCode === 'SECURITY' || userRole?.roleCode === 'SECURITY_STAFF';
         if (!isSecurity && (user as any).invitationStatus !== 'Sent') {
           throw new AppError(
             'Your account registration is pending verification. Please complete your registration process before logging in.',

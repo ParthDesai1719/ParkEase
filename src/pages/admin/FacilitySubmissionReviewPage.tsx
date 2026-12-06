@@ -167,7 +167,9 @@ export const FacilitySubmissionReviewPage: React.FC = () => {
   const handleRequestChanges = async () => {
     if (!id) return;
     if (!changeRemarks.trim() || changeRemarks.trim().length < 5) {
-      toast.error('Please enter specific remarks explaining the required changes (min 5 characters).');
+      toast.error(
+        'Please enter specific remarks explaining the required changes (min 5 characters).',
+      );
       return;
     }
 
@@ -306,7 +308,9 @@ export const FacilitySubmissionReviewPage: React.FC = () => {
       <div className="mx-auto max-w-3xl px-4 py-16 text-center space-y-4">
         <ShieldAlert className="h-12 w-12 text-destructive mx-auto" />
         <h2 className="text-xl font-bold text-foreground">Facility Submission Not Found</h2>
-        <p className="text-xs text-muted-foreground">{error || 'Unable to load facility record.'}</p>
+        <p className="text-xs text-muted-foreground">
+          {error || 'Unable to load facility record.'}
+        </p>
         <div className="flex items-center justify-center gap-2">
           <Button variant="outline" size="sm" onClick={() => void loadDetail()}>
             Try Again
@@ -319,8 +323,12 @@ export const FacilitySubmissionReviewPage: React.FC = () => {
     );
   }
 
-  const ownerInfo = typeof submission.ownerId === 'object' && submission.ownerId ? submission.ownerId : null;
-  const reviewerInfo = typeof submission.reviewedBy === 'object' && submission.reviewedBy ? submission.reviewedBy : null;
+  const ownerInfo =
+    typeof submission.ownerId === 'object' && submission.ownerId ? submission.ownerId : null;
+  const reviewerInfo =
+    typeof submission.reviewedBy === 'object' && submission.reviewedBy
+      ? submission.reviewedBy
+      : null;
   const isPendingReview = submission.submissionStatus === 'Submitted';
   const isUnderReview = submission.submissionStatus === 'Under Review';
   const isApproved = submission.submissionStatus === 'Approved';
@@ -437,10 +445,10 @@ export const FacilitySubmissionReviewPage: React.FC = () => {
                     ? 'Submission approved. Official Parking Lot and structural hierarchy (Floors, Zones, Slots) have been generated in Inactive status.'
                     : 'Submission approved. Ready for official Parking Lot conversion and structural hierarchy generation.'
                   : isRejected
-                  ? 'This submission was rejected by the administration.'
-                  : canAct
-                  ? 'Evaluate the submitted survey details, photos, and rules before making a determination.'
-                  : 'Owner resubmission pending.'}
+                    ? 'This submission was rejected by the administration.'
+                    : canAct
+                      ? 'Evaluate the submitted survey details, photos, and rules before making a determination.'
+                      : 'Owner resubmission pending.'}
               </p>
             </div>
           </div>
@@ -563,9 +571,7 @@ export const FacilitySubmissionReviewPage: React.FC = () => {
             <strong>Rejection Reason:</strong> {submission.rejectionReason}
           </p>
           {submission.adminRemarks && (
-            <p className="text-[11px] text-destructive/80">
-              Remarks: {submission.adminRemarks}
-            </p>
+            <p className="text-[11px] text-destructive/80">Remarks: {submission.adminRemarks}</p>
           )}
         </div>
       )}
@@ -623,7 +629,9 @@ export const FacilitySubmissionReviewPage: React.FC = () => {
         <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
           <div className="rounded-lg border border-border/80 bg-card p-3.5 space-y-2">
             <div className="flex items-center justify-between">
-              <span className="text-[11px] font-bold text-muted-foreground uppercase">1. Survey Review</span>
+              <span className="text-[11px] font-bold text-muted-foreground uppercase">
+                1. Survey Review
+              </span>
               {getStatusBadge(submission.submissionStatus)}
             </div>
             <p className="text-xs font-semibold text-foreground">
@@ -638,27 +646,41 @@ export const FacilitySubmissionReviewPage: React.FC = () => {
 
           <div className="rounded-lg border border-border/80 bg-card p-3.5 space-y-2">
             <div className="flex items-center justify-between">
-              <span className="text-[11px] font-bold text-muted-foreground uppercase">2. Official Lot</span>
+              <span className="text-[11px] font-bold text-muted-foreground uppercase">
+                2. Official Lot
+              </span>
               {submission.officialParkingLotId ? (
-                <Badge className="bg-emerald-600/10 text-emerald-600 border-emerald-600/30 text-[10px]">Created</Badge>
+                <Badge className="bg-emerald-600/10 text-emerald-600 border-emerald-600/30 text-[10px]">
+                  Created
+                </Badge>
               ) : isApproved ? (
-                <Badge variant="outline" className="text-amber-600 border-amber-600/30 text-[10px]">Pending Creation</Badge>
+                <Badge variant="outline" className="text-amber-600 border-amber-600/30 text-[10px]">
+                  Pending Creation
+                </Badge>
               ) : (
-                <Badge variant="secondary" className="text-[10px]">Awaiting Approval</Badge>
+                <Badge variant="secondary" className="text-[10px]">
+                  Awaiting Approval
+                </Badge>
               )}
             </div>
             <p className="text-xs font-semibold text-foreground">
-              {submission.officialParkingLotId ? 'Official Lot Registered' : isApproved ? 'Pending Admin Lot Provision' : 'Not Started'}
+              {submission.officialParkingLotId
+                ? 'Official Lot Registered'
+                : isApproved
+                  ? 'Pending Admin Lot Provision'
+                  : 'Not Started'}
             </p>
-            <p className="text-[11px] text-muted-foreground">
-              Admin structural phase
-            </p>
+            <p className="text-[11px] text-muted-foreground">Admin structural phase</p>
           </div>
 
           <div className="rounded-lg border border-border/80 bg-card p-3.5 space-y-2">
             <div className="flex items-center justify-between">
-              <span className="text-[11px] font-bold text-muted-foreground uppercase">3. Layout &amp; Slots</span>
-              <Badge variant="secondary" className="text-[10px]">Not Configured</Badge>
+              <span className="text-[11px] font-bold text-muted-foreground uppercase">
+                3. Layout &amp; Slots
+              </span>
+              <Badge variant="secondary" className="text-[10px]">
+                Not Configured
+              </Badge>
             </div>
             <p className="text-xs font-semibold text-foreground">Layout Designer Pending</p>
             <p className="text-[11px] text-muted-foreground">Admin 2D canvas mapping</p>
@@ -666,13 +688,17 @@ export const FacilitySubmissionReviewPage: React.FC = () => {
 
           <div className="rounded-lg border border-border/80 bg-card p-3.5 space-y-2">
             <div className="flex items-center justify-between">
-              <span className="text-[11px] font-bold text-muted-foreground uppercase">4. Activation</span>
+              <span className="text-[11px] font-bold text-muted-foreground uppercase">
+                4. Activation
+              </span>
               <Badge variant="secondary" className="text-[10px] flex items-center gap-1">
                 <Lock className="h-2.5 w-2.5" /> Inactive
               </Badge>
             </div>
             <p className="text-xs font-semibold text-foreground">Driver Bookings Disabled</p>
-            <p className="text-[11px] text-muted-foreground">Activation requires published layout</p>
+            <p className="text-[11px] text-muted-foreground">
+              Activation requires published layout
+            </p>
           </div>
         </div>
       </div>
@@ -712,17 +738,23 @@ export const FacilitySubmissionReviewPage: React.FC = () => {
                 <CardContent className="space-y-4 text-xs">
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                      <span className="text-muted-foreground block text-[11px]">Facility Name:</span>
+                      <span className="text-muted-foreground block text-[11px]">
+                        Facility Name:
+                      </span>
                       <p className="font-bold text-foreground text-sm">{submission.facilityName}</p>
                     </div>
                     <div>
-                      <span className="text-muted-foreground block text-[11px]">Facility Type:</span>
+                      <span className="text-muted-foreground block text-[11px]">
+                        Facility Type:
+                      </span>
                       <p className="font-semibold text-foreground">{submission.facilityType}</p>
                     </div>
                   </div>
 
                   <div>
-                    <span className="text-muted-foreground block text-[11px]">Short Description:</span>
+                    <span className="text-muted-foreground block text-[11px]">
+                      Short Description:
+                    </span>
                     <p className="text-foreground leading-relaxed">
                       {submission.shortDescription || '—'}
                     </p>
@@ -730,7 +762,9 @@ export const FacilitySubmissionReviewPage: React.FC = () => {
 
                   {submission.detailedDescription && (
                     <div>
-                      <span className="text-muted-foreground block text-[11px]">Detailed Description:</span>
+                      <span className="text-muted-foreground block text-[11px]">
+                        Detailed Description:
+                      </span>
                       <p className="text-foreground leading-relaxed whitespace-pre-line bg-muted/20 p-3 rounded-lg border border-border/40">
                         {submission.detailedDescription}
                       </p>
@@ -742,15 +776,21 @@ export const FacilitySubmissionReviewPage: React.FC = () => {
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                       <div>
                         <span className="text-muted-foreground">Contact Person:</span>
-                        <p className="font-medium text-foreground">{submission.contactName || '—'}</p>
+                        <p className="font-medium text-foreground">
+                          {submission.contactName || '—'}
+                        </p>
                       </div>
                       <div>
                         <span className="text-muted-foreground">Contact Phone:</span>
-                        <p className="font-medium text-foreground">{submission.contactPhone || '—'}</p>
+                        <p className="font-medium text-foreground">
+                          {submission.contactPhone || '—'}
+                        </p>
                       </div>
                       <div>
                         <span className="text-muted-foreground">Contact Email:</span>
-                        <p className="font-medium text-foreground">{submission.contactEmail || '—'}</p>
+                        <p className="font-medium text-foreground">
+                          {submission.contactEmail || '—'}
+                        </p>
                       </div>
                     </div>
                   </div>
@@ -767,14 +807,18 @@ export const FacilitySubmissionReviewPage: React.FC = () => {
                 </CardHeader>
                 <CardContent className="space-y-4 text-xs">
                   <div className="p-3 rounded-lg bg-muted/30 border border-border/60 space-y-1">
-                    <span className="text-muted-foreground text-[11px] block">Complete Address:</span>
+                    <span className="text-muted-foreground text-[11px] block">
+                      Complete Address:
+                    </span>
                     <p className="font-semibold text-foreground text-sm leading-relaxed">
                       {submission.location?.address}
                     </p>
                     {submission.location?.addressLine1 && (
                       <p className="text-muted-foreground">
                         {submission.location.addressLine1}
-                        {submission.location.addressLine2 ? `, ${submission.location.addressLine2}` : ''}
+                        {submission.location.addressLine2
+                          ? `, ${submission.location.addressLine2}`
+                          : ''}
                       </p>
                     )}
                   </div>
@@ -790,7 +834,9 @@ export const FacilitySubmissionReviewPage: React.FC = () => {
                     </div>
                     <div>
                       <span className="text-muted-foreground">PIN Code:</span>
-                      <p className="font-medium text-foreground">{submission.location?.postalCode}</p>
+                      <p className="font-medium text-foreground">
+                        {submission.location?.postalCode}
+                      </p>
                     </div>
                     <div>
                       <span className="text-muted-foreground">Pin Status:</span>
@@ -907,43 +953,57 @@ export const FacilitySubmissionReviewPage: React.FC = () => {
             <CardContent>
               <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-7 gap-3 text-center">
                 <div className="p-3 rounded-lg bg-muted/40 border border-border/40">
-                  <span className="text-[10px] text-muted-foreground uppercase font-bold block">Car</span>
+                  <span className="text-[10px] text-muted-foreground uppercase font-bold block">
+                    Car
+                  </span>
                   <p className="text-lg font-extrabold text-foreground mt-0.5">
                     {submission.capacity?.breakdown?.car || 0}
                   </p>
                 </div>
                 <div className="p-3 rounded-lg bg-muted/40 border border-border/40">
-                  <span className="text-[10px] text-muted-foreground uppercase font-bold block">SUV</span>
+                  <span className="text-[10px] text-muted-foreground uppercase font-bold block">
+                    SUV
+                  </span>
                   <p className="text-lg font-extrabold text-foreground mt-0.5">
                     {submission.capacity?.breakdown?.suv || 0}
                   </p>
                 </div>
                 <div className="p-3 rounded-lg bg-muted/40 border border-border/40">
-                  <span className="text-[10px] text-muted-foreground uppercase font-bold block">Bike</span>
+                  <span className="text-[10px] text-muted-foreground uppercase font-bold block">
+                    Bike
+                  </span>
                   <p className="text-lg font-extrabold text-foreground mt-0.5">
                     {submission.capacity?.breakdown?.bike || 0}
                   </p>
                 </div>
                 <div className="p-3 rounded-lg bg-muted/40 border border-border/40">
-                  <span className="text-[10px] text-muted-foreground uppercase font-bold block">EV</span>
+                  <span className="text-[10px] text-muted-foreground uppercase font-bold block">
+                    EV
+                  </span>
                   <p className="text-lg font-extrabold text-foreground mt-0.5">
                     {submission.capacity?.breakdown?.ev || 0}
                   </p>
                 </div>
                 <div className="p-3 rounded-lg bg-muted/40 border border-border/40">
-                  <span className="text-[10px] text-muted-foreground uppercase font-bold block">Accessible</span>
+                  <span className="text-[10px] text-muted-foreground uppercase font-bold block">
+                    Accessible
+                  </span>
                   <p className="text-lg font-extrabold text-foreground mt-0.5">
                     {submission.capacity?.breakdown?.accessible || 0}
                   </p>
                 </div>
                 <div className="p-3 rounded-lg bg-muted/40 border border-border/40">
-                  <span className="text-[10px] text-muted-foreground uppercase font-bold block">VIP</span>
+                  <span className="text-[10px] text-muted-foreground uppercase font-bold block">
+                    VIP
+                  </span>
                   <p className="text-lg font-extrabold text-foreground mt-0.5">
                     {submission.capacity?.breakdown?.vip || 0}
                   </p>
                 </div>
                 <div className="p-3 rounded-lg bg-muted/40 border border-border/40">
-                  <span className="text-[10px] text-muted-foreground uppercase font-bold block">Other</span>
+                  <span className="text-[10px] text-muted-foreground uppercase font-bold block">
+                    Other
+                  </span>
                   <p className="text-lg font-extrabold text-foreground mt-0.5">
                     {submission.capacity?.breakdown?.other || 0}
                   </p>
@@ -960,7 +1020,8 @@ export const FacilitySubmissionReviewPage: React.FC = () => {
                 Floor Reference Breakdown ({submission.floors?.length || 0} Floors Declared)
               </CardTitle>
               <CardDescription className="text-[11px]">
-                Owner-provided reference data. Sum of floor bays equals {submission.capacity?.totalSlots} slots.
+                Owner-provided reference data. Sum of floor bays equals{' '}
+                {submission.capacity?.totalSlots} slots.
               </CardDescription>
             </CardHeader>
             <CardContent>
@@ -1014,7 +1075,8 @@ export const FacilitySubmissionReviewPage: React.FC = () => {
                 Zone Reference Breakdown ({submission.zones?.length || 0} Zones Declared)
               </CardTitle>
               <CardDescription className="text-[11px]">
-                Survey reference zones. Official zones are configured by Administrator in layout designer.
+                Survey reference zones. Official zones are configured by Administrator in layout
+                designer.
               </CardDescription>
             </CardHeader>
             <CardContent>
@@ -1032,7 +1094,9 @@ export const FacilitySubmissionReviewPage: React.FC = () => {
                         </Badge>
                       </div>
                       <div className="text-[11px] text-muted-foreground flex gap-3">
-                        <span>Floor: <strong>{zn.floorName}</strong></span>
+                        <span>
+                          Floor: <strong>{zn.floorName}</strong>
+                        </span>
                         <span>Type: {zn.zoneType || 'Standard'}</span>
                         <span>Vehicle: {zn.supportedVehicleType || 'Car'}</span>
                       </div>
@@ -1043,7 +1107,9 @@ export const FacilitySubmissionReviewPage: React.FC = () => {
                   ))}
                 </div>
               ) : (
-                <p className="text-xs text-muted-foreground">No specific zones declared (open facility).</p>
+                <p className="text-xs text-muted-foreground">
+                  No specific zones declared (open facility).
+                </p>
               )}
             </CardContent>
           </Card>
@@ -1125,40 +1191,57 @@ export const FacilitySubmissionReviewPage: React.FC = () => {
                 <div className="space-y-2">
                   <div className="flex justify-between py-1 border-b border-border/40">
                     <span className="text-muted-foreground">Car Hourly Rate:</span>
-                    <span className="font-bold text-foreground">₹{submission.pricing?.carHourlyRate}/hr</span>
+                    <span className="font-bold text-foreground">
+                      ₹{submission.pricing?.carHourlyRate}/hr
+                    </span>
                   </div>
                   <div className="flex justify-between py-1 border-b border-border/40">
                     <span className="text-muted-foreground">SUV Hourly Rate:</span>
-                    <span className="font-bold text-foreground">₹{submission.pricing?.suvHourlyRate}/hr</span>
+                    <span className="font-bold text-foreground">
+                      ₹{submission.pricing?.suvHourlyRate}/hr
+                    </span>
                   </div>
                   <div className="flex justify-between py-1 border-b border-border/40">
                     <span className="text-muted-foreground">Bike Hourly Rate:</span>
-                    <span className="font-bold text-foreground">₹{submission.pricing?.bikeHourlyRate}/hr</span>
+                    <span className="font-bold text-foreground">
+                      ₹{submission.pricing?.bikeHourlyRate}/hr
+                    </span>
                   </div>
                   <div className="flex justify-between py-1 border-b border-border/40">
                     <span className="text-muted-foreground">EV Hourly Rate:</span>
-                    <span className="font-bold text-foreground">₹{submission.pricing?.evChargingRatePerHour || 0}/hr</span>
+                    <span className="font-bold text-foreground">
+                      ₹{submission.pricing?.evChargingRatePerHour || 0}/hr
+                    </span>
                   </div>
                   <div className="flex justify-between py-1 border-b border-border/40">
                     <span className="text-muted-foreground">Other Hourly Rate:</span>
-                    <span className="font-bold text-foreground">₹{submission.pricing?.otherHourlyRate || 0}/hr</span>
+                    <span className="font-bold text-foreground">
+                      ₹{submission.pricing?.otherHourlyRate || 0}/hr
+                    </span>
                   </div>
                   <div className="flex justify-between py-1 border-b border-border/40">
                     <span className="text-muted-foreground">Full Day Flat Rate:</span>
-                    <span className="font-bold text-foreground">₹{submission.pricing?.dailyRate || 0}</span>
+                    <span className="font-bold text-foreground">
+                      ₹{submission.pricing?.dailyRate || 0}
+                    </span>
                   </div>
                   <div className="flex justify-between py-1 border-b border-border/40">
                     <span className="text-muted-foreground">Overnight Rate:</span>
-                    <span className="font-bold text-foreground">₹{submission.pricing?.overnightRate || 0}</span>
+                    <span className="font-bold text-foreground">
+                      ₹{submission.pricing?.overnightRate || 0}
+                    </span>
                   </div>
                   <div className="flex justify-between py-1 border-b border-border/40">
                     <span className="text-muted-foreground">Exit Grace Period:</span>
-                    <span className="font-medium text-foreground">{submission.pricing?.gracePeriodMinutes ?? 15} minutes</span>
+                    <span className="font-medium text-foreground">
+                      {submission.pricing?.gracePeriodMinutes ?? 15} minutes
+                    </span>
                   </div>
                   <div className="flex justify-between py-1 border-b border-border/40">
                     <span className="text-muted-foreground">Min / Max Duration:</span>
                     <span className="font-medium text-foreground">
-                      {submission.pricing?.minParkingDurationHours ?? 1} hr / {submission.pricing?.maxParkingDurationHours ?? 24} hrs
+                      {submission.pricing?.minParkingDurationHours ?? 1} hr /{' '}
+                      {submission.pricing?.maxParkingDurationHours ?? 24} hrs
                     </span>
                   </div>
                 </div>
@@ -1243,7 +1326,7 @@ export const FacilitySubmissionReviewPage: React.FC = () => {
                           setZoomLevel(1);
                           setRotation(0);
                         }}
-                        className={`group relative rounded-lg border overflow-hidden bg-muted/40 cursor-pointer hover:border-primary transition-all shadow-2xs ${
+                        className={`group relative rounded-2xl border overflow-hidden bg-muted/40 cursor-pointer hover:border-primary transition-all shadow-2xs ${
                           isPrimary ? 'ring-2 ring-primary border-primary' : 'border-border/60'
                         }`}
                       >
@@ -1258,7 +1341,7 @@ export const FacilitySubmissionReviewPage: React.FC = () => {
                           </div>
                         </div>
 
-                        <div className="p-2 flex items-center justify-between text-[11px] bg-card">
+                        <div className="p-2.5 flex items-center justify-between text-[11px] bg-muted/30 border-t border-white/15">
                           <span className="text-muted-foreground truncate">{ph.category}</span>
                           {isPrimary && (
                             <Badge className="bg-primary/10 text-primary border-primary/30 text-[9px] px-1 py-0">
@@ -1296,7 +1379,9 @@ export const FacilitySubmissionReviewPage: React.FC = () => {
 
               {submission.parkingRules?.entryExitInstructions && (
                 <div className="space-y-1">
-                  <span className="font-semibold text-foreground">Entry &amp; Exit Instructions:</span>
+                  <span className="font-semibold text-foreground">
+                    Entry &amp; Exit Instructions:
+                  </span>
                   <p className="text-muted-foreground leading-relaxed bg-muted/20 p-3 rounded-lg border border-border/40">
                     {submission.parkingRules.entryExitInstructions}
                   </p>
@@ -1365,7 +1450,9 @@ export const FacilitySubmissionReviewPage: React.FC = () => {
               Request Facility Adjustments
             </DialogTitle>
             <DialogDescription className="text-xs">
-              Explain clearly what needs to be changed (e.g. invalid floor breakdown, missing EV photos, unclear entry instructions). The owner will be notified to modify and resubmit.
+              Explain clearly what needs to be changed (e.g. invalid floor breakdown, missing EV
+              photos, unclear entry instructions). The owner will be notified to modify and
+              resubmit.
             </DialogDescription>
           </DialogHeader>
 
@@ -1423,7 +1510,9 @@ export const FacilitySubmissionReviewPage: React.FC = () => {
               <Info className="h-3.5 w-3.5" /> Authoritative Boundary Notice:
             </span>
             <p className="leading-relaxed text-[11px]">
-              Approval ONLY approves the survey record. It does NOT automatically generate official ParkingLot, Floors, or Slots, and DOES NOT activate customer bookings. The platform Administrator will configure official layout in the subsequent phase.
+              Approval ONLY approves the survey record. It does NOT automatically generate official
+              ParkingLot, Floors, or Slots, and DOES NOT activate customer bookings. The platform
+              Administrator will configure official layout in the subsequent phase.
             </p>
           </div>
 
@@ -1472,7 +1561,8 @@ export const FacilitySubmissionReviewPage: React.FC = () => {
               Reject Facility Setup Request
             </DialogTitle>
             <DialogDescription className="text-xs">
-              Provide a clear reason why this facility setup request is rejected. Rejection is final.
+              Provide a clear reason why this facility setup request is rejected. Rejection is
+              final.
             </DialogDescription>
           </DialogHeader>
 
@@ -1598,7 +1688,8 @@ export const FacilitySubmissionReviewPage: React.FC = () => {
               Create Official Parking Lot &amp; Structure
             </DialogTitle>
             <DialogDescription className="text-xs">
-              Convert approved facility reference data into official ParkEase Parking Lot, Floor, Zone, and Slot records.
+              Convert approved facility reference data into official ParkEase Parking Lot, Floor,
+              Zone, and Slot records.
             </DialogDescription>
           </DialogHeader>
 
@@ -1614,15 +1705,22 @@ export const FacilitySubmissionReviewPage: React.FC = () => {
               </div>
               <div className="flex items-center justify-between text-xs pb-2 border-b border-border/40">
                 <span className="text-muted-foreground">Total Capacity:</span>
-                <span className="font-bold text-foreground">{submission.capacity?.totalSlots || 0} Slots</span>
+                <span className="font-bold text-foreground">
+                  {submission.capacity?.totalSlots || 0} Slots
+                </span>
               </div>
               <div className="flex items-center justify-between text-xs pb-2 border-b border-border/40">
                 <span className="text-muted-foreground">Floors to Create:</span>
-                <span className="font-medium text-foreground">{submission.floors?.length || 0} Floor(s)</span>
+                <span className="font-medium text-foreground">
+                  {submission.floors?.length || 0} Floor(s)
+                </span>
               </div>
               <div className="flex items-center justify-between text-xs">
                 <span className="text-muted-foreground">Initial Status:</span>
-                <Badge variant="outline" className="text-[11px] font-semibold bg-amber-500/10 text-amber-600 border-amber-500/30">
+                <Badge
+                  variant="outline"
+                  className="text-[11px] font-semibold bg-amber-500/10 text-amber-600 border-amber-500/30"
+                >
                   Inactive (Staging)
                 </Badge>
               </div>
@@ -1634,9 +1732,16 @@ export const FacilitySubmissionReviewPage: React.FC = () => {
                 Administrative Safety Policy
               </div>
               <ul className="list-disc list-inside space-y-1 text-[11px] text-blue-800 dark:text-blue-300 pl-1">
-                <li>Initial status will be strictly <strong>Inactive</strong>.</li>
-                <li>Each slot will receive a unique identifier, zone designation, and QR identifier.</li>
-                <li>Customer bookings and 2D visual layout activation will remain locked until subsequent publishing.</li>
+                <li>
+                  Initial status will be strictly <strong>Inactive</strong>.
+                </li>
+                <li>
+                  Each slot will receive a unique identifier, zone designation, and QR identifier.
+                </li>
+                <li>
+                  Customer bookings and 2D visual layout activation will remain locked until
+                  subsequent publishing.
+                </li>
                 <li>Original submission data is permanently preserved.</li>
               </ul>
             </div>

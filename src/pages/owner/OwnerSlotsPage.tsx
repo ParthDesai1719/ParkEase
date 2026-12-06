@@ -109,7 +109,9 @@ export const OwnerSlotsPage: React.FC = () => {
   const [slotDetailData, setSlotDetailData] = useState<any | null>(null);
   const [isLoadingDetail, setIsLoadingDetail] = useState(false);
   const [showStatusModal, setShowStatusModal] = useState(false);
-  const [targetStatus, setTargetStatus] = useState<'Available' | 'Under Maintenance'>('Under Maintenance');
+  const [targetStatus, setTargetStatus] = useState<'Available' | 'Under Maintenance'>(
+    'Under Maintenance',
+  );
   const [maintenanceRemarks, setMaintenanceRemarks] = useState('');
   const [isUpdatingStatus, setIsUpdatingStatus] = useState(false);
 
@@ -123,7 +125,9 @@ export const OwnerSlotsPage: React.FC = () => {
 
       if (lots.length > 0) {
         // If an initial lot was requested in URL query, pick it if valid; else default to first
-        const matched = initialLotId ? lots.find((l: OfficialParkingLot) => l._id === initialLotId) : null;
+        const matched = initialLotId
+          ? lots.find((l: OfficialParkingLot) => l._id === initialLotId)
+          : null;
         const currentLot = matched || lots[0]!;
         setSelectedLotId(currentLot._id);
         setSelectedLot(currentLot);
@@ -155,7 +159,7 @@ export const OwnerSlotsPage: React.FC = () => {
 
   // 2. Fetch Hierarchy & Slots for the selected parking lot
   const fetchSlotsData = useCallback(
-    async (showRefreshToast = false) => {
+    async (showRefreshToast = false, isSilent = false) => {
       if (!selectedLotId) {
         setSlots([]);
         setHierarchy(null);
@@ -164,7 +168,7 @@ export const OwnerSlotsPage: React.FC = () => {
 
       try {
         if (showRefreshToast) setIsRefreshing(true);
-        else setIsLoadingSlots(true);
+        else if (!isSilent) setIsLoadingSlots(true);
 
         // Fetch hierarchy and filtered slot list in parallel
         const [hierarchyRes, slotsRes] = await Promise.all([
@@ -188,13 +192,17 @@ export const OwnerSlotsPage: React.FC = () => {
         }
 
         if (showRefreshToast) {
-          toast.success('Slot data refreshed successfully.');
+          setIsRefreshing(false);
         }
       } catch (err) {
-        const msg = err instanceof Error ? err.message : 'Failed to load slot data';
-        toast.error(msg);
+        if (!isSilent) {
+          const msg = err instanceof Error ? err.message : 'Failed to load slot data';
+          toast.error(msg);
+        }
       } finally {
-        setIsLoadingSlots(false);
+        if (!isSilent) {
+          setIsLoadingSlots(false);
+        }
         setIsRefreshing(false);
       }
     },
@@ -214,7 +222,7 @@ export const OwnerSlotsPage: React.FC = () => {
   }, [fetchSlotsData]);
 
   useLiveSync(() => {
-    void fetchSlotsData(true);
+    void fetchSlotsData(false, true);
   });
 
   // 3. Socket.IO Real-time Slot Updates
@@ -283,13 +291,14 @@ export const OwnerSlotsPage: React.FC = () => {
       setIsUpdatingStatus(true);
       const payload: UpdateOwnerSlotStatusPayload = {
         slotStatus: targetStatus,
-        remarks: targetStatus === 'Under Maintenance' ? maintenanceRemarks.trim() || 'Owner Maintenance' : null,
+        remarks:
+          targetStatus === 'Under Maintenance'
+            ? maintenanceRemarks.trim() || 'Owner Maintenance'
+            : null,
       };
 
       const updated = await ownerApi.updateSlotOperationalStatus(activeSlot._id, payload);
-      toast.success(
-        `Slot ${updated.slotNumber} is now marked as "${updated.slotStatus}".`,
-      );
+      toast.success(`Slot ${updated.slotNumber} is now marked as "${updated.slotStatus}".`);
 
       setShowStatusModal(false);
       setActiveSlot(null);
@@ -318,10 +327,14 @@ export const OwnerSlotsPage: React.FC = () => {
           ? `Slot ${slot.slotNumber} designated as an Overflow Bay (Universal fallback & transparent gray styling).`
           : `Slot ${slot.slotNumber} reverted to a Regular Bay.`,
       );
-      setActiveSlot((prev) => (prev && prev._id === slot._id ? { ...prev, isOverflow: targetIsOverflow } : prev));
+      setActiveSlot((prev) =>
+        prev && prev._id === slot._id ? { ...prev, isOverflow: targetIsOverflow } : prev,
+      );
       void fetchSlotsData(false);
     } catch (err: any) {
-      toast.error(err.response?.data?.message || err.message || 'Failed to toggle overflow designation');
+      toast.error(
+        err.response?.data?.message || err.message || 'Failed to toggle overflow designation',
+      );
     } finally {
       setIsUpdatingStatus(false);
     }
@@ -392,7 +405,9 @@ export const OwnerSlotsPage: React.FC = () => {
           .map((zone) => {
             // Find corresponding slots in the backend slots list
             const zoneSlots = slots.filter((s) => {
-              const zoneMatch = (s.zoneId as any)?._id?.toString() === zone._id || s.zoneId?.toString() === zone._id;
+              const zoneMatch =
+                (s.zoneId as any)?._id?.toString() === zone._id ||
+                s.zoneId?.toString() === zone._id;
               return zoneMatch;
             });
 
@@ -401,7 +416,11 @@ export const OwnerSlotsPage: React.FC = () => {
               matchedSlots: zoneSlots,
             };
           })
-          .filter((zone) => zone.matchedSlots.length > 0 || (debouncedSearchQuery === '' && statusFilter === 'ALL' && slotTypeFilter === 'ALL'));
+          .filter(
+            (zone) =>
+              zone.matchedSlots.length > 0 ||
+              (debouncedSearchQuery === '' && statusFilter === 'ALL' && slotTypeFilter === 'ALL'),
+          );
 
         return {
           ...floor,
@@ -409,7 +428,15 @@ export const OwnerSlotsPage: React.FC = () => {
         };
       })
       .filter((floor) => floor.filteredZones.length > 0);
-  }, [hierarchy, slots, selectedFloorId, selectedZoneId, debouncedSearchQuery, statusFilter, slotTypeFilter]);
+  }, [
+    hierarchy,
+    slots,
+    selectedFloorId,
+    selectedZoneId,
+    debouncedSearchQuery,
+    statusFilter,
+    slotTypeFilter,
+  ]);
 
   // Available floors & zones for filter selectors
   const availableFloors = hierarchy?.floors || [];
@@ -443,14 +470,20 @@ export const OwnerSlotsPage: React.FC = () => {
             Slot Management
           </h1>
           <p className="text-xs text-muted-foreground mt-0.5 sm:text-sm">
-            Monitor official parking slots, inspect real-time status, and manage operational availability.
+            Monitor official parking slots, inspect real-time status, and manage operational
+            availability.
           </p>
         </div>
 
         {/* Action Controls */}
         <div className="flex flex-wrap items-center gap-2.5">
           {selectedLot && (
-            <Button asChild variant="outline" size="sm" className="h-9 gap-1.5 text-xs font-semibold">
+            <Button
+              asChild
+              variant="outline"
+              size="sm"
+              className="h-9 gap-1.5 text-xs font-semibold"
+            >
               <Link to={`/owner/parking-lots/${selectedLot._id}/layout`}>
                 <Eye className="h-3.5 w-3.5 text-primary" />
                 View 2D Layout
@@ -471,7 +504,9 @@ export const OwnerSlotsPage: React.FC = () => {
             <Building2 className="h-12 w-12 text-muted-foreground mx-auto" />
             <CardTitle className="text-lg">No Parking Facilities Registered</CardTitle>
             <CardDescription className="max-w-md mx-auto text-xs">
-              You do not have any official parking facilities assigned to your owner account yet. Once your facility submission is approved and published by platform administrators, its official slots will appear here.
+              You do not have any official parking facilities assigned to your owner account yet.
+              Once your facility submission is approved and published by platform administrators,
+              its official slots will appear here.
             </CardDescription>
             <Button asChild size="sm" className="mt-2 text-xs">
               <Link to="/owner/parking/submissions/new">Submit Facility</Link>
@@ -517,7 +552,12 @@ export const OwnerSlotsPage: React.FC = () => {
                   </Select>
 
                   {selectedLot && (
-                    <Button asChild variant="ghost" size="sm" className="h-9 text-xs text-primary gap-1">
+                    <Button
+                      asChild
+                      variant="ghost"
+                      size="sm"
+                      className="h-9 text-xs text-primary gap-1"
+                    >
                       <Link to={`/owner/parking-lots/${selectedLot._id}`}>
                         Facility Details <ArrowRight className="h-3 w-3" />
                       </Link>
@@ -528,7 +568,8 @@ export const OwnerSlotsPage: React.FC = () => {
                 {selectedLot && (
                   <p className="text-xs text-muted-foreground flex items-center gap-1.5 pt-0.5">
                     <MapPin className="h-3 w-3 shrink-0" />
-                    {formatAddress(selectedLot.address)}, {selectedLot.city}, {selectedLot.state} &bull; Postal Code: {selectedLot.postalCode}
+                    {formatAddress(selectedLot.address)}, {selectedLot.city}, {selectedLot.state}{' '}
+                    &bull; Postal Code: {selectedLot.postalCode}
                   </p>
                 )}
               </div>
@@ -538,8 +579,12 @@ export const OwnerSlotsPage: React.FC = () => {
                 <div className="flex items-start gap-2">
                   <ShieldAlert className="h-4 w-4 text-primary shrink-0 mt-0.5" />
                   <div>
-                    <span className="font-semibold text-foreground">Official Structural Immutability:</span>{' '}
-                    Official floor structures, slot coordinates, and vehicle designations are published and governed by platform administrators. Owners manage live operational slot availability.
+                    <span className="font-semibold text-foreground">
+                      Official Structural Immutability:
+                    </span>{' '}
+                    Official floor structures, slot coordinates, and vehicle designations are
+                    published and governed by platform administrators. Owners manage live
+                    operational slot availability.
                   </div>
                 </div>
               </div>
@@ -551,8 +596,12 @@ export const OwnerSlotsPage: React.FC = () => {
             <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 text-xs text-amber-900 dark:text-amber-200 flex items-start gap-3">
               <AlertTriangle className="h-5 w-5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
               <div>
-                <span className="font-bold text-sm block">Facility Not In Active Service ({selectedLot.parkingStatus})</span>
-                Slots in this facility are displayed for administrative readiness and setup inspection. Public customer bookings are paused while the facility is {selectedLot.parkingStatus.toLowerCase()}.
+                <span className="font-bold text-sm block">
+                  Facility Not In Active Service ({selectedLot.parkingStatus})
+                </span>
+                Slots in this facility are displayed for administrative readiness and setup
+                inspection. Public customer bookings are paused while the facility is{' '}
+                {selectedLot.parkingStatus.toLowerCase()}.
               </div>
             </div>
           )}
@@ -561,7 +610,9 @@ export const OwnerSlotsPage: React.FC = () => {
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
             <Card className="border-border/80 shadow-2xs">
               <CardContent className="p-3.5">
-                <span className="text-[11px] font-medium text-muted-foreground block">Total Slots</span>
+                <span className="text-[11px] font-medium text-muted-foreground block">
+                  Total Slots
+                </span>
                 <span className="text-xl sm:text-2xl font-bold text-foreground mt-0.5 block">
                   {summary.total}
                 </span>
@@ -571,39 +622,52 @@ export const OwnerSlotsPage: React.FC = () => {
 
             <Card className="border-emerald-500/20 bg-emerald-500/5 shadow-2xs">
               <CardContent className="p-3.5">
-                <span className="text-[11px] font-semibold text-emerald-700 dark:text-emerald-400 block">Available</span>
+                <span className="text-[11px] font-semibold text-emerald-700 dark:text-emerald-400 block">
+                  Available
+                </span>
                 <span className="text-xl sm:text-2xl font-bold text-emerald-800 dark:text-emerald-300 mt-0.5 block">
                   {summary.available}
                 </span>
                 <span className="text-[10px] text-emerald-600 dark:text-emerald-400">
-                  {summary.total > 0 ? Math.round((summary.available / summary.total) * 100) : 0}% bookable
+                  {summary.total > 0 ? Math.round((summary.available / summary.total) * 100) : 0}%
+                  bookable
                 </span>
               </CardContent>
             </Card>
 
             <Card className="border-indigo-500/20 bg-indigo-500/5 shadow-2xs">
               <CardContent className="p-3.5">
-                <span className="text-[11px] font-semibold text-indigo-700 dark:text-indigo-400 block">Occupied</span>
+                <span className="text-[11px] font-semibold text-indigo-700 dark:text-indigo-400 block">
+                  Occupied
+                </span>
                 <span className="text-xl sm:text-2xl font-bold text-indigo-800 dark:text-indigo-300 mt-0.5 block">
                   {summary.occupied}
                 </span>
-                <span className="text-[10px] text-indigo-600 dark:text-indigo-400">Parked on-site</span>
+                <span className="text-[10px] text-indigo-600 dark:text-indigo-400">
+                  Parked on-site
+                </span>
               </CardContent>
             </Card>
 
             <Card className="border-amber-500/20 bg-amber-500/5 shadow-2xs">
               <CardContent className="p-3.5">
-                <span className="text-[11px] font-semibold text-amber-700 dark:text-amber-400 block">Reserved</span>
+                <span className="text-[11px] font-semibold text-amber-700 dark:text-amber-400 block">
+                  Reserved
+                </span>
                 <span className="text-xl sm:text-2xl font-bold text-amber-800 dark:text-amber-300 mt-0.5 block">
                   {summary.reserved}
                 </span>
-                <span className="text-[10px] text-amber-600 dark:text-amber-400">Incoming bookings</span>
+                <span className="text-[10px] text-amber-600 dark:text-amber-400">
+                  Incoming bookings
+                </span>
               </CardContent>
             </Card>
 
             <Card className="border-slate-500/20 bg-slate-500/5 shadow-2xs">
               <CardContent className="p-3.5">
-                <span className="text-[11px] font-semibold text-slate-700 dark:text-slate-300 block">Maintenance</span>
+                <span className="text-[11px] font-semibold text-slate-700 dark:text-slate-300 block">
+                  Maintenance
+                </span>
                 <span className="text-xl sm:text-2xl font-bold text-slate-800 dark:text-slate-200 mt-0.5 block">
                   {summary.maintenance}
                 </span>
@@ -613,7 +677,9 @@ export const OwnerSlotsPage: React.FC = () => {
 
             <Card className="border-border/80 shadow-2xs">
               <CardContent className="p-3.5">
-                <span className="text-[11px] font-medium text-muted-foreground block">Occupancy Rate</span>
+                <span className="text-[11px] font-medium text-muted-foreground block">
+                  Occupancy Rate
+                </span>
                 <span className="text-xl sm:text-2xl font-bold text-foreground mt-0.5 block">
                   {summary.total > 0
                     ? Math.round(((summary.occupied + summary.reserved) / summary.total) * 100)
@@ -687,7 +753,9 @@ export const OwnerSlotsPage: React.FC = () => {
                         className="h-7 text-xs px-2.5 gap-1"
                       >
                         {getVehicleIcon(zn.vehicleType || '')}
-                        <span>{zn.zoneName} ({zn.zoneCode})</span>
+                        <span>
+                          {zn.zoneName} ({zn.zoneCode})
+                        </span>
                         <span className="text-muted-foreground ml-0.5 text-[10px]">
                           [{zn.totalSlots}]
                         </span>
@@ -717,11 +785,21 @@ export const OwnerSlotsPage: React.FC = () => {
                       <SelectValue placeholder="All Statuses" />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="ALL" className="text-xs">All Statuses</SelectItem>
-                      <SelectItem value="Available" className="text-xs">Available</SelectItem>
-                      <SelectItem value="Reserved" className="text-xs">Reserved</SelectItem>
-                      <SelectItem value="Occupied" className="text-xs">Occupied</SelectItem>
-                      <SelectItem value="Under Maintenance" className="text-xs">Under Maintenance</SelectItem>
+                      <SelectItem value="ALL" className="text-xs">
+                        All Statuses
+                      </SelectItem>
+                      <SelectItem value="Available" className="text-xs">
+                        Available
+                      </SelectItem>
+                      <SelectItem value="Reserved" className="text-xs">
+                        Reserved
+                      </SelectItem>
+                      <SelectItem value="Occupied" className="text-xs">
+                        Occupied
+                      </SelectItem>
+                      <SelectItem value="Under Maintenance" className="text-xs">
+                        Under Maintenance
+                      </SelectItem>
                     </SelectContent>
                   </Select>
 
@@ -731,13 +809,27 @@ export const OwnerSlotsPage: React.FC = () => {
                       <SelectValue placeholder="All Slot Types" />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="ALL" className="text-xs">All Slot Types</SelectItem>
-                      <SelectItem value="Standard" className="text-xs">Standard</SelectItem>
-                      <SelectItem value="Compact" className="text-xs">Compact</SelectItem>
-                      <SelectItem value="Premium" className="text-xs">Premium</SelectItem>
-                      <SelectItem value="EV Charging" className="text-xs">EV Charging</SelectItem>
-                      <SelectItem value="Accessible" className="text-xs">Accessible</SelectItem>
-                      <SelectItem value="Reserved" className="text-xs">Reserved</SelectItem>
+                      <SelectItem value="ALL" className="text-xs">
+                        All Slot Types
+                      </SelectItem>
+                      <SelectItem value="Standard" className="text-xs">
+                        Standard
+                      </SelectItem>
+                      <SelectItem value="Compact" className="text-xs">
+                        Compact
+                      </SelectItem>
+                      <SelectItem value="Premium" className="text-xs">
+                        Premium
+                      </SelectItem>
+                      <SelectItem value="EV Charging" className="text-xs">
+                        EV Charging
+                      </SelectItem>
+                      <SelectItem value="Accessible" className="text-xs">
+                        Accessible
+                      </SelectItem>
+                      <SelectItem value="Reserved" className="text-xs">
+                        Reserved
+                      </SelectItem>
                     </SelectContent>
                   </Select>
 
@@ -747,16 +839,31 @@ export const OwnerSlotsPage: React.FC = () => {
                       <SelectValue placeholder="Vehicle Type" />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="ALL" className="text-xs">All Vehicles</SelectItem>
-                      <SelectItem value="Car" className="text-xs">Car</SelectItem>
-                      <SelectItem value="Bike" className="text-xs">Bike</SelectItem>
-                      <SelectItem value="SUV" className="text-xs">SUV</SelectItem>
-                      <SelectItem value="EV" className="text-xs">EV</SelectItem>
+                      <SelectItem value="ALL" className="text-xs">
+                        All Vehicles
+                      </SelectItem>
+                      <SelectItem value="Car" className="text-xs">
+                        Car
+                      </SelectItem>
+                      <SelectItem value="Bike" className="text-xs">
+                        Bike
+                      </SelectItem>
+                      <SelectItem value="SUV" className="text-xs">
+                        SUV
+                      </SelectItem>
+                      <SelectItem value="EV" className="text-xs">
+                        EV
+                      </SelectItem>
                     </SelectContent>
                   </Select>
 
                   {/* Reset Filters */}
-                  {(searchQuery || statusFilter !== 'ALL' || slotTypeFilter !== 'ALL' || vehicleTypeFilter !== 'ALL' || selectedFloorId !== 'ALL' || selectedZoneId !== 'ALL') && (
+                  {(searchQuery ||
+                    statusFilter !== 'ALL' ||
+                    slotTypeFilter !== 'ALL' ||
+                    vehicleTypeFilter !== 'ALL' ||
+                    selectedFloorId !== 'ALL' ||
+                    selectedZoneId !== 'ALL') && (
                     <Button
                       variant="ghost"
                       size="sm"
@@ -811,7 +918,8 @@ export const OwnerSlotsPage: React.FC = () => {
                 <Grid3X3 className="h-10 w-10 text-muted-foreground mx-auto" />
                 <CardTitle className="text-base">No Matching Parking Slots Found</CardTitle>
                 <CardDescription className="text-xs">
-                  No slots match your active filters or search criteria. Try clearing or broadening your filters.
+                  No slots match your active filters or search criteria. Try clearing or broadening
+                  your filters.
                 </CardDescription>
                 <Button
                   variant="outline"
@@ -846,7 +954,8 @@ export const OwnerSlotsPage: React.FC = () => {
                             {floor.floorName}
                           </CardTitle>
                           <CardDescription className="text-[11px] text-muted-foreground">
-                            Level {floor.floorNumber} &bull; {floor.zones.length} Zones &bull; {floor.totalSlots} Slots
+                            Level {floor.floorNumber} &bull; {floor.zones.length} Zones &bull;{' '}
+                            {floor.totalSlots} Slots
                           </CardDescription>
                         </div>
                       </div>
@@ -882,7 +991,9 @@ export const OwnerSlotsPage: React.FC = () => {
                               key={slot._id}
                               slot={slot}
                               onClick={() => void handleOpenSlotDetail(slot)}
-                              onQuickStatusToggle={(target) => handleInitiateStatusChange(slot, target)}
+                              onQuickStatusToggle={(target) =>
+                                handleInitiateStatusChange(slot, target)
+                              }
                             />
                           ))}
                         </div>
@@ -914,17 +1025,25 @@ export const OwnerSlotsPage: React.FC = () => {
       )}
 
       {/* 6. SLOT DETAIL MODAL */}
-      <Dialog open={!!activeSlot && !showStatusModal} onOpenChange={(open) => !open && setActiveSlot(null)}>
+      <Dialog
+        open={!!activeSlot && !showStatusModal}
+        onOpenChange={(open) => !open && setActiveSlot(null)}
+      >
         <DialogContent className="max-w-lg sm:max-w-xl">
           <DialogHeader>
             <div className="flex items-center gap-2 mb-1">
-              <Badge variant="outline" className="border-primary/30 text-primary bg-primary/5 text-xs">
+              <Badge
+                variant="outline"
+                className="border-primary/30 text-primary bg-primary/5 text-xs"
+              >
                 Official Parking Slot
               </Badge>
               {activeSlot && renderSlotStatusBadge(activeSlot.slotStatus)}
             </div>
             <DialogTitle className="text-xl font-bold flex items-center justify-between">
-              <span>Slot {activeSlot?.slotNumber} ({activeSlot?.slotLabel})</span>
+              <span>
+                Slot {activeSlot?.slotNumber} ({activeSlot?.slotLabel})
+              </span>
             </DialogTitle>
             <DialogDescription className="text-xs">
               Structural and operational properties for slot #{activeSlot?.slotNumber}
@@ -947,11 +1066,15 @@ export const OwnerSlotsPage: React.FC = () => {
                 <div className="grid grid-cols-2 gap-2 text-muted-foreground">
                   <div>
                     <span className="text-[10px] block">Parking Facility:</span>
-                    <span className="font-medium text-foreground">{activeSlot.parkingLotId?.parkingName || selectedLot?.parkingName}</span>
+                    <span className="font-medium text-foreground">
+                      {activeSlot.parkingLotId?.parkingName || selectedLot?.parkingName}
+                    </span>
                   </div>
                   <div>
                     <span className="text-[10px] block">Floor Level:</span>
-                    <span className="font-medium text-foreground">{activeSlot.floorId?.floorName || '—'}</span>
+                    <span className="font-medium text-foreground">
+                      {activeSlot.floorId?.floorName || '—'}
+                    </span>
                   </div>
                   <div>
                     <span className="text-[10px] block">Zone:</span>
@@ -975,9 +1098,12 @@ export const OwnerSlotsPage: React.FC = () => {
                   <span className="font-bold text-foreground text-xs">{activeSlot.slotType}</span>
                 </div>
                 <div>
-                  <span className="text-muted-foreground text-[10px] block">Compatible Vehicle:</span>
+                  <span className="text-muted-foreground text-[10px] block">
+                    Compatible Vehicle:
+                  </span>
                   <span className="font-bold text-foreground text-xs flex items-center gap-1 mt-0.5">
-                    {getVehicleIcon(activeSlot.supportedVehicleType)} {activeSlot.supportedVehicleType}
+                    {getVehicleIcon(activeSlot.supportedVehicleType)}{' '}
+                    {activeSlot.supportedVehicleType}
                   </span>
                 </div>
               </div>
@@ -990,7 +1116,10 @@ export const OwnerSlotsPage: React.FC = () => {
                       <Car className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
                       Active Customer Booking
                     </span>
-                    <Badge variant="outline" className="border-indigo-400/40 text-indigo-700 dark:text-indigo-300 text-[10px]">
+                    <Badge
+                      variant="outline"
+                      className="border-indigo-400/40 text-indigo-700 dark:text-indigo-300 text-[10px]"
+                    >
                       {activeSlot.slotStatus}
                     </Badge>
                   </div>
@@ -998,7 +1127,9 @@ export const OwnerSlotsPage: React.FC = () => {
                   {slotDetailData?.activeBooking ? (
                     <div className="grid grid-cols-2 gap-2 text-[11px] pt-1">
                       <div>
-                        <span className="text-muted-foreground text-[10px] block">Booking Ref:</span>
+                        <span className="text-muted-foreground text-[10px] block">
+                          Booking Ref:
+                        </span>
                         <span className="font-mono font-bold text-foreground">
                           {slotDetailData.activeBooking.bookingReference}
                         </span>
@@ -1010,20 +1141,32 @@ export const OwnerSlotsPage: React.FC = () => {
                         </span>
                       </div>
                       <div>
-                        <span className="text-muted-foreground text-[10px] block">Vehicle Plate:</span>
+                        <span className="text-muted-foreground text-[10px] block">
+                          Vehicle Plate:
+                        </span>
                         <span className="font-semibold text-foreground">
                           {slotDetailData.activeBooking.vehicleId?.vehicleNumber || '—'}
                         </span>
                       </div>
                       <div>
-                        <span className="text-muted-foreground text-[10px] block">Vehicle Model:</span>
+                        <span className="text-muted-foreground text-[10px] block">
+                          Vehicle Model:
+                        </span>
                         <span className="text-foreground">
-                          {slotDetailData.activeBooking.vehicleId?.vehicleBrand} {slotDetailData.activeBooking.vehicleId?.vehicleModel || ''}
+                          {slotDetailData.activeBooking.vehicleId?.vehicleBrand}{' '}
+                          {slotDetailData.activeBooking.vehicleId?.vehicleModel || ''}
                         </span>
                       </div>
                       {slotDetailData.activeBooking.scheduledEntryTime && (
                         <div className="col-span-2 text-muted-foreground text-[10px] pt-1 border-t border-indigo-200/40 dark:border-indigo-800/40">
-                          Schedule: {new Date(slotDetailData.activeBooking.scheduledEntryTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} &rarr; {new Date(slotDetailData.activeBooking.scheduledExitTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                          Schedule:{' '}
+                          {new Date(
+                            slotDetailData.activeBooking.scheduledEntryTime,
+                          ).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}{' '}
+                          &rarr;{' '}
+                          {new Date(
+                            slotDetailData.activeBooking.scheduledExitTime,
+                          ).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                         </div>
                       )}
                     </div>
@@ -1043,7 +1186,9 @@ export const OwnerSlotsPage: React.FC = () => {
                     Maintenance / Offline Status
                   </span>
                   <p className="text-muted-foreground text-[11px]">
-                    {activeSlot.remarks ? `Reason: ${activeSlot.remarks}` : 'No specific maintenance remarks specified.'}
+                    {activeSlot.remarks
+                      ? `Reason: ${activeSlot.remarks}`
+                      : 'No specific maintenance remarks specified.'}
                   </p>
                 </div>
               )}
@@ -1054,15 +1199,20 @@ export const OwnerSlotsPage: React.FC = () => {
                   <div className="p-2.5 rounded-lg border border-amber-500/30 bg-amber-500/5 text-amber-800 dark:text-amber-300 text-[11px] flex items-start gap-2">
                     <AlertTriangle className="h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400 mt-0.5" />
                     <span>
-                      Operational status modifications are disabled while a slot is actively reserved or occupied. This protects scheduled customer bookings from invalidation.
+                      Operational status modifications are disabled while a slot is actively
+                      reserved or occupied. This protects scheduled customer bookings from
+                      invalidation.
                     </span>
                   </div>
                 ) : activeSlot.slotStatus === 'Available' ? (
                   <div className="flex items-center justify-between">
                     <div>
-                      <span className="font-semibold text-foreground text-xs block">Operational Status Action</span>
+                      <span className="font-semibold text-foreground text-xs block">
+                        Operational Status Action
+                      </span>
                       <span className="text-[11px] text-muted-foreground">
-                        Place this slot under maintenance to temporarily block customer reservations.
+                        Place this slot under maintenance to temporarily block customer
+                        reservations.
                       </span>
                     </div>
                     <Button
@@ -1077,7 +1227,9 @@ export const OwnerSlotsPage: React.FC = () => {
                 ) : (
                   <div className="flex items-center justify-between">
                     <div>
-                      <span className="font-semibold text-foreground text-xs block">Operational Status Action</span>
+                      <span className="font-semibold text-foreground text-xs block">
+                        Operational Status Action
+                      </span>
                       <span className="text-[11px] text-muted-foreground">
                         Return this slot to active service to make it bookable by public customers.
                       </span>
@@ -1103,13 +1255,17 @@ export const OwnerSlotsPage: React.FC = () => {
                         Active (Universal)
                       </Badge>
                     ) : (
-                      <Badge variant="outline" className="text-[9px] px-1.5 py-0 text-muted-foreground">
+                      <Badge
+                        variant="outline"
+                        className="text-[9px] px-1.5 py-0 text-muted-foreground"
+                      >
                         Standard Bay
                       </Badge>
                     )}
                   </span>
                   <span className="text-[11px] text-muted-foreground block">
-                    Universal fallback for overstay conflicts & walk-ins. Frozen for online customer booking.
+                    Universal fallback for overstay conflicts & walk-ins. Frozen for online customer
+                    booking.
                   </span>
                 </div>
                 <Button
@@ -1152,7 +1308,8 @@ export const OwnerSlotsPage: React.FC = () => {
               )}
             </DialogTitle>
             <DialogDescription className="text-xs">
-              Confirm operational availability transition for Slot #{activeSlot?.slotNumber} ({activeSlot?.slotLabel})
+              Confirm operational availability transition for Slot #{activeSlot?.slotNumber} (
+              {activeSlot?.slotLabel})
             </DialogDescription>
           </DialogHeader>
 
@@ -1160,7 +1317,8 @@ export const OwnerSlotsPage: React.FC = () => {
             {targetStatus === 'Under Maintenance' ? (
               <div className="space-y-3">
                 <p className="text-muted-foreground">
-                  Placing slot <strong>#{activeSlot?.slotNumber}</strong> under maintenance will temporarily block it from customer searches and reservations.
+                  Placing slot <strong>#{activeSlot?.slotNumber}</strong> under maintenance will
+                  temporarily block it from customer searches and reservations.
                 </p>
                 <div className="space-y-1.5">
                   <span className="font-medium text-foreground block">
@@ -1180,10 +1338,13 @@ export const OwnerSlotsPage: React.FC = () => {
             ) : (
               <div className="space-y-2">
                 <p className="text-muted-foreground">
-                  Returning slot <strong>#{activeSlot?.slotNumber}</strong> to <strong>Available</strong> status will immediately restore it to the customer booking pool.
+                  Returning slot <strong>#{activeSlot?.slotNumber}</strong> to{' '}
+                  <strong>Available</strong> status will immediately restore it to the customer
+                  booking pool.
                 </p>
                 <div className="p-2.5 rounded-lg border border-emerald-500/30 bg-emerald-500/5 text-emerald-800 dark:text-emerald-300 text-[11px]">
-                  Hierarchy slot counts for floor &ldquo;{activeSlot?.floorId?.floorName}&rdquo; and zone &ldquo;{activeSlot?.zoneId?.zoneName}&rdquo; will automatically update.
+                  Hierarchy slot counts for floor &ldquo;{activeSlot?.floorId?.floorName}&rdquo; and
+                  zone &ldquo;{activeSlot?.zoneId?.zoneName}&rdquo; will automatically update.
                 </div>
               </div>
             )}
@@ -1241,23 +1402,24 @@ const SlotCard: React.FC<SlotCardProps> = ({ slot, onClick, onQuickStatusToggle 
   const isReserved = slot.slotStatus === 'Reserved';
   const isMaintenance = slot.slotStatus === 'Under Maintenance';
 
-  const cardBorderClass = slot.isOverflow && isAvailable
-    ? 'border-slate-500/50 hover:border-slate-400 bg-slate-800/20 hover:bg-slate-800/30 border-dashed'
-    : isAvailable
-    ? 'border-emerald-500/30 hover:border-emerald-500/60 bg-emerald-500/5 hover:bg-emerald-500/10'
-    : isOccupied
-    ? 'border-indigo-500/30 hover:border-indigo-500/60 bg-indigo-500/5 hover:bg-indigo-500/10'
-    : isReserved
-    ? 'border-amber-500/30 hover:border-amber-500/60 bg-amber-500/5 hover:bg-amber-500/10'
-    : 'border-slate-500/30 hover:border-slate-500/60 bg-slate-500/5 hover:bg-slate-500/10';
+  const cardBorderClass =
+    slot.isOverflow && isAvailable
+      ? 'border-slate-500/50 hover:border-slate-400 bg-slate-800/20 hover:bg-slate-800/30 border-dashed'
+      : isAvailable
+        ? 'border-emerald-500/30 hover:border-emerald-500/60 bg-emerald-500/5 hover:bg-emerald-500/10'
+        : isOccupied
+          ? 'border-indigo-500/30 hover:border-indigo-500/60 bg-indigo-500/5 hover:bg-indigo-500/10'
+          : isReserved
+            ? 'border-amber-500/30 hover:border-amber-500/60 bg-amber-500/5 hover:bg-amber-500/10'
+            : 'border-slate-500/30 hover:border-slate-500/60 bg-slate-500/5 hover:bg-slate-500/10';
 
   const statusIndicatorClass = isAvailable
     ? 'bg-emerald-500 text-emerald-950 dark:text-emerald-100'
     : isOccupied
-    ? 'bg-indigo-500 text-indigo-950 dark:text-indigo-100'
-    : isReserved
-    ? 'bg-amber-500 text-amber-950 dark:text-amber-100'
-    : 'bg-slate-500 text-slate-100';
+      ? 'bg-indigo-500 text-indigo-950 dark:text-indigo-100'
+      : isReserved
+        ? 'bg-amber-500 text-amber-950 dark:text-amber-100'
+        : 'bg-slate-500 text-slate-100';
 
   const getVehicleIcon = (type: string) => {
     switch (type?.toLowerCase()) {

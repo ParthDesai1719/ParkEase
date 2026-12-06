@@ -182,9 +182,13 @@ export const ContactPage: React.FC = () => {
                   <div className="mx-auto w-12 h-12 rounded-full bg-emerald-500/10 flex items-center justify-center text-emerald-600 dark:text-emerald-400">
                     <CheckCircle2 className="h-6 w-6" />
                   </div>
-                  <h3 className="text-lg font-bold text-foreground">Message Sent to parkease@gmail.com</h3>
+                  <h3 className="text-lg font-bold text-foreground">
+                    Message Sent to parkease@gmail.com
+                  </h3>
                   <p className="text-xs text-muted-foreground max-w-sm mx-auto">
-                    We have received your inquiry sent from <strong className="text-foreground">{submittedEmail || 'your email'}</strong>. Our support team will review your message in Mailpit and reach out shortly.
+                    We have received your inquiry sent from{' '}
+                    <strong className="text-foreground">{submittedEmail || 'your email'}</strong>.
+                    Our support team will review your message in Mailpit and reach out shortly.
                   </p>
                   <Button variant="outline" size="sm" onClick={() => setIsSubmitted(false)}>
                     Send Another Message

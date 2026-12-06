@@ -114,7 +114,11 @@ export async function getOwnerDashboardAnalytics(
     return {
       ownerLots: [],
       selectedLotId: 'all',
-      dateRange: { start: new Date().toISOString(), end: new Date().toISOString(), preset: rangePreset },
+      dateRange: {
+        start: new Date().toISOString(),
+        end: new Date().toISOString(),
+        preset: rangePreset,
+      },
       kpis: {
         totalRevenue: 0,
         netRevenue: 0,
@@ -141,7 +145,9 @@ export async function getOwnerDashboardAnalytics(
     };
   }
 
-  const ownerLotIds: mongoose.Types.ObjectId[] = (ownerLots as any[]).map((l: any) => l._id as mongoose.Types.ObjectId);
+  const ownerLotIds: mongoose.Types.ObjectId[] = (ownerLots as any[]).map(
+    (l: any) => l._id as mongoose.Types.ObjectId,
+  );
 
   // Validate selected parkingLotId if specified
   let targetLotIds: mongoose.Types.ObjectId[] = ownerLotIds;
@@ -300,7 +306,11 @@ export async function getOwnerDashboardAnalytics(
         },
         maintenance: {
           $sum: {
-            $cond: [{ $in: ['$slotStatus', ['Under Maintenance', 'Maintenance', 'Blocked']] }, 1, 0],
+            $cond: [
+              { $in: ['$slotStatus', ['Under Maintenance', 'Maintenance', 'Blocked']] },
+              1,
+              0,
+            ],
           },
         },
       },
@@ -322,7 +332,8 @@ export async function getOwnerDashboardAnalytics(
   }
 
   const availableSlots = Math.max(0, totalSlots - occupiedSlots - reservedSlots - maintenanceSlots);
-  const occupancyRate = totalSlots > 0 ? Math.min(100, Math.round((occupiedSlots / totalSlots) * 100)) : 0;
+  const occupancyRate =
+    totalSlots > 0 ? Math.min(100, Math.round((occupiedSlots / totalSlots) * 100)) : 0;
 
   // Floor-level occupancy breakdown
   const floors = await (ParkingFloorModel as any)
@@ -346,7 +357,11 @@ export async function getOwnerDashboardAnalytics(
         },
         maintenance: {
           $sum: {
-            $cond: [{ $in: ['$slotStatus', ['Under Maintenance', 'Maintenance', 'Blocked']] }, 1, 0],
+            $cond: [
+              { $in: ['$slotStatus', ['Under Maintenance', 'Maintenance', 'Blocked']] },
+              1,
+              0,
+            ],
           },
         },
       },
@@ -359,7 +374,12 @@ export async function getOwnerDashboardAnalytics(
   }
 
   const floorOccupancy: FloorOccupancyItem[] = floors.map((f: any) => {
-    const stats = floorSlotMap.get(f._id.toString()) || { total: f.totalSlots || 0, occupied: 0, reserved: 0, maintenance: 0 };
+    const stats = floorSlotMap.get(f._id.toString()) || {
+      total: f.totalSlots || 0,
+      occupied: 0,
+      reserved: 0,
+      maintenance: 0,
+    };
     const fTotal = stats.total || f.totalSlots || 0;
     const fOcc = stats.occupied || 0;
     const fRes = stats.reserved || 0;
@@ -381,14 +401,20 @@ export async function getOwnerDashboardAnalytics(
 
   // 6. Overstay Count (Vehicles inside exceeding scheduled exit + bookings flagged as Overstay)
   const [overstayBookings, activeLogs] = await Promise.all([
-    (BookingModel as any).find({
-      parkingLotId: { $in: targetLotIds },
-      bookingStatus: 'Overstay',
-    }).select('_id vehicleNumber').lean(),
-    (VehicleMovementLogModel as any).find({
-      parkingLotId: { $in: targetLotIds },
-      movementStatus: { $in: ['Vehicle Inside', 'Overstayed'] },
-    }).select('bookingId scheduledExitTime movementStatus vehicleNumber').lean(),
+    (BookingModel as any)
+      .find({
+        parkingLotId: { $in: targetLotIds },
+        bookingStatus: 'Overstay',
+      })
+      .select('_id vehicleNumber')
+      .lean(),
+    (VehicleMovementLogModel as any)
+      .find({
+        parkingLotId: { $in: targetLotIds },
+        movementStatus: { $in: ['Vehicle Inside', 'Overstayed'] },
+      })
+      .select('bookingId scheduledExitTime movementStatus vehicleNumber')
+      .lean(),
   ]);
 
   const overstayBookingIds = new Set<string>(overstayBookings.map((b: any) => b._id.toString()));
@@ -399,7 +425,10 @@ export async function getOwnerDashboardAnalytics(
       if (log.bookingId) overstayBookingIds.add(log.bookingId.toString());
       else if (log.vehicleNumber) overstayBookingIds.add(log.vehicleNumber);
     } else if (log.movementStatus === 'Vehicle Inside') {
-      if (log.scheduledExitTime && new Date(log.scheduledExitTime).getTime() + 15 * 60 * 1000 < currentTimestamp) {
+      if (
+        log.scheduledExitTime &&
+        new Date(log.scheduledExitTime).getTime() + 15 * 60 * 1000 < currentTimestamp
+      ) {
         if (log.bookingId) overstayBookingIds.add(log.bookingId.toString());
         else if (log.vehicleNumber) overstayBookingIds.add(log.vehicleNumber);
       }
@@ -418,11 +447,7 @@ export async function getOwnerDashboardAnalytics(
         totalReviews: { $sum: 1 },
         awaitingReplyCount: {
           $sum: {
-            $cond: [
-              { $or: [{ $eq: ['$ownerReply', null] }, { $eq: ['$ownerReply', ''] }] },
-              1,
-              0,
-            ],
+            $cond: [{ $or: [{ $eq: ['$ownerReply', null] }, { $eq: ['$ownerReply', ''] }] }, 1, 0],
           },
         },
       },
