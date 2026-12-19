@@ -258,11 +258,8 @@ export const SecurityScanPage: React.FC = () => {
       setIsVerifying(true);
       setScanError(null);
 
-      if (!html5QrCodeRef.current) {
-        html5QrCodeRef.current = new Html5Qrcode('qr-camera-viewport');
-      }
-
-      const decodedText = await html5QrCodeRef.current.scanFile(file, true);
+      const uploadScanner = new Html5Qrcode('qr-upload-viewport');
+      const decodedText = await uploadScanner.scanFile(file, false);
       await processDecodedText(decodedText);
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'No valid QR code found in uploaded image.';
@@ -1169,6 +1166,10 @@ export const SecurityScanPage: React.FC = () => {
           </div>
 
           <CardContent className="p-6">
+            <div
+              id="qr-upload-viewport"
+              className="absolute h-px w-px overflow-hidden opacity-0 pointer-events-none"
+            />
             {scanError && (
               <div className="mb-4 p-3.5 rounded-lg border border-rose-500/30 bg-rose-500/10 text-xs text-rose-600 dark:text-rose-400 flex items-center gap-2">
                 <AlertTriangle className="w-4 h-4 shrink-0 text-rose-500" />

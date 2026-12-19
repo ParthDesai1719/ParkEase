@@ -803,10 +803,8 @@ export const ParkingSimulatorPage: React.FC = () => {
 
     setUploadedFileName(file.name);
     try {
-      if (!html5QrCodeRef.current) {
-        html5QrCodeRef.current = new Html5Qrcode('sim-camera-viewport');
-      }
-      const decodedText = await html5QrCodeRef.current.scanFile(file, true);
+      const uploadScanner = new Html5Qrcode('sim-qr-upload-viewport');
+      const decodedText = await uploadScanner.scanFile(file, false);
       toast.success(`Image Decoded: ${decodedText}`);
       executeScanWithPayload(decodedText);
     } catch (err: unknown) {
@@ -1786,6 +1784,10 @@ export const ParkingSimulatorPage: React.FC = () => {
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-3 text-xs">
+              <div
+                id="sim-qr-upload-viewport"
+                className="absolute h-px w-px overflow-hidden opacity-0 pointer-events-none"
+              />
               {/* Scanner Mode Switcher Tabs */}
               <div className="grid grid-cols-4 gap-1 p-1 bg-slate-900 rounded-lg border border-slate-800 text-[11px]">
                 <button
